@@ -1,0 +1,58 @@
+id: path.agent-engineer-30d
+title: 30 天 Agent 工程师：从入门到面试
+for_role: role.agent-engineer
+estimated_hours: 60
+description: >
+  面向有编程基础、希望转向或深耕 Agent 方向的工程师。
+  共 4 个阶段，每个阶段约一周，每天约 2 小时；每个阶段结束有检查点（面试式小测）。
+
+stages:
+  - name: 第 1 周 · LLM 与提示词基础
+    goal: 理解大模型如何工作，掌握让模型稳定输出的基本手段
+    topics:
+      - basics.transformer
+      - llm.tokenization
+      - llm.decoding
+      - prompt.basics
+      - prompt.cot
+      - prompt.structured-output
+    checkpoint: {questions: 5, pass: 0.6}
+
+  - name: 第 2 周 · Agent 核心
+    goal: 能从零写出一个可用的工具调用 Agent，并讲清规划、反思和记忆
+    topics:
+      - agent.overview
+      - agent.loop
+      - agent.tool-use
+      - agent.react
+      - agent.planning
+      - agent.reflection
+      - agent.memory
+    checkpoint: {questions: 6, pass: 0.6}
+
+  - name: 第 3 周 · 生态与进阶
+    goal: 掌握 MCP、Skills、多智能体、上下文工程与 Agentic RAG
+    topics:
+      - prompt.context-engineering
+      - agent.mcp
+      - agent.skills
+      - rag.overview
+      - rag.retrieval
+      - rag.agentic-rag
+      - agent.multi-agent
+      - agent.harness
+    checkpoint: {questions: 6, pass: 0.6}
+
+  - name: 第 4 周 · 生产化与面试冲刺
+    goal: 能回答评测、安全、成本与可观测性问题，完成系统设计与项目深挖
+    topics:
+      - eval.llm-as-judge
+      - eval.agent-eval
+      - agent.safety
+      - prompt.injection
+      - infra.observability
+      - infra.cost-latency
+      - sysdesign.method
+      - sysdesign.coding-agent
+      - career.project-deep-dive
+    checkpoint: {questions: 8, pass: 0.65}

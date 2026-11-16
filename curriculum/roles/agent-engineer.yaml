@@ -1,0 +1,40 @@
+id: role.agent-engineer
+title: Agent 工程师
+description: >
+  设计和实现基于 LLM 的智能体系统：工具调用、规划、记忆、多智能体、MCP 与 Harness，
+  并能解决评测、安全、成本与可观测性等生产问题。
+
+# 面试题型配比（合计为 1）
+interview_mix: {concept: 0.4, design: 0.3, project: 0.2, coding: 0.1}
+
+# target：mid 资历的目标掌握度（0–5）；junior −1，senior +0.5（上限 5）
+requirements:
+  - {topic: agent.overview, target: 4, weight: high}
+  - {topic: agent.loop, target: 4, weight: high}
+  - {topic: agent.tool-use, target: 4, weight: high}
+  - {topic: agent.react, target: 4, weight: high}
+  - {topic: agent.planning, target: 3, weight: high}
+  - {topic: agent.reflection, target: 3, weight: medium}
+  - {topic: agent.memory, target: 3, weight: high}
+  - {topic: agent.mcp, target: 3, weight: high}
+  - {topic: agent.skills, target: 3, weight: medium}
+  - {topic: agent.multi-agent, target: 3, weight: medium}
+  - {topic: agent.harness, target: 3, weight: medium}
+  - {topic: agent.safety, target: 3, weight: medium}
+  - {topic: agent.frameworks, target: 2, weight: low}
+  - {topic: prompt.context-engineering, target: 4, weight: high}
+  - {topic: prompt.structured-output, target: 3, weight: medium}
+  - {topic: prompt.injection, target: 3, weight: medium}
+  - {topic: rag.overview, target: 3, weight: medium}
+  - {topic: rag.retrieval, target: 3, weight: medium}
+  - {topic: rag.agentic-rag, target: 3, weight: medium}
+  - {topic: eval.agent-eval, target: 3, weight: high}
+  - {topic: eval.llm-as-judge, target: 3, weight: medium}
+  - {topic: llm.decoding, target: 3, weight: low}
+  - {topic: basics.transformer, target: 2, weight: low}
+  - {topic: infra.observability, target: 3, weight: medium}
+  - {topic: infra.cost-latency, target: 3, weight: medium}
+  - {topic: sysdesign.method, target: 3, weight: high}
+  - {topic: sysdesign.coding-agent, target: 3, weight: medium}
+  - {topic: sysdesign.support-agent, target: 3, weight: medium}
+  - {topic: career.project-deep-dive, target: 4, weight: high}

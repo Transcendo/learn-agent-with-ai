@@ -1,0 +1,37 @@
+id: role.llm-app-engineer
+title: 大模型应用工程师
+description: >
+  基于大模型 API 和开源模型构建应用：提示词与上下文工程、RAG、基础 Agent、结构化输出、
+  评测、成本与延迟优化，以及按需进行微调。
+
+interview_mix: {concept: 0.45, design: 0.3, project: 0.2, coding: 0.05}
+
+requirements:
+  - {topic: llm.tokenization, target: 3, weight: medium}
+  - {topic: llm.decoding, target: 3, weight: medium}
+  - {topic: llm.sft, target: 2, weight: low}
+  - {topic: llm.peft, target: 3, weight: medium}
+  - {topic: basics.transformer, target: 3, weight: medium}
+  - {topic: basics.embeddings, target: 3, weight: high}
+  - {topic: prompt.basics, target: 4, weight: high}
+  - {topic: prompt.cot, target: 3, weight: medium}
+  - {topic: prompt.structured-output, target: 4, weight: high}
+  - {topic: prompt.context-engineering, target: 3, weight: high}
+  - {topic: prompt.injection, target: 3, weight: medium}
+  - {topic: rag.overview, target: 4, weight: high}
+  - {topic: rag.chunking, target: 4, weight: high}
+  - {topic: rag.retrieval, target: 4, weight: high}
+  - {topic: rag.rerank, target: 3, weight: high}
+  - {topic: rag.query-transform, target: 3, weight: medium}
+  - {topic: rag.evaluation, target: 3, weight: high}
+  - {topic: agent.overview, target: 3, weight: medium}
+  - {topic: agent.tool-use, target: 3, weight: high}
+  - {topic: agent.loop, target: 3, weight: medium}
+  - {topic: eval.llm-eval, target: 3, weight: high}
+  - {topic: eval.llm-as-judge, target: 3, weight: medium}
+  - {topic: infra.cost-latency, target: 3, weight: high}
+  - {topic: infra.observability, target: 3, weight: medium}
+  - {topic: infra.guardrails, target: 3, weight: medium}
+  - {topic: sysdesign.method, target: 3, weight: high}
+  - {topic: sysdesign.enterprise-rag, target: 3, weight: high}
+  - {topic: career.project-deep-dive, target: 4, weight: high}

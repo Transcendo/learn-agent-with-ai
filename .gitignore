@@ -1,0 +1,19 @@
+# 学习者私有状态（画像、简历、作答记录）——不要提交
+learner/*
+!learner/README.md
+
+# 外部素材原文缓存
+.cache/
+
+# 生成物
+.index/
+
+# 本地 Claude Code 个人设置
+.claude/settings.local.json
+
+# 系统与 Python
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

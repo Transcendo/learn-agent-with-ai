@@ -1,0 +1,289 @@
+# 外部素材登记表。字段规范见 docs/CONTENT_SPEC.md §5，许可证策略见 docs/ARCHITECTURE.md §8。
+# GitHub 仓库的 license 于 2026-11-16 通过 GitHub API 核实（SPDX；NOASSERTION = GitHub 无法识别；none = 未声明许可证）。
+# 文章、论文的版权归原作者所有，一律按 link-only 处理。
+
+sources:
+  # ---------- Agent 课程与教程 ----------
+  - id: src.hello-agents
+    title: Hello-Agents：从零开始构建智能体（Datawhale）
+    url: https://github.com/datawhalechina/hello-agents
+    type: github-repo
+    lang: zh
+    license: NOASSERTION
+    reuse: link-only
+    trust: B
+    topics: [agent.*]
+    status: candidate
+
+  - id: src.ms-ai-agents-for-beginners
+    title: AI Agents for Beginners（Microsoft，18 课）
+    url: https://github.com/microsoft/ai-agents-for-beginners
+    type: course
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: B
+    topics: [agent.*]
+    status: candidate
+
+  - id: src.hf-agents-course
+    title: Hugging Face Agents Course
+    url: https://github.com/huggingface/agents-course
+    type: course
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: B
+    topics: [agent.*]
+    status: candidate
+
+  - id: src.genai-agents
+    title: GenAI_Agents：50+ Agent 技术教程与实现（NirDiamant）
+    url: https://github.com/NirDiamant/GenAI_Agents
+    type: github-repo
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: C
+    topics: [agent.*]
+    status: candidate
+
+  - id: src.awesome-llm-apps
+    title: awesome-llm-apps：Agent 与 RAG 应用合集（Shubhamsaboo）
+    url: https://github.com/Shubhamsaboo/awesome-llm-apps
+    type: github-repo
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: C
+    topics: [agent.*, rag.*]
+    notes: 适合作为 exercises 与系统设计案例的灵感来源
+    status: candidate
+
+  # ---------- LLM 基础 ----------
+  - id: src.llm-course
+    title: LLM Course（mlabonne）
+    url: https://github.com/mlabonne/llm-course
+    type: course
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: B
+    topics: [llm.*, basics.*]
+    status: candidate
+
+  - id: src.happy-llm
+    title: Happy-LLM：从零开始构建大模型（Datawhale）
+    url: https://github.com/datawhalechina/happy-llm
+    type: github-repo
+    lang: zh
+    license: NOASSERTION
+    reuse: link-only
+    trust: B
+    topics: [basics.*, llm.*]
+    status: candidate
+
+  - id: src.llms-from-scratch
+    title: Build a Large Language Model From Scratch（rasbt）
+    url: https://github.com/rasbt/LLMs-from-scratch
+    type: github-repo
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: B
+    topics: [basics.attention, basics.transformer, llm.pretraining, llm.sft]
+    status: candidate
+
+  - id: src.nanogpt
+    title: nanoGPT（karpathy）
+    url: https://github.com/karpathy/nanoGPT
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: B
+    topics: [basics.transformer, llm.pretraining]
+    status: candidate
+
+  - id: src.ms-genai-for-beginners
+    title: Generative AI for Beginners（Microsoft，21 课）
+    url: https://github.com/microsoft/generative-ai-for-beginners
+    type: course
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: B
+    topics: [prompt.*, rag.*, llm.*]
+    status: candidate
+
+  # ---------- 提示词 / RAG ----------
+  - id: src.prompt-engineering-guide
+    title: Prompt Engineering Guide（DAIR.AI）
+    url: https://github.com/dair-ai/Prompt-Engineering-Guide
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: B
+    topics: [prompt.*]
+    status: candidate
+
+  - id: src.rag-techniques
+    title: RAG_Techniques（NirDiamant）
+    url: https://github.com/NirDiamant/RAG_Techniques
+    type: github-repo
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: C
+    topics: [rag.*]
+    status: candidate
+
+  # ---------- 面试笔记（主要用作高频考点信号） ----------
+  - id: src.llm-interview-note
+    title: llm_interview_note：大模型算法/应用工程师知识与面试题（wdndev）
+    url: https://github.com/wdndev/llm_interview_note
+    type: github-repo
+    lang: zh
+    license: none
+    reuse: link-only
+    trust: C
+    topics: [llm.*, rag.*, agent.*]
+    notes: 无许可证，只用于发现高频考点，题目要点自行编写
+    status: candidate
+
+  - id: src.llms-interview-notes-km1994
+    title: LLMs_interview_notes：大模型算法工程师面试题（km1994）
+    url: https://github.com/km1994/LLMs_interview_notes
+    type: github-repo
+    lang: zh
+    license: Apache-2.0
+    reuse: adapt
+    trust: C
+    topics: [llm.*, rag.*]
+    status: candidate
+
+  # ---------- 厂商官方 ----------
+  - id: src.anthropic-courses
+    title: Anthropic Courses
+    url: https://github.com/anthropics/courses
+    type: course
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [prompt.*, agent.tool-use]
+    status: candidate
+
+  - id: src.claude-cookbooks
+    title: Claude Cookbooks（Anthropic）
+    url: https://github.com/anthropics/claude-cookbooks
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: A
+    topics: [agent.*, rag.*, prompt.*]
+    status: candidate
+
+  - id: src.openai-cookbook
+    title: OpenAI Cookbook
+    url: https://github.com/openai/openai-cookbook
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: A
+    topics: [agent.*, rag.*, prompt.*, eval.*]
+    status: candidate
+
+  - id: src.mcp-spec
+    title: Model Context Protocol 规范与文档
+    url: https://github.com/modelcontextprotocol/modelcontextprotocol
+    type: doc
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [agent.mcp]
+    notes: 文档站点 https://modelcontextprotocol.io
+    status: candidate
+
+  - id: src.anthropic-building-effective-agents
+    title: Building Effective Agents（Anthropic Engineering）
+    url: https://www.anthropic.com/engineering/building-effective-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.overview, agent.loop, agent.planning, sysdesign.method]
+    status: candidate
+
+  - id: src.anthropic-context-engineering
+    title: Effective Context Engineering for AI Agents（Anthropic Engineering）
+    url: https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.context-engineering, agent.memory]
+    status: candidate
+
+  # ---------- 博客与论文 ----------
+  - id: src.lilianweng-agent
+    title: LLM Powered Autonomous Agents（Lilian Weng）
+    url: https://lilianweng.github.io/posts/2023-06-23-agent/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.overview, agent.planning, agent.memory, agent.tool-use]
+    status: candidate
+
+  - id: src.paper-react
+    title: "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)"
+    url: https://arxiv.org/abs/2210.03629
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.react]
+    status: candidate
+
+  - id: src.paper-reflexion
+    title: "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)"
+    url: https://arxiv.org/abs/2303.11366
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.reflection]
+    status: candidate
+
+  - id: src.awesome-llm
+    title: Awesome-LLM（Hannibal046，论文与资源索引）
+    url: https://github.com/Hannibal046/Awesome-LLM
+    type: github-repo
+    lang: en
+    license: CC0-1.0
+    reuse: adapt
+    trust: C
+    topics: [llm.*]
+    notes: 索引类，用于发现论文与素材
+    status: candidate
+
+  - id: src.aie-book
+    title: AI Engineering 配套资源（Chip Huyen）
+    url: https://github.com/chiphuyen/aie-book
+    type: github-repo
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [eval.*, infra.*, sysdesign.*]
+    status: candidate

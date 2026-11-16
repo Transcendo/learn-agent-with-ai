@@ -1,0 +1,102 @@
+---
+id: agent.loop
+title: Agent 循环
+level: L1
+prerequisites: [prompt.basics]
+tags: [agent-loop, tool-calling, harness, orchestration]
+interview_weight: high
+sources:
+  - id: src.anthropic-building-effective-agents
+  - id: src.lilianweng-agent
+  - id: src.hf-agents-course
+related_questions: [q.agent.0001]
+related_exercises: []
+status: draft
+updated: 2026-11-16
+---
+
+## TL;DR
+
+Agent 的本质是一个**循环**：模型根据当前上下文决定“直接回答”还是“调用某个工具”。如果调用工具，由**宿主程序（harness）**执行工具，并把结果写回上下文，再交给模型继续决策，直到满足终止条件。这个循环让 LLM 从“一问一答”变成能够多步完成任务的系统。
+
+## 为什么需要它
+
+单次调用 LLM 只能依靠模型参数中的知识和本次输入，无法获取实时信息、无法执行操作，也无法根据中间结果调整做法。现实任务（查资料、改代码、处理工单）通常需要“观察 → 行动 → 再观察”的多步过程，并且步骤数量事先无法确定。Agent 循环把“下一步做什么”交给模型动态决定，同时让程序负责执行和约束。
+
+## 核心原理
+
+一次循环迭代包含：
+
+1. **组装上下文**：系统提示、可用工具的定义（名称、描述、参数 JSON Schema）、对话历史，以及之前所有的工具调用和结果。
+2. **模型推理**：模型输出两种结果之一：
+   - 面向用户的文本回复（通常意味着任务结束）
+   - 一个或多个**结构化工具调用**（工具名 + 参数）
+3. **执行工具**：**由 harness 执行，而不是模型**。模型只表达“想调用什么”。harness 负责校验参数、检查权限、实际执行，并捕获结果或错误。
+4. **回填结果**：把工具结果（包括错误信息）作为新消息追加到上下文。
+5. **判断是否继续**：模型给出最终回复，或触发步数、时间、预算等上限时停止。
+
+```python
+messages = [system_prompt, user_task]
+for step in range(MAX_STEPS):
+    resp = llm(messages, tools=TOOL_SCHEMAS)
+    messages.append(resp)
+    if not resp.tool_calls:           # 没有工具调用 → 视为最终答案
+        return resp.text
+    for call in resp.tool_calls:      # 可能有多个（并行工具调用）
+        try:
+            result = execute(call)    # harness 执行：参数校验 / 权限 / 沙箱
+        except Exception as e:
+            result = f"ERROR: {e}"    # 错误也要回填，让模型有机会纠正
+        messages.append(tool_result(call.id, result))
+raise StepLimitExceeded()             # 防止无限循环
+```
+
+```mermaid
+flowchart LR
+  C["上下文"] --> M["LLM 推理"]
+  M -->|"工具调用"| H["Harness 执行工具"]
+  H -->|"结果 / 错误"| C
+  M -->|"最终回复"| E["结束"]
+  H -.->|"步数 / 预算 / 超时"| E
+```
+
+## 关键细节与变体
+
+- **Workflow 与 Agent**：如果步骤是预先用代码编排好的（链式调用、路由、并行），属于 workflow。如果由模型在循环中动态决定下一步，才是 agent。能用 workflow 解决的问题，通常优先使用 workflow，因为它更可控、更便宜、更容易调试。
+- **ReAct**：让模型在行动前显式写出推理（Thought → Action → Observation）。现代原生工具调用 API 可以看作它的工程化形态（见 `agent.react`）。
+- **并行工具调用**：一次推理返回多个互不依赖的调用，harness 可以并发执行，减少轮次。
+- **人在回路**：对高风险操作（写文件、发消息、付款）暂停循环，等人工确认后再继续。
+- **子代理**：把子任务交给另一个拥有独立上下文的循环处理，只回传结论，用来控制主上下文的膨胀（见 `agent.multi-agent`）。
+
+## 工程实践与权衡
+
+| 问题 | 常见做法 |
+|---|---|
+| 无限循环 / 原地打转 | 最大步数、重复调用检测、总 token 和费用预算、超时 |
+| 上下文膨胀 | 截断或摘要过长的工具输出、对历史进行压缩（compaction）、将大结果存外部只回传引用 |
+| 工具出错 | 把可读的错误信息回填给模型，而不是直接抛异常终止；为可重试错误设置有限次重试 |
+| 安全 | 最小权限的工具集、参数校验、沙箱执行、敏感操作需人工确认；工具返回的内容可能包含提示注入 |
+| 可观测性 | 记录每一步的输入、输出、工具调用、耗时和 token（tracing），便于回放和评测 |
+| 成本与延迟 | 步数越多越贵越慢：减少不必要的工具、提高工具描述质量、选择合适的模型 |
+
+## 常见误区
+
+- **认为模型会自己执行工具或代码**：模型只输出调用意图，执行权在 harness，安全边界也在这里。
+- **没有终止条件**：只依赖“模型说完成了”，没有步数或预算上限。
+- **工具越多越好**：工具过多、描述含糊会让选择出错率上升，并占用上下文。
+- **把框架当答案**：只说“用 LangChain / LangGraph 实现”，讲不清循环本身和其中的工程问题。
+
+## 面试视角
+
+- 高频问法：“讲一下 Agent 的基本工作原理 / 你会怎么从零实现一个 Agent？”（→ `q.agent.0001`）
+- 回答框架：**一句话定义 → 循环四步（推理、调用、执行、回填）→ 强调执行在 harness → 终止条件 → 2–3 个生产问题（上下文、错误、安全、可观测）→ 什么时候不该用 Agent**
+
+## 动手
+
+暂无（计划：`ex.agent.mini-loop`，用不到 100 行代码实现带两个工具的最小 Agent 循环）
+
+## 参考来源
+
+- [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents) — `src.anthropic-building-effective-agents`（workflow 与 agent 的区分、何时使用 agent）
+- [LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/) — `src.lilianweng-agent`（规划、记忆、工具使用的整体框架）
+- [Hugging Face Agents Course](https://github.com/huggingface/agents-course) — `src.hf-agents-course`（Thought-Action-Observation 循环）

@@ -1,0 +1,28 @@
+# 学习者档案：仅保存在本地 learner/ 目录，不会提交到 git。
+# 建档完成后由 Agent 设为 true；为 false 时各模式会重新建档。
+onboarded: false
+name: ""                       # 可选，称呼
+language: zh                   # zh | en
+goal: both                     # learn | interview | both
+target_role: role.agent-engineer
+seniority: mid                 # junior | mid | senior
+target_date: null              # 面试日期 YYYY-MM-DD，可选
+active_path: path.agent-engineer-30d
+
+background:
+  years_of_experience: null
+  tech_stack: []               # 如 [python, typescript, langgraph]
+  familiar_domains: []         # 自评熟悉的领域，如 [prompt, rag]
+
+# 项目深挖使用，可留空
+resume_projects: []
+#  - name: 企业知识库问答
+#    summary: 一句话描述
+#    my_role: 负责检索链路与评测
+#    tech: [rag, rerank, llm-as-judge]
+#    metrics: 准确率从 62% 提升到 81%
+
+preferences:
+  teaching_style: explain      # explain | socratic | feynman
+  session_minutes: 30
+  interview_style: standard    # friendly | standard | stress
