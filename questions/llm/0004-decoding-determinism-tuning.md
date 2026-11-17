@@ -4,7 +4,7 @@ title: 温度为 0 仍不可复现与按场景调解码参数
 topics: [llm.decoding, infra.serving]
 type: scenario
 difficulty: 4
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 8
 sources:

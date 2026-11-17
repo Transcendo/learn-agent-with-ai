@@ -4,7 +4,7 @@ title: Demo 效果不错，怎么判断能不能上线
 topics: [sysdesign.method, eval.llm-eval, eval.llm-as-judge, infra.observability]
 type: scenario
 difficulty: 4
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 18
 sources:

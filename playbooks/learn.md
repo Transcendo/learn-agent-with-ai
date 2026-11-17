@@ -13,9 +13,11 @@
   - `kind: done` → 祝贺用户，建议以 `/interview` 为主。
 - **参数为路径 ID**：运行 `lal.py next --path <路径ID> --json`，同上处理。
 - **参数为主题或关键词**：按 `_shared.md` §2 解析。
-- **前置检查**（使用 `next` 输出中的 `weak_prereqs` 和 `unknown_prereqs`；指定主题时，读取知识点的 `prerequisites` 字段）：
-  - 有薄弱前置：建议先学，用户可以选择跳过。
-  - 有未记录的前置：**合并成一个问题**问一次：“X、Y 你熟悉吗？”用户说熟悉就运行 `lal.py skip X Y --reason 自述熟悉`，以后不再问。
+- **前置检查**：运行 `lal.py topic <主题> --json`，查看 `prerequisites` 中每个前置主题的 `state`（ok 已掌握 / weak 薄弱 / none 无记录 / skipped 已跳过）：
+  - 有 `weak`：建议先学（`/learn <前置主题>`），用户可以选择跳过。
+  - 有 `none`：**合并成一个问题**问一次：“X、Y 你熟悉吗？”
+    - 熟悉：运行 `lal.py skip X Y --reason 自述熟悉`，以后不再问。
+    - 不熟悉：给两个选择：先学前置主题（推荐，前置主题没有知识点时按 §6 处理），或者继续当前主题，由你在讲解开头用 2–3 句话补一下前置概念。
 
 告诉用户本次学习的主题、预计时长（`profile.preferences.session_minutes`），以及学完后应能回答的 2–3 个问题。按 `_shared.md` §4 创建会话记录。
 
@@ -27,6 +29,11 @@
 
 ## 3. 讲解
 - 以 `knowledge/<domain>/<topic>.md` 为骨架，按章节分块讲解，跳过诊断中已经掌握的部分。诊断中发现的误区，要在“常见误区”部分专门纠正。
+- **讲解深度跟随目标掌握度**（`lal.py topic` 输出中的 `target`）：
+  - 目标 ≤ 2：TL;DR、核心原理的主干、常见误区，约 3–4 块；跳过公式推导和变体。
+  - 目标 3：再加完整的核心原理和工程实践与权衡。
+  - 目标 ≥ 4：全部章节，包括关键细节与变体，并按“面试视角”练习回答框架。
+  - 一个章节超过约 300 字时，按小标题或段落拆成多块。
 - 按 `profile.preferences.teaching_style` 调整方式：
   - `explain`：讲完一块后问一个检查性问题
   - `socratic`：先提问引导用户推理，再补充总结
@@ -35,13 +42,13 @@
 - 用户随时可以说“跳过 / 慢一点 / 举个例子 / 给我看代码”，按要求调整。
 
 ## 4. 检验（2–3 题）
-- 先用 `lal.py pick -n 3 --focus <主题> --type concept --json` 从题库取题（会自动排除 7 天内做过的题）。不足的部分按 `_shared.md` §8 临时出题，参考知识点的“面试视角”和“常见误区”。**不要**把题目的“追问链”当作额外的题目使用。
+- 先用 `lal.py pick -n 3 --focus <主题> --type concept --max-time 8 --max-difficulty <目标掌握度 + 1，取整> --json` 从题库取题（会自动排除 7 天内做过的题，并避开对当前目标来说过长、过难的题）。不足的部分按 `_shared.md` §8 临时出题，参考知识点的“面试视角”和“常见误区”。**不要**把题目的“追问链”当作额外的题目使用。
 - 难度递增。用户作答后，对照 rubric **即时反馈**：答对了哪些要点、漏了哪些、有没有误区，然后给出简洁的参考要点。
 - 每题按 `_shared.md` §3 记录（`--mode learn`），并把题目和回答追加到会话记录。
 
 ## 5. 动手实践（可选）
 如果 `exercises/` 中有 `topics` 包含该主题的实验，询问用户是否现在做：
-- 把 `starter/` 中的文件和 `tests/` 目录复制到 `learner/workspace/<exercise-id>/`（已存在则询问是继续还是重置），指导用户在副本中完成 TODO：给提示，不直接给出答案；**不要展示 `solution/`**，除非用户明确要求。
+- 把 `starter/` 中的文件和 `tests/` 目录复制到 `learner/workspace/<实验 ID>/`（目录名用完整 ID，例如 `learner/workspace/ex.agent.mini-loop/`；已存在则询问是继续还是重置），指导用户在副本中完成 TODO：给提示，不直接给出答案；**不要展示 `solution/`**，除非用户明确要求。
 - 在副本目录中运行 README frontmatter 里的 `run` 命令。全部通过时记录 `--question adhoc --title "实验 <exercise-id>" --type coding --score 1.0`，主题和难度取自实验。部分通过时，按通过的测试比例给分。
 
 ## 6. 收尾

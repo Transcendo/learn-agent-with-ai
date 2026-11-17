@@ -16,7 +16,7 @@ sources:
 related_questions: [q.infra.0001, q.infra.0002]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -57,7 +57,7 @@ trace: 用户请求 (session_id, user_hash, app_version)
 | 护栏 | 检查项、判定结果、命中的规则或类别 |
 | Agent 整体 | 步数、终止原因（最终回答 / 步数上限 / 预算 / 超时）、总 token 与成本 |
 
-OpenTelemetry 的 **GenAI 语义约定**为这类 span 定义了标准属性名，例如 `gen_ai.operation.name`、`gen_ai.request.model`、`gen_ai.tool.name`。消息内容属于**可选（opt-in）记录**，因为它可能包含敏感数据。该规范仍处于开发（Development）状态，属性名可能变化，落地时以官方仓库为准。使用标准约定的好处是可以更换后端而不用改代码中的埋点。
+OpenTelemetry 的 **GenAI 语义约定**为这类 span 定义了标准属性名，例如 `gen_ai.operation.name`、`gen_ai.request.model`、`gen_ai.usage.input_tokens`、`gen_ai.tool.name`。消息内容属于**可选（opt-in）记录**，因为它可能包含敏感数据。该规范仍处于开发（Development）状态，属性名可能变化，落地时以官方仓库为准。使用标准约定的好处是可以更换后端而不用改代码中的埋点。
 
 ```python
 with tracer.start_as_current_span(f"chat {model}") as span:
@@ -66,13 +66,13 @@ with tracer.start_as_current_span(f"chat {model}") as span:
     span.set_attribute("app.prompt.version", prompt.version)
     t0 = now()
     resp = client.chat(model=model, messages=msgs, stream=True)
-    first = next(resp); span.set_attribute("app.ttft_ms", ms_since(t0))
+    first = next(resp); span.set_attribute("app.ttft_ms", ms_since(t0))   # 简化：应以首个内容 token 到达为准
     out = collect(first, resp)
-    span.set_attribute("app.usage.input_tokens", out.usage.input_tokens)
-    span.set_attribute("app.usage.output_tokens", out.usage.output_tokens)
+    span.set_attribute("gen_ai.usage.input_tokens", out.usage.input_tokens)   # 标准属性
+    span.set_attribute("gen_ai.usage.output_tokens", out.usage.output_tokens)
     span.set_attribute("app.cost_usd", price_table.cost(model, out.usage))  # 价格表也要版本化
-    if CAPTURE_CONTENT:                                        # 内容记录默认关闭，开启前先脱敏
-        span.add_event("gen_ai.output", {"text": redact(out.text)})
+    if CAPTURE_CONTENT:                  # 内容记录默认关闭（规范中为 opt-in），开启前先脱敏
+        span.set_attribute("app.output.redacted", redact(out.text))  # 标准内容属性名随规范版本变化，以官方为准
 ```
 
 **聚合指标**：在 span 数据之上建立仪表盘和告警。

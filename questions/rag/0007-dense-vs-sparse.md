@@ -4,7 +4,7 @@ title: 稠密检索与稀疏检索的原理与互补
 topics: [rag.retrieval, basics.embeddings]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 6
 sources:

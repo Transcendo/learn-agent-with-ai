@@ -34,4 +34,5 @@ requirements:
   - {topic: infra.guardrails, target: 3, weight: medium}
   - {topic: sysdesign.method, target: 3, weight: high}
   - {topic: sysdesign.enterprise-rag, target: 3, weight: high}
+  - {topic: career.self-intro, target: 3, weight: low}
   - {topic: career.project-deep-dive, target: 4, weight: high}

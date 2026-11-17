@@ -4,14 +4,14 @@ title: 预训练目标、数据与 Scaling Law
 topics: [llm.pretraining]
 type: concept
 difficulty: 2
-roles: []
+roles: [role.llm-algo-engineer]
 interview_weight: medium
 time_min: 6
 sources:
   - id: src.paper-scaling-laws
   - id: src.paper-chinchilla
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -28,7 +28,7 @@ updated: 2026-11-17
 2. **数据处理**：清洗、语言识别、质量过滤、精确与近似去重、安全与隐私过滤、按来源配比，最后分词并打包成定长序列。
 3. **去重和质量的意义**：减少算力浪费和原文背诵，避免评测集泄漏；高质量数据在同等算力下效果更好。
 4. **Scaling Law**：损失随参数量、数据量、计算量的增加大致按幂律下降，可以用小规模实验预测大规模效果。
-5. **计算最优**：固定算力时，参数量和数据量应该同步增长（Chinchilla 的结论）；为了降低推理成本，实践中常让小模型“过量训练”。
+5. **计算最优**：固定算力时，参数量和数据量应该大致等比例增长（Chinchilla 的结论，其拟合结果约为每参数 20 个训练 token）；为了降低推理成本，实践中常让小模型在远超这个比例的数据上“过量训练”。
 
 ## 评分 Rubric
 
@@ -47,6 +47,6 @@ updated: 2026-11-17
 
 ## 常见错误 / 减分项
 
-- 把预训练目标说成“问答”或“填空分类”（混淆 BERT 式掩码目标与 GPT 式自回归目标时又说不清区别）
+- 把 GPT 式自回归预训练的目标说成“问答”或 BERT 式的掩码填空，说不清两者区别
 - 认为参数越多效果一定越好，不考虑数据量
-- 编造具体的参数与 token 比例或损失数值
+- 把 Chinchilla 的“约 20 token/参数”当成适用于所有场景的硬性规律，或编造没有出处的具体数值

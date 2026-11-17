@@ -15,7 +15,7 @@ sources:
 related_questions: [q.agent.0053, q.agent.0054]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -57,8 +57,8 @@ description: 按公司流程发布服务新版本，包括版本号检查、变�
 
 | 层级 | 何时进入上下文 | 内容 | 体量 |
 |---|---|---|---|
-| 1. 元数据 | 会话开始时，所有 skill 都加载 | `name` + `description` | 很小，相当于目录 |
-| 2. 指令 | 模型判断相关、激活该 skill 时 | `SKILL.md` 正文 | 规范建议控制在几千 token 以内 |
+| 1. 元数据 | 会话开始时，所有 skill 都加载 | `name` + `description` | 很小（规范估计每个约 100 token），相当于目录 |
+| 2. 指令 | 模型判断相关、激活该 skill 时 | `SKILL.md` 正文 | 规范建议少于 5000 token、500 行以内 |
 | 3. 资源 | 执行过程中按需 | 参考文档、模板；脚本**只有输出**进入上下文 | 理论上不受上下文限制 |
 
 ```mermaid
@@ -89,7 +89,7 @@ flowchart LR
 
 这几种方式**可以组合**，并不互斥。skill 可以写明“用某个 MCP 工具查数据，再用脚本生成报表”；subagent 也可以加载 skill。
 
-**规范要点**（以 agentskills.io 为准）：`name` 只能由小写字母、数字和连字符组成，并与目录名一致；`description` 要同时说明“做什么”和“什么时候用”；可选字段包括 license、compatibility、metadata，以及实验性的 `allowed-tools`（预先授权该 skill 可以使用的工具）。规范建议 `SKILL.md` 保持精简，把细节拆到 references 中，引用层级只保留一层。
+**规范要点**（以 agentskills.io 为准）：`name` 最长 64 个字符，只能由小写字母、数字和连字符组成（不能以连字符开头或结尾，也不能有连续的连字符），并与目录名一致；`description` 要同时说明“做什么”和“什么时候用”；可选字段包括 license、compatibility、metadata，以及实验性的 `allowed-tools`（预先授权该 skill 可以使用的工具）。规范建议 `SKILL.md` 保持精简，把细节拆到 references 中，引用层级只保留一层。
 
 **脚本的价值**：排序、解析文件、校验格式这类确定性操作，用代码完成比让模型逐 token 生成更可靠，也更省钱。脚本源码不必进入上下文，只有它的输出会进入，因此脚本本身既是工具，也是文档。
 

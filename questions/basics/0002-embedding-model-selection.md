@@ -4,7 +4,7 @@ title: 为企业知识库选择与评估 Embedding 模型
 topics: [basics.embeddings, rag.retrieval, rag.evaluation]
 type: scenario
 difficulty: 3
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 8
 sources:

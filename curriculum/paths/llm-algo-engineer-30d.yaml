@@ -1,0 +1,48 @@
+id: path.llm-algo-engineer-30d
+title: 30 天大模型算法工程师：从原理到面试
+for_role: role.llm-algo-engineer
+estimated_hours: 70
+description: >
+  面向有机器学习基础、希望从事大模型训练与对齐的工程师或研究者。
+  共 4 个阶段，每个阶段约一周；每个阶段结束有检查点（面试式小测）。
+
+stages:
+  - name: 第 1 周 · 深度学习与 Transformer
+    goal: 能从公式层面讲清神经网络训练、注意力机制与 Transformer 结构
+    topics:
+      - basics.ml-fundamentals
+      - basics.neural-networks
+      - basics.attention
+      - basics.transformer
+      - basics.embeddings
+    checkpoint: {questions: 5, pass: 0.6}
+
+  - name: 第 2 周 · 预训练与模型架构
+    goal: 理解分词、主流架构演进、预训练数据与 Scaling Law、解码策略
+    topics:
+      - llm.tokenization
+      - llm.architecture
+      - llm.pretraining
+      - llm.decoding
+      - llm.long-context
+    checkpoint: {questions: 6, pass: 0.6}
+
+  - name: 第 3 周 · 微调与对齐
+    goal: 掌握 SFT、PEFT、RLHF / DPO，以及推理模型的训练思路
+    topics:
+      - llm.sft
+      - llm.peft
+      - llm.alignment
+      - llm.reasoning-models
+    checkpoint: {questions: 6, pass: 0.6}
+
+  - name: 第 4 周 · 前沿方向、评测与面试冲刺
+    goal: 能讨论多模态与推理优化，设计评测，完成项目深挖与自我介绍
+    topics:
+      - llm.multimodal
+      - llm.inference-optimization
+      - eval.llm-eval
+      - eval.benchmarks
+      - career.self-intro
+      - career.project-deep-dive
+    checkpoint: {questions: 6, pass: 0.65}

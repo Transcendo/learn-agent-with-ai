@@ -4,7 +4,7 @@ title: 让模型掌握公司知识：继续预训练、微调还是 RAG
 topics: [llm.pretraining, llm.sft, rag.overview]
 type: scenario
 difficulty: 3
-roles: []
+roles: [role.llm-algo-engineer]
 interview_weight: high
 time_min: 8
 sources:

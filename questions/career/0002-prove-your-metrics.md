@@ -4,12 +4,12 @@ title: 你说效果提升了，怎么证明
 topics: [career.project-deep-dive, eval.llm-eval]
 type: project
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 12
 sources: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -34,7 +34,7 @@ updated: 2026-11-17
 | # | 要点 | 权重 |
 |---|---|---|
 | 1 | 指标定义清楚，并与业务目标对应 | 2 |
-| 2 | 说清评测集来源、规模和标注方式 | 3 |
+| 2 | 说清评测集来源、规模和标注方式，并与调试数据隔离 | 3 |
 | 3 | 有明确基线和同条件对比 | 2 |
 | 4 | 说明评判方式，必要时有校准或线上验证 | 2 |
 | 5 | 能主动指出评测的局限 | 1 |

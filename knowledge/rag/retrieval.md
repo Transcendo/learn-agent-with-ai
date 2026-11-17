@@ -19,7 +19,7 @@ sources:
 related_questions: [q.rag.0007, q.rag.0008, q.rag.0009]
 related_exercises: [ex.rag.naive-to-hybrid]
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -48,14 +48,19 @@ score(q, d) = Σ_{t ∈ q}  IDF(t) · tf(t,d) · (k1 + 1) / ( tf(t,d) + k1 · (1
 IDF(t)      = ln( (N − n(t) + 0.5) / (n(t) + 0.5) + 1 )
 ```
 
-- **IDF**：包含该词的文档越少，这个词的权重越高。
+- **IDF**：包含该词的文档越少，这个词的权重越高。`n(t)` 是包含 t 的文档数，N 是文档总数，`|d|` 是文档 d 的词数，avgdl 是全部文档的平均词数。IDF 中的 `+1` 保证权重非负（原始 Robertson–Spärck Jones 形式在 n(t) > N/2 时为负）。
 - **tf 饱和**（k1）：词频增加带来的得分增长逐渐趋于平缓，避免同一个词重复很多次就刷高分数。
-- **长度归一化**（b）：长文档天然包含更多词，需要按长度做惩罚，b = 0 表示不做归一化。常见默认值大约是 k1 ≈ 1.2、b = 0.75。
-- 中文需要先分词，分词质量直接影响召回效果。
+- **长度归一化**（b）：长文档天然包含更多词，需要按长度做惩罚，b = 0 表示不做归一化，b = 1 表示完全按长度归一化。k1 通常取 1.2–2.0（Lucene / Elasticsearch 默认 1.2，本仓库实验用 1.5），b 常取 0.75。
+- 查询中重复出现的词：本仓库实验按去重后的查询词求和；有些实现会再乘一个查询词频项，短查询下差别不大。
+- 中文需要先分词，分词质量直接影响召回效果。没有分词器时，最简单的做法是把每个汉字当作一个词（本仓库实验就是这样做的），代价是会出现“适合”和“合适”这类单字层面的误匹配。
 
 **3. 混合检索与倒数排名融合（Reciprocal Rank Fusion，RRF）**
 
 两路的分数尺度完全不同：BM25 没有上界，余弦相似度的分布又取决于具体模型，所以不能直接相加。RRF 只使用**名次**：
+
+```text
+RRF(d) = Σ_r  1 / (k + rank_r(d))      rank 从 1 开始；d 不在第 r 路结果中时，这一路贡献 0
+```
 
 ```python
 from collections import defaultdict
@@ -65,10 +70,10 @@ def rrf(rankings, k=60):                       # k=60 是原论文使用的取�
     for ranking in rankings:                   # 每一路：按相关性降序排列的 doc_id 列表
         for rank, doc_id in enumerate(ranking, start=1):
             scores[doc_id] += 1.0 / (k + rank)
-    return sorted(scores, key=scores.get, reverse=True)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))   # 同分按 doc_id 升序，保证结果确定
 ```
 
-k 越大，头部名次之间的差距被抹得越平。同时出现在多路结果中的文档会获得更高的分数。
+k 越大，头部名次之间的差距被抹得越平。同时出现在多路结果中的文档会获得更高的分数。反过来，只被一路召回、而且排名不靠前的相关文档，RRF 也很难把它提上来；每一路的截断深度 top-N 同样会影响融合结果。
 
 ```mermaid
 flowchart LR
@@ -128,7 +133,7 @@ flowchart LR
 
 ## 动手
 
-实验 `ex.rag.naive-to-hybrid`（`exercises/rag/naive-to-hybrid/`，约 60 分钟，只用 Python 标准库）：在同一个评测集上分别实现 BM25 和一个玩具版稠密检索，再用 RRF 融合两路结果，对比各方案的 recall@k，亲眼看到“关键词匹配”和“语义匹配”各自失败的查询。延伸阅读：RAG_Techniques 中的 `fusion_retrieval` notebook。
+实验 `ex.rag.naive-to-hybrid`（`exercises/rag/naive-to-hybrid/`，约 60 分钟，只用 Python 标准库）：在同一个评测集上分别实现 BM25 和一个玩具版稠密检索，再用 RRF 融合两路结果，对比各方案的 recall@k，亲眼看到“精确匹配”和“模糊匹配”各自失败的查询。注意：实验中的“稠密检索”是字符 n-gram TF-IDF 加余弦相似度，只能模拟 embedding 对词形变化和拼写错误的容忍，**没有真正的语义**（例如认不出“显存”和“GPU 内存”是一回事），换成真实 embedding 模型后结论可能不同。延伸阅读：RAG_Techniques 中的 `fusion_retrieval` notebook。
 
 ## 参考来源
 

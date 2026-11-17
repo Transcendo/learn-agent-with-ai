@@ -16,7 +16,7 @@ sources:
 related_questions: [q.rag.0015, q.rag.0016, q.rag.0017]
 related_exercises: [ex.rag.naive-to-hybrid]
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -48,12 +48,16 @@ RAG 评测要把**检索**和**生成**拆开来看。检索看相关资料有�
 Recall@k    = |相关 ∩ 前k个| / |相关|            —— 需要的资料找全了多少
 Precision@k = |相关 ∩ 前k个| / k                 —— 前 k 个中有多少噪声
 Hit@k       = 前 k 个中至少有一个相关结果的问题占比
-MRR         = mean( 1 / 第一个相关结果的名次 )    —— 第一个相关结果排得有多靠前
+MRR         = mean( 1 / 第一个相关结果的名次 )    —— 第一个相关结果排得有多靠前；没有命中的问题记 0
 nDCG@k      = DCG@k / IDCG@k,  DCG@k = Σ_{i=1..k} rel_i / log2(i + 1)   —— 支持分级相关性，越靠前权重越高
+              IDCG@k 是把相关文档按理想顺序排列时的 DCG@k，所以 nDCG 在 0 到 1 之间
+              另一种常见写法把增益换成 (2^rel_i − 1)，更强调高相关等级；比较时要统一口径
 ```
 
 ```python
 def recall_at_k(retrieved, relevant, k):
+    if not relevant:                             # 无答案问题没有相关证据，recall 无定义，应单独统计
+        raise ValueError("relevant is empty")
     return len(set(retrieved[:k]) & relevant) / len(relevant)
 
 def mrr(runs):                                   # runs: [(retrieved_ids, relevant_set), ...]

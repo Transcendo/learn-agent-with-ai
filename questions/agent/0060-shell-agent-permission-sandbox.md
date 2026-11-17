@@ -11,7 +11,7 @@ sources:
   - id: src.anthropic-claude-code-sandboxing
   - id: src.owasp-llm-top10
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -26,7 +26,7 @@ updated: 2026-11-17
 
 1. **原则**：最小权限加纵深防御。控制点放在 harness 和操作系统层面，而不是提示词里。过度代理（Excessive Agency）指的正是功能、权限或自主性超出任务需要。
 2. **权限规则**：
-   - 按 allow / ask / deny 分层，优先级从高到低依次是组织策略、项目配置、个人配置；
+   - 按 allow / ask / deny 分层：deny 优先于 allow；组织级策略不能被项目或个人配置覆盖（具体的配置层级和优先级因产品而异）；
    - 规则可以细到命令、路径和域名；
    - 默认拒绝访问敏感路径（如 `~/.ssh`、凭据文件、`.env`）；
    - 提供几种运行模式：只读或计划模式、自动编辑模式、无头模式。

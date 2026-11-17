@@ -14,7 +14,7 @@ sources:
 related_questions: [q.sysdesign.0008, q.sysdesign.0009]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -46,7 +46,7 @@ Coding Agent 在代码仓库中通过“**读代码 → 改代码 → 运行命�
 - **固定流水线**（定位 → 修改 → 验证）：适合模式化的任务，如依赖升级、修复 lint 告警。更便宜、更可控，但遇到需要探索的问题就难以应对。
 - **Agent 循环**：适合开放任务，模型自己决定读哪些文件、跑哪些命令、何时结束。
 
-一个有参考价值的设计取向是：**脚手架尽量简单，把判断交给模型**。Anthropic 在 SWE-bench Verified 上使用的脚手架只有提示词、一个 Bash 工具和一个文件查看与编辑工具，让模型自己决定解题路径。
+一个有参考价值的设计取向是：**脚手架尽量简单，把判断交给模型**。Anthropic 在 2024 年报告 Claude 3.5 Sonnet 的 SWE-bench Verified 成绩时，使用的脚手架只有提示词、一个 Bash 工具和一个文件查看与编辑工具，让模型自己决定解题路径。
 
 ### 3. 架构与数据流
 

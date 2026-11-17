@@ -4,7 +4,7 @@ title: Agent 的核心运行循环与生产化问题
 topics: [agent.loop, agent.tool-use, agent.overview]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 6
 sources:

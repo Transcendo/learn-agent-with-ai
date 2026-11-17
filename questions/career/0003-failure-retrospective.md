@@ -4,7 +4,7 @@ title: 一次失败或重大取舍的复盘
 topics: [career.project-deep-dive]
 type: project
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources: []

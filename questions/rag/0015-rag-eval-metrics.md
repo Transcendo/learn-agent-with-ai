@@ -12,7 +12,7 @@ sources:
   - id: src.claude-cookbooks
     path: capabilities/retrieval_augmented_generation/guide.ipynb
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -30,8 +30,8 @@ updated: 2026-11-17
    - Recall@k：相关证据被找回的比例。
    - Hit@k：前 k 个结果中至少有一个相关结果。
    - Precision@k：前 k 个结果中相关结果的占比。
-   - MRR：第一个相关结果名次的倒数，取平均。
-   - nDCG@k：支持分级相关性，排名越靠前权重越高。
+   - MRR：第一个相关结果名次的倒数（没有命中记 0），对所有问题取平均。
+   - nDCG@k：支持分级相关性，按名次做对数折损（越靠前权重越高），再除以理想排序下的 DCG 归一化到 0–1。
 3. **生成指标**：
    - 忠实度：答案中的陈述是否都有上下文支撑。
    - 答案相关性：是否切题，有没有答非所问。

@@ -4,7 +4,7 @@ title: 神经网络如何学习：损失、反向传播与梯度下降
 topics: [basics.neural-networks]
 type: concept
 difficulty: 2
-roles: []
+roles: [role.llm-algo-engineer]
 interview_weight: medium
 time_min: 5
 sources:

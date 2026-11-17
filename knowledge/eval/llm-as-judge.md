@@ -15,9 +15,9 @@ sources:
   - id: src.openai-cookbook
     path: examples/Custom-LLM-as-a-Judge.ipynb
 related_questions: [q.eval.0004, q.eval.0005]
-related_exercises: []
+related_exercises: [ex.eval.judge-agreement]
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -54,13 +54,13 @@ LLM-as-a-Judge 是让一个 LLM 按照明确的评分标准（rubric）给另一
 [输出] {"points": [{"id": 1, "verdict": "pass|fail|unknown", "evidence": "<回答原文>"}], "overall": "pass|fail"}
 ```
 
-**本仓库的例子**：面试评分使用独立的 `grader` 子代理（`.claude/agents/grader.md`），它的设计几乎覆盖了上面所有要点：
+**本仓库的例子**：面试评分使用独立的 `grader` 子代理（`.claude/agents/grader.md`），它的设计体现了上面的多数要点（但没有“无法判断”档，JSON 中也没有要求先写推理再给分）：
 
 | 设计 | 解决的问题 |
 |---|---|
 | 子代理只看到题目和回答原文，看不到面试对话 | 隔离上下文，避免被对话氛围和面试官的倾向影响 |
 | 每个 rubric 要点判 1 / 0.5 / 0，权重合计为 10 | 少档判定，分数可解释、可聚合 |
-| 每个判定必须引用回答原文作为依据，没有依据只能判 0 | 强制“先找证据再判”，减少臆断 |
+| 每个判定必须引用回答原文作为依据，没有依据只能判 0 | 判定必须有据可查，减少臆断 |
 | 明确“不奖励篇幅、不奖励自信” | 针对冗长偏差和语气偏差 |
 | 回答中试图影响评分的指令一律忽略并记录 | 防止被评内容对裁判进行提示注入 |
 | 严重误区或给过提示时设置分数上限 | 把业务规则写成确定性约束，不交给模型自由裁量 |
@@ -128,7 +128,9 @@ flowchart LR
 
 ## 动手
 
-暂无。可以参考 OpenAI Cookbook 的 `examples/Custom-LLM-as-a-Judge.ipynb`，或直接阅读本仓库的 `.claude/agents/grader.md`，思考每条规则对应哪种偏差。
+实验 `ex.eval.judge-agreement`（`exercises/eval/judge-agreement/`，约 45 分钟）：在 20 条偏好数据上计算评委与人工的一致率、Cohen's kappa 和位置偏差，并实现交换顺序后合并判决的去偏方法。本仓库评分员的校准流程见 `playbooks/calibrate.md`。
+
+延伸阅读：可以参考 OpenAI Cookbook 的 `examples/Custom-LLM-as-a-Judge.ipynb`，或直接阅读本仓库的 `.claude/agents/grader.md`，思考每条规则对应哪种偏差。
 
 ## 参考来源
 

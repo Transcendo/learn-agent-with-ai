@@ -11,7 +11,7 @@ sources:
   - id: src.anthropic-context-engineering
   - id: src.paper-memgpt
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -20,7 +20,7 @@ updated: 2026-11-17
 
 ## 考察意图
 
-考察候选人对长任务中短期记忆管理的理解：上下文腐烂（context rot）、压缩、结构化笔记、子代理和按需检索，以及这些方法各自带来的信息损失风险。
+考察候选人对长任务中短期记忆管理的理解：上下文腐烂（context rot）、压缩、结构化笔记、子代理和按需检索，以及这些方法各自带来的信息损失风险。本题侧重“效果变差”与记忆管理；成本与延迟的优化见 `q.agent.0020`，跨多个上下文窗口的 harness 设计见 `q.agent.0058`。
 
 ## 参考答案要点
 

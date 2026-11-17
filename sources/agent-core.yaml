@@ -140,3 +140,16 @@ sources:
     trust: A
     topics: [agent.memory]
     status: candidate
+
+  # ---------- 框架 ----------
+  - id: src.ms-agent-framework
+    title: Microsoft Agent Framework（GitHub）
+    url: https://github.com/microsoft/agent-framework
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: link-only
+    trust: A
+    topics: [agent.frameworks]
+    notes: 2026-11-18 核实：AutoGen 仓库 README 已声明归档、不再维护，建议新用户改用 Microsoft Agent Framework，并提供迁移指南
+    status: candidate

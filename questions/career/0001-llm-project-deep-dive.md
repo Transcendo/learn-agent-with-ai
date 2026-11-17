@@ -4,21 +4,23 @@ title: 介绍一个你主导的大模型项目
 topics: [career.project-deep-dive]
 type: project
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 15
 sources: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
 
 请介绍一个你主导或深度参与的、用到大模型的项目：它解决什么问题？你具体负责什么？整体是怎么设计的？
 
+（如果还没有做过大模型项目，可以介绍一个你主导的工程项目，并说明如果要在其中引入大模型，你会从哪里切入、怎么设计、怎么评估效果。）
+
 ## 考察意图
 
-在候选人没有提供简历项目时使用。按六层追问框架（背景 → 职责 → 方案与选型 → 难点 → 效果与评测 → 反思）验证项目的真实性、个人贡献和技术深度。
+适用于候选人没有在 profile 中登记项目、但愿意现场介绍一个项目的情况。按六层追问框架（背景 → 职责 → 方案与选型 → 难点 → 效果与评测 → 反思）验证项目的真实性、个人贡献和技术深度。
 
 ## 参考答案要点
 

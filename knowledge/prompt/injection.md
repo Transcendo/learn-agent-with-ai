@@ -19,7 +19,7 @@ sources:
   - id: src.prompt-engineering-guide
     path: pages/risks/adversarial.en.mdx
 related_questions: [q.prompt.0012, q.prompt.0013]
-related_exercises: []
+related_exercises: [ex.prompt.injection-defense]
 status: draft
 updated: 2026-11-17
 ---
@@ -109,7 +109,9 @@ sequenceDiagram
 
 ## 动手
 
-暂无（可以自行尝试：给一个“总结网页”的最小 Agent 准备 10 个带隐藏指令的测试页面，分别测量无防御、加分隔符、移除对外请求工具三种配置下的攻击成功率）
+实验 `ex.prompt.injection-defense`（`exercises/prompt/injection-defense/`，约 60 分钟）：针对一个可复现的“会被注入”的假邮件助手，依次加入内容标记、工具调用策略和数据污染追踪，观察每一层各自能挡住哪些攻击、挡不住哪些。
+
+延伸练习（可以自行尝试：给一个“总结网页”的最小 Agent 准备 10 个带隐藏指令的测试页面，分别测量无防御、加分隔符、移除对外请求工具三种配置下的攻击成功率）
 
 ## 参考来源
 

@@ -4,7 +4,7 @@ title: 客服机器人的 PII、策略与结构化输出护栏
 topics: [infra.guardrails, prompt.structured-output, rag.overview]
 type: scenario
 difficulty: 4
-roles: [role.llm-app-engineer]
+roles: [role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 12
 sources:

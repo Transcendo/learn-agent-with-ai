@@ -4,7 +4,7 @@ title: 开放式生成的评测：参考指标的局限与人工评测设计
 topics: [eval.llm-eval, eval.llm-as-judge]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 8
 sources:

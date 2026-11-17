@@ -4,13 +4,13 @@ title: 缩放点积注意力的计算过程与缩放因子
 topics: [basics.attention, basics.transformer]
 type: concept
 difficulty: 2
-roles: []
+roles: [role.ai-infra-engineer, role.llm-algo-engineer]
 interview_weight: high
 time_min: 5
 sources:
   - id: src.paper-transformer
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -27,7 +27,7 @@ updated: 2026-11-17
 2. **Q / K / V**：三者都是输入向量经过不同线性投影得到的。Query 表示“我在找什么”，Key 表示“我能被怎样匹配”，Value 表示“被选中后提供的内容”。QKᵀ 得到每个位置对其他位置的相关度分数。
 3. **softmax 加权**：对每一行分数做 softmax 得到权重（和为 1），再对 V 加权求和，得到融合了上下文的新表示。
 4. **为什么缩放**：假设 q、k 各分量独立、均值 0、方差 1，点积的方差约为 d_k。维度越大，分数的绝对值越大，softmax 会接近 one-hot，梯度变得很小，训练不稳定。除以 √d_k 把方差拉回到约 1。
-5. **复杂度**：序列长度为 n 时，分数矩阵是 n × n，计算和显存都是 O(n²)。这是长上下文代价高的根源之一。
+5. **复杂度**：序列长度为 n 时，分数矩阵是 n × n，计算量是 O(n²·d)；朴素实现还要在显存中存下 n × n 矩阵（FlashAttention 等实现可以避免）。这是长上下文代价高的根源之一。
 
 ## 评分 Rubric
 

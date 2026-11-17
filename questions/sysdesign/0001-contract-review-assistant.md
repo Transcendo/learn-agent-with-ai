@@ -4,7 +4,7 @@ title: 设计一个 AI 合同审查助手
 topics: [sysdesign.method, rag.overview, eval.llm-eval]
 type: design
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 20
 sources:

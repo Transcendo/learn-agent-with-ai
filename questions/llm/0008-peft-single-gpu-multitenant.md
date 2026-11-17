@@ -4,7 +4,7 @@ title: 单卡 24GB 微调 7B 模型并支持多客户定制
 topics: [llm.peft, infra.quantization, infra.serving]
 type: scenario
 difficulty: 4
-roles: [role.llm-app-engineer]
+roles: [role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources:

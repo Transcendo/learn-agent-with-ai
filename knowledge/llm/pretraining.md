@@ -13,10 +13,10 @@ sources:
   - id: src.paper-fineweb
   - id: src.paper-long-tail-knowledge
   - id: src.llms-from-scratch
-related_questions: [q.llm.0009, q.llm.0010]
+related_questions: [q.llm.0009, q.llm.0010, q.llm.0011]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -55,7 +55,8 @@ flowchart LR
 
 **Scaling Law 的直觉**：
 - 在其他条件不受限时，损失随参数量 N、数据量 D、计算量 C 的增加，大致按幂律平稳下降。
-- **计算最优（compute-optimal）**：固定算力预算时，参数和数据应该一起增长。Chinchilla 的研究指出，此前不少大模型“参数多、数据少”，训练不充分。用同样的算力训练更小的模型、喂更多数据，效果反而更好。
+- **算力的粗估**：训练计算量约为 `C ≈ 6·N·D` 次浮点运算（N 为参数量，D 为训练 token 数；前向约 2N、反向约 4N 每 token）。
+- **计算最优（compute-optimal）**：固定算力预算时，参数和数据应该一起增长。Kaplan 等人早期的拟合建议算力增加时主要加大参数量；Chinchilla 修正为参数量和数据量大致按相同比例增长，按其拟合结果，计算最优时每个参数约对应 20 个训练 token。Chinchilla 也指出，此前不少大模型“参数多、数据少”，训练不充分，用同样的算力训练更小的模型、喂更多数据，效果反而更好。
 - 实践中，为了**降低推理成本**，常常有意让小模型训练远超“计算最优”的数据量，因为模型训练一次，却要推理无数次。
 
 ## 关键细节与变体
@@ -83,6 +84,7 @@ flowchart LR
 ## 面试视角
 
 - 高频问法：“大模型预训练的目标是什么？Scaling Law 讲了什么？”（→ `q.llm.0009`）；“为什么不直接微调来让模型掌握公司知识？”（→ `q.llm.0010`）
+- 算法岗常见：“给你一笔算力预算，模型训多大、喂多少数据？推理量很大时怎么调整？”（→ `q.llm.0011`）
 - 回答框架：**训练目标 → 数据流水线（去重、过滤、配比）→ Scaling Law 与计算最优 → 和应用层选型的关系（RAG / 微调）**
 
 ## 动手

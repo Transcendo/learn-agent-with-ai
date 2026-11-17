@@ -4,7 +4,7 @@ title: 三个场景的方案选型：RAG、微调还是 Agent
 topics: [sysdesign.method, rag.overview, llm.sft, agent.overview]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 15
 sources:

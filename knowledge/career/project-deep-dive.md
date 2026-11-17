@@ -9,7 +9,7 @@ sources: []
 related_questions: [q.career.0001, q.career.0002, q.career.0003]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -63,7 +63,7 @@ updated: 2026-11-17
 
 ## 动手
 
-在 `learner/profile.yaml` 的 `resume_projects` 中填写项目，然后运行 `/interview type=project`。没有填写项目时，面试会使用通用的项目深挖题（`q.career.0001`–`0003`）。
+在 `learner/profile.yaml` 的 `resume_projects` 中填写项目，然后运行 `/interview type=project`。没有填写项目时，面试会使用题库中的通用项目深挖题（`q.career.0001`–`0003`），由你现场选一个自己的项目来回答。这些题也可以在学习模式中用来练习回答框架。
 
 ## 参考来源
 

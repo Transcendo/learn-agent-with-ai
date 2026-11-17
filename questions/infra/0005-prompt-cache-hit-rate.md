@@ -4,14 +4,14 @@ title: Agent 提示词缓存命中率低的原因与改进
 topics: [infra.cost-latency, prompt.context-engineering, agent.loop]
 type: scenario
 difficulty: 4
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources:
   - id: src.claude-docs-prompt-caching
   - id: src.aie-book
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -31,7 +31,7 @@ updated: 2026-11-17
    - 每轮都改写历史：截断最早的消息、对中间结果重新摘要，导致后续前缀全部改变；
    - 检索结果或动态内容插在了静态内容之前；
    - 请求间隔超过 TTL，或前缀长度低于最短可缓存长度；
-   - 显式断点设置在了会变化的内容之后，或者没有在消息末尾设置断点，导致多轮对话的历史部分无法复用；
+   - （需要显式断点的厂商）断点设置在了会变化的内容之后，或者没有随对话推进在最新消息处设置断点，导致多轮对话的历史部分无法复用；
    - 同一会话的请求被路由到了不同的模型（缓存不能跨模型复用）。
 3. **改进**：
    - 结构上“静态在前、动态在后”：工具定义 → 系统提示 → 稳定的长文档 → 历史 → 当前输入；

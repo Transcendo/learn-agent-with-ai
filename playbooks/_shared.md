@@ -9,6 +9,7 @@
 | `python3 tools/lal.py status` | 一段话的状态摘要（是否建档、下一步、待复习数） |
 | `python3 tools/lal.py init` | 建立 `learner/` 目录（不覆盖已有文件） |
 | `python3 tools/lal.py find <关键词>` | 解析主题和题目 |
+| `python3 tools/lal.py topic <主题> [--json]` | 单个主题的概况：前置主题掌握情况、目标、题目、实验 |
 | `python3 tools/lal.py next [--json]` | 学习路径中的下一个主题或阶段检查点 |
 | `python3 tools/lal.py pick -n N [--focus …] [--type …] [--json]` | 面试或检查点选题 |
 | `python3 tools/lal.py record …` | 记录一次作答（同时更新掌握度、复习排期和错题本） |
@@ -33,12 +34,13 @@
    - `active_path`：选择 `curriculum/paths/` 中 `for_role` 与目标岗位一致的路径。没有对应路径时设为 `null`，`lal.py next` 会按岗位能力模型自动排序。
    - 用户没有提到的偏好保持模板默认值，并告诉用户随时可以修改。
    - **最后**把 `onboarded` 设为 `true`。中途放弃的建档在下次会重新进行。
-4. **入学测评（推荐，可跳过）**：用户报告了熟悉的领域，或资历为 mid / senior 时，提议做一个 5 题、约 10 分钟的快速测评：
-   - 用 `lal.py pick -n 5 --focus <熟悉的领域，逗号分隔> --type concept --json` 选题。题库不足时，按 §8 为这些领域的 L1 / L2 主题临时出题。
-   - 快问快答，每题只即时给一句反馈，记录时 `--mode placement`。
-   - 测评证据会直接计入掌握度，已经达标的主题会自动从学习路径中跳过。
+4. **入学测评（推荐，可跳过）**：用户报告了熟悉的领域，或资历为 mid / senior 时，提议做一个 5 题、约 15 分钟的快速测评：
+   - 用 `lal.py pick -n 5 --focus <熟悉的领域，逗号分隔> --type concept --max-time 6 --max-difficulty 3 --json` 选题。题库不足时，按 §8 为这些领域的 L1 / L2 主题临时出题。
+   - 快问快答，由你按 rubric 自评（不需要 grader），每题只即时给一句反馈。记录时 `--mode placement --session <日期>-placement-1`。会话记录按 §4 写入 `learner/sessions/<日期>-placement-1.md`。
+   - 测评结果只计入掌握度，不进入复习队列，也不写入错题本。目标 ≥ 3 的主题至少需要两次直接考察才算达标，所以测评不会让主题直接跳过学习。
    - 用户明确说某些主题不需要学、也不想测时，用 `lal.py skip <主题…> --reason 自述熟悉` 标记。
-5. 用 2–3 句话确认档案和下一步。
+5. 设置了面试日期时，运行 `lal.py progress --json`，比较 `hours_needed` 和 `hours_available`。时间不够时，明确告诉用户，并给出两个选择：把每天时长调到 `minutes_per_day_needed` 附近（修改 `preferences.session_minutes`），或者只学权重高的主题。
+6. 用 2–3 句话确认档案和下一步。
 
 ## §2 主题解析
 

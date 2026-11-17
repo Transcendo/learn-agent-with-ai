@@ -4,7 +4,7 @@ title: SFT 的数据格式、损失计算与在训练流程中的位置
 topics: [llm.sft, llm.pretraining]
 type: concept
 difficulty: 2
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 6
 sources:

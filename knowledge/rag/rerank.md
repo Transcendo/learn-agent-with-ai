@@ -18,7 +18,7 @@ sources:
 related_questions: [q.rag.0010, q.rag.0011, q.rag.0012]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -113,7 +113,7 @@ def retrieve_and_rerank(query, n_recall=100, k_final=5, min_score=None):
 
 ## 动手
 
-仓库内暂无实验。可以在 `rag.retrieval` 的混合检索结果之上接入一个开源 cross-encoder，比较 rerank 前后的 MRR 和 nDCG@5，并记录 N 分别取 20、50、100 时的延迟。OpenAI Cookbook 中有使用 cross-encoder 重排搜索结果的示例。
+仓库内暂无实验。可以在 `rag.retrieval` 的混合检索结果之上接入一个开源 cross-encoder，比较 rerank 前后的 MRR 和 nDCG@5，并记录 N 分别取 20、50、100 时的延迟。OpenAI Cookbook 的 “Search reranking with cross-encoders” 示例值得一看，但要注意它的“cross-encoder”其实是用 few-shot 提示加 Yes/No 的对数概率实现的 LLM pointwise 重排，而不是专门训练的 BERT 类交叉编码器。
 
 ## 参考来源
 
@@ -122,5 +122,5 @@ def retrieve_and_rerank(query, n_recall=100, k_final=5, min_score=None):
 - [Is ChatGPT Good at Search? Investigating Large Language Models as Re-Ranking Agents](https://arxiv.org/abs/2304.09542) — `src.paper-rankgpt`（LLM listwise 重排与排序蒸馏）
 - [BEIR](https://arxiv.org/abs/2104.08663) — `src.paper-beir`（重排序与延迟交互模型的零样本效果及成本）
 - [Lost in the Middle](https://arxiv.org/abs/2307.03172) — `src.paper-lost-in-the-middle`（上下文位置效应）
-- [OpenAI Cookbook · Search reranking with cross-encoders](https://github.com/openai/openai-cookbook/blob/main/examples/Search_reranking_with_cross-encoders.ipynb) — `src.openai-cookbook`
+- [OpenAI Cookbook · Search reranking with cross-encoders](https://github.com/openai/openai-cookbook/blob/main/examples/Search_reranking_with_cross-encoders.ipynb) — `src.openai-cookbook`（用 LLM 做 pointwise 相关性打分的重排示例）
 - [Claude Cookbooks · Retrieval Augmented Generation](https://github.com/anthropics/claude-cookbooks/tree/main/capabilities/retrieval_augmented_generation) — `src.claude-cookbooks`（用 LLM 重排的示例与评测）

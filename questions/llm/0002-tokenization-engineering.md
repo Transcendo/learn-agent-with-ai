@@ -4,7 +4,7 @@ title: Token 带来的工程问题：字符级任务、多语言成本与计数
 topics: [llm.tokenization, infra.cost-latency]
 type: scenario
 difficulty: 3
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 7
 sources:

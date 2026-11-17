@@ -16,10 +16,10 @@ sources:
   - id: src.paper-flashattention
   - id: src.paper-pagedattention
   - id: src.paper-lost-in-the-middle
-related_questions: [q.basics.0008, q.basics.0009]
+related_questions: [q.basics.0008, q.basics.0009, q.basics.0011]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -147,7 +147,7 @@ def multi_head_attention(x, W_q, W_k, W_v, W_o, n_heads, causal=True, pad_mask=N
 | 长 prompt 的首 token 延迟高 | prefill 阶段要对整个输入计算注意力，长度越长越慢 | 只放必要的内容：用 RAG 取相关片段，对历史做摘要；能复用的前缀走缓存 |
 | 并发上不去、显存不够 | 每个请求的 KV Cache 随上下文长度线性增长 | 限制最大上下文长度；选择 GQA 类模型；KV Cache 量化；使用分页管理的推理引擎；长短请求分池 |
 | 前缀缓存命中率低 | 因果注意力中，第 i 个位置的 K、V 只依赖它自己及之前的 token，所以只有**完全相同的前缀**才能复用；前面改动一个 token，后面全部失效 | 稳定内容（系统提示、工具定义、长文档）放在最前面，变化的内容（时间、用户问题）放在后面 |
-| 批量推理时输出异常 | 填充位置没有被正确掩码，或填充方向不对 | 检查注意力掩码；Decoder-only 模型做批量生成时通常使用左侧填充，让新生成的 token 紧接在真实内容之后 |
+| 批量推理时输出异常 | 填充位置没有被正确掩码，或填充方向不对 | 检查注意力掩码；Decoder-only 模型做批量生成时通常使用左侧填充，让新生成的 token 紧接在真实内容之后；左侧填充时位置编号要按真实 token 计算，不能把填充位也算进去 |
 | 长上下文还是 RAG | 窗口内的信息模型都“看得到”，但不一定“用得好” | 研究发现模型往往更善于利用开头和结尾的信息，中间的信息容易被忽略；用自己的任务对比长上下文和 RAG 的效果与成本 |
 
 ## 常见误区
@@ -163,6 +163,7 @@ def multi_head_attention(x, W_q, W_k, W_v, W_o, n_heads, causal=True, pad_mask=N
 
 - 高频问法：“讲一下缩放点积注意力：Q、K、V 是什么？为什么除以 √d_k？两种掩码分别做什么？多头有什么用？”（→ `q.basics.0008`）
 - 高频问法：“上下文从 8K 放大到 128K 之后，延迟、并发、成本都变差了，从注意力的角度解释并给出优化方案。”（→ `q.basics.0009`）
+- 算法岗常见：“手写带因果和填充掩码的多头注意力，并排查批量推理中的 NaN 和结果不一致。”（→ `q.basics.0011`）
 - 回答框架：**直觉（软查找）→ Q、K、V 的来源 → 公式与五个步骤 → 缩放的原因 → 掩码 → 多头 → 复杂度（训练与 prefill 平方、decode 线性、KV Cache）→ 工程影响（延迟、并发、前缀缓存、长上下文效果）**。应用岗要能从公式讲到成本和延迟，算法岗可能还会要求手写实现。
 
 ## 动手

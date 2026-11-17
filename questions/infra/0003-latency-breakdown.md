@@ -4,13 +4,13 @@ title: LLM 延迟的组成：TTFT 与总延迟
 topics: [infra.cost-latency, llm.tokenization]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 6
 sources:
   - id: src.aie-book
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -25,7 +25,7 @@ updated: 2026-11-17
 
 1. **组成**：总延迟 ≈ 网络与排队 + TTFT + 输出 token 数 × 每个输出 token 的耗时（TPOT）。
 2. **TTFT**：主要由预填充（prefill）决定，随输入长度增长；也受排队和负载影响；提示词缓存命中可以降低 TTFT。
-3. **总延迟**：除 TTFT 外，主要取决于输出 token 数，解码逐 token 进行。输出越长越慢，输出长度往往是总延迟最大的来源。推理模型的思考 token 也计入其中。
+3. **总延迟**：除 TTFT 外，主要取决于输出 token 数，解码逐 token 进行。输出越长越慢，多数生成场景下输出长度是总延迟最大的来源（输入极长、输出很短时预填充可能占大头）。推理模型的思考 token 也计入其中。
 4. **流式输出**：只降低感知延迟（用户更早看到内容），不降低总延迟；对需要完整结果的下游（JSON 解析、输出护栏）没有帮助。
 5. **多步 Agent**：端到端延迟是各串行步骤（LLM 调用 + 工具执行）之和，每一步的上下文还在变长。优化方向：减少步数、并行执行独立的工具调用、为简单步骤使用更快的模型、缓存稳定的前缀。
 6. **度量**：同时关注 TTFT 和总延迟的 p50 / p95 / p99；对话场景重点看 TTFT，后端流水线重点看总延迟。
@@ -35,7 +35,7 @@ updated: 2026-11-17
 | # | 要点 | 权重 |
 |---|---|---|
 | 1 | 给出延迟的组成（排队 + TTFT + 输出 token × TPOT） | 2 |
-| 2 | 说明 TTFT 主要受输入长度 / prefill 影响，总延迟主要受输出长度影响 | 3 |
+| 2 | 说明 TTFT 主要受输入长度 / prefill 影响，总延迟通常主要受输出长度影响 | 3 |
 | 3 | 正确说明流式输出只改善感知延迟，不降低总延迟 | 2 |
 | 4 | 分析多步 Agent 的延迟叠加，并给出至少两种优化方式 | 2 |
 | 5 | 提到分位数指标，或不同场景关注不同的延迟指标 | 1 |

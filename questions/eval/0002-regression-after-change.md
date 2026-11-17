@@ -4,7 +4,7 @@ title: 改提示词或换模型后如何确认没有回归
 topics: [eval.llm-eval, infra.observability]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 8
 sources:

@@ -4,7 +4,7 @@ title: 向量召回 bad case 分析：型号、否定与长文档
 topics: [basics.embeddings, rag.retrieval, rag.chunking]
 type: scenario
 difficulty: 4
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources:

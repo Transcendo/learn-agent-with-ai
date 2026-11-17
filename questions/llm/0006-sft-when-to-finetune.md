@@ -4,7 +4,7 @@ title: 是否该用 SFT 让模型“懂业务”：方案评估与风险
 topics: [llm.sft, rag.overview, llm.peft]
 type: scenario
 difficulty: 3
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 8
 sources:

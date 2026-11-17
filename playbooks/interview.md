@@ -4,23 +4,24 @@
 - `role`：岗位 ID，默认 `profile.target_role`
 - `type`：`mixed`（默认）/ `concept` / `design` / `project` / `coding`
 - `focus`：限定领域或主题前缀，逗号分隔，如 `agent`、`rag.rerank`
-- `length`：题数（如 `5q`）或时长（如 `30m`）。默认 5 题，约 30 分钟（概念题约 5 分钟，设计题和项目题约 10 分钟）
+- `length`：题数（如 `5q`）或时长（如 `30m`）。默认 5 题，约 45–60 分钟。每题的建议时长见题目的 `time_min`：概念题约 5–10 分钟，设计题约 15–25 分钟，项目深挖约 10–15 分钟。按时长设置时，用 `time_min` 估算题数
 - `style`：`friendly` / `standard`（默认）/ `stress`
 
 **目标**：尽量真实地模拟一场技术面试，并给出可以采取行动的诊断。
 
 ## 0. 准备
 1. 执行 `_shared.md` §1。
-2. 如果题型包含项目深挖，而 `profile.resume_projects` 为空：问一次是否愿意现在简单介绍一个项目。不愿意就把项目题换成概念题。
+2. 如果题型包含项目深挖，而 `profile.resume_projects` 为空：`lal.py pick` 会自动改用题库中的通用项目题（`q.career.*`，候选人现场选一个自己的项目来回答），无需额外处理。
 3. 用一段话说明面试设置：岗位、题型、题数或时长、风格，以及“面试中我不会评价对错，结束后统一给出报告”。用户确认后开始。
 4. 按 `_shared.md` §4 创建会话记录 `learner/sessions/<date>-interview-<n>.md`。
 
 ## 1. 选题
-运行 `lal.py pick -n <题数> [--role …] [--focus …] [--type …] --json`。工具已经处理了：按资历调整的目标、优先级、题型配比、排除 7 天内任何模式下做过的题，以及没有实验时把编码题换成概念题。
+运行 `lal.py pick -n <题数> [--role …] [--focus …] [--type …] --json`。工具已经处理了：按资历调整的目标、优先级、题型配比、排除 7 天内任何模式下做过的题、同一场尽量不出主主题相同的题、没有简历项目时使用通用项目题，以及没有实验时把编码题换成概念题。
 - `selected`：题库题，按顺序使用。
 - `reserve`：备用题，难度自适应时从中换题。
 - `adhoc`：题库缺少的题型和主题。**开始面试前**按 `_shared.md` §8 逐题写好题目、rubric 和追问，追加到会话记录的“面试官题单”部分（不要展示给用户）。设计题按“需求澄清 → 架构 → 关键组件 → 评测 → 风险与权衡”设计 rubric。
-- `project_slots`：基于 `profile.resume_projects`，按 `knowledge/career/project-deep-dive.md` 的六层追问框架进行，使用该文件“面试视角”中的通用 rubric。
+- `selected` 中 `type: project` 的题：通用项目深挖题，按题目文件中的追问链进行。
+- `project_slots`：只在有简历项目时出现，基于 `profile.resume_projects` 现场出题，按 `knowledge/career/project-deep-dive.md` 的六层追问框架进行，使用该文件“面试视角”中的通用 rubric。
 - `coding_slots`：从 `exercises/` 中选择实验，限时完成，用测试判定。
 
 **难度自适应**：从 `start_difficulty` 起步。每题结束后，答得好就从 `reserve` 中换一道难 1 级的题，答得差就降 1 级或换相邻主题。题库不够时，按 §8 临时出题来调整难度。

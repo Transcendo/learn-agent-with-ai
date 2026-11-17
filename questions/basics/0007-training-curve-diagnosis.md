@@ -4,7 +4,7 @@ title: 读懂训练曲线：过拟合、发散与不收敛
 topics: [basics.neural-networks]
 type: scenario
 difficulty: 3
-roles: []
+roles: [role.llm-algo-engineer]
 interview_weight: medium
 time_min: 8
 sources:

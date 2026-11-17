@@ -4,7 +4,7 @@ title: LoRA 的原理、省显存的原因与关键超参
 topics: [llm.peft, llm.sft]
 type: concept
 difficulty: 3
-roles: [role.llm-app-engineer]
+roles: [role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 7
 sources:

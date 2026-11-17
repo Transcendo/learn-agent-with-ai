@@ -4,7 +4,7 @@ title: 成本减半且质量不明显下降的方案
 topics: [infra.cost-latency, eval.llm-eval, infra.observability]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 10
 sources:

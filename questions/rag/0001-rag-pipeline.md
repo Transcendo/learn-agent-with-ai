@@ -4,14 +4,14 @@ title: RAG 的基本流程与要解决的问题
 topics: [rag.overview, rag.retrieval, rag.chunking]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 5
 sources:
   - id: src.paper-rag
   - id: src.ms-genai-for-beginners
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -39,7 +39,7 @@ updated: 2026-11-17
 | # | 要点 | 权重 |
 |---|---|---|
 | 1 | 离线链路完整：解析 → 切分 → embedding → 带元数据入索引 | 2 |
-| 2 | 在线链路完整：问题向量化 → 检索 top-k →（重排）→ 拼装提示词 → 生成 | 3 |
+| 2 | 在线链路完整：问题编码（或关键词检索）→ 检索 top-k →（重排）→ 拼装提示词 → 生成 | 3 |
 | 3 | 说出至少三个动机：时效、私有知识、幻觉与溯源、更新成本或权限 | 3 |
 | 4 | 提到提示词约束：依据资料作答、引用出处、允许拒答 | 1 |
 | 5 | 指出局限：检索决定上限，不能完全消除幻觉 | 1 |

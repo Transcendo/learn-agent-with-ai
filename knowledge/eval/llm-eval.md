@@ -19,7 +19,7 @@ sources:
 related_questions: [q.eval.0001, q.eval.0002, q.eval.0003]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -51,7 +51,7 @@ LLM 评测（evaluation，常简称 eval）是用**可重复的数据集 + 评�
 | 无参考评估（reference-free） | 按 rubric 由 LLM 打分（见 `eval.llm-as-judge`）、与给定上下文的事实一致性、安全分类器 | 可以评开放式输出，不需要标准答案 | 需要与人工标注校准，有偏差和成本 |
 | 人工评测（human eval） | 领域专家打分、成对偏好、抽样审核 | 质量的“金标准” | 慢、贵、标注者之间会有分歧 |
 
-实际系统通常**组合使用**：能用确定性检查的部分绝不交给模型判断，剩下的主观维度用 LLM judge，人工评测用来校准 judge 和抽检。
+实际系统通常**组合使用**：能用确定性检查的部分尽量不交给模型判断，剩下的主观维度用 LLM judge，人工评测用来校准 judge 和抽检。
 
 ```python
 def run_eval(dataset, system, graders, baseline_scores):

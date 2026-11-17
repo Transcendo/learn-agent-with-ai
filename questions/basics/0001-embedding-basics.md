@@ -4,7 +4,7 @@ title: Embedding 是什么、为什么能表示语义、怎么训练
 topics: [basics.embeddings, rag.retrieval]
 type: concept
 difficulty: 2
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 5
 sources:

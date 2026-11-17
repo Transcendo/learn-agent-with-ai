@@ -4,7 +4,7 @@ title: 为 LLM 应用搭建评测体系（离线与在线）
 topics: [eval.llm-eval, eval.llm-as-judge]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 6
 sources:

@@ -4,7 +4,7 @@ title: LLM 应用的可观测性要记录什么
 topics: [infra.observability, agent.loop]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 6
 sources:

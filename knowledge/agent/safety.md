@@ -18,7 +18,7 @@ sources:
   - id: src.ms-ai-agents-for-beginners
     path: 18-securing-ai-agents
 related_questions: [q.agent.0059, q.agent.0060]
-related_exercises: []
+related_exercises: [ex.prompt.injection-defense]
 status: draft
 updated: 2026-11-17
 ---
@@ -122,7 +122,9 @@ def on_tool_result(tool, session):
 
 ## 动手
 
-暂无（建议：给一个能读网页、能发 HTTP 请求的最小 Agent 构造一个藏有注入指令的网页，先复现数据外泄，再依次加入“污染标记 + 出网白名单 + 人工确认”，验证外泄被阻断）
+实验 `ex.prompt.injection-defense`：其中的“代理人混淆”和“销毁证据”两类攻击，分别只能靠污染追踪和按任务的工具白名单挡住，直观展示纵深防御与最小权限。
+
+延伸练习（建议：给一个能读网页、能发 HTTP 请求的最小 Agent 构造一个藏有注入指令的网页，先复现数据外泄，再依次加入“污染标记 + 出网白名单 + 人工确认”，验证外泄被阻断）
 
 ## 参考来源
 

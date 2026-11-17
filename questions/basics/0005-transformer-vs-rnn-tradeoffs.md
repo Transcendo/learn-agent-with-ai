@@ -4,7 +4,7 @@ title: Transformer 为什么取代 RNN，以及它的代价
 topics: [basics.transformer, basics.attention, llm.inference-optimization]
 type: concept
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 7
 sources:

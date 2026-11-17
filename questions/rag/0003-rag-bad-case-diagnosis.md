@@ -4,14 +4,14 @@ title: RAG 答错时如何定位问题
 topics: [rag.overview, rag.evaluation, rag.retrieval]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 8
 sources:
   - id: src.claude-cookbooks
     path: capabilities/retrieval_augmented_generation/guide.ipynb
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -44,7 +44,7 @@ updated: 2026-11-17
 |---|---|---|
 | 1 | 按链路分段定位：知识缺失、未召回、排序截断、生成不忠实 | 3 |
 | 2 | 强调 trace 或日志数据，用来逐个 case 归因 | 2 |
-| 3 | 针对不同原因给出对应的改进手段，至少三类 | 3 |
+| 3 | 针对不同原因给出对应的改进手段，至少三类，并说明每类手段对应哪种原因（只罗列手段名、不对应原因算部分命中） | 3 |
 | 4 | 归类统计并纳入评测集做回归，形成闭环 | 2 |
 
 ## 追问链

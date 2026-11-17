@@ -13,10 +13,11 @@ sources:
   - id: src.ms-ai-agents-for-beginners
     path: 02-explore-agentic-frameworks
   - id: src.paper-autogen
+  - id: src.ms-agent-framework
 related_questions: [q.agent.0061, q.agent.0062]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -39,7 +40,7 @@ Agent 框架替你写好了循环、工具 schema、状态持久化、多 Agent 
 | 厂商 Agent SDK | Agent、工具、交接、guardrail 等轻量原语 | 贴近模型的新能力，概念少 | 往往偏向某一家模型 | OpenAI Agents SDK、Claude Agent SDK、Google ADK |
 | 组件与集成库 | 可组合的链和大量集成 | RAG、数据接入、快速原型 | 抽象层多，调试时要“穿透”多层 | LangChain、LlamaIndex |
 | 图 / 状态机编排 | 节点、边、共享状态、检查点 | 流程可控、可以中断和恢复、便于人工审批、适合长时间运行 | 需要预先设计图，学习成本较高 | LangGraph |
-| 多 Agent 对话 / 角色 | Agent 之间的对话、角色分工 | 多 Agent 实验和原型 | 控制流隐含在对话里，生产环境可控性差 | AutoGen、CrewAI |
+| 多 Agent 对话 / 角色 | Agent 之间的对话、角色分工 | 多 Agent 实验和原型 | 控制流隐含在对话里，生产环境可控性差 | AutoGen（已停止维护，官方建议迁移到 Microsoft Agent Framework）、CrewAI |
 | 代码即行动 | 模型直接写代码作为行动 | 一步完成多次工具组合，表达力强 | 必须配合安全的代码执行环境 | smolagents |
 | 现成 harness / 运行时 | 带工具、权限、压缩、子 Agent 的完整 Agent | 编码、文件操作等通用任务，开箱即用 | 定制空间受限于它提供的扩展点 | 以 SDK 或无头模式使用的 coding agent |
 | 低代码平台 | 可视化流程和插件 | 业务人员搭建、快速上线 | 复杂逻辑难以表达，难以版本化和测试 | Dify、Coze 一类平台 |
@@ -68,6 +69,8 @@ flowchart TD
 5. **生态**：是否支持 MCP、常用向量库和你需要的数据源？
 6. **工程属性**：语言（Python / TypeScript）、并发与部署方式、API 稳定性、版本升级的历史、许可证、社区活跃度。
 7. **安全能力**：有没有工具权限控制、代码执行沙箱、人工审批的钩子？
+
+**生态变化的一个例子**：AutoGen 曾是多 Agent 对话框架的代表，但它的仓库已声明停止维护，微软建议新用户改用 Microsoft Agent Framework，并提供了迁移指南。这说明选型时要把项目的维护状态和迁移成本算进去，业务代码也不宜直接依赖框架的类型。
 
 **“自研薄层”是常见的生产选择**：循环、工具注册、tracing 由自己掌控，框架只作为组件库使用，比如借用它的文档加载器或某个集成。工具则尽量通过 MCP 暴露，这样换框架时工具层不用重写（见 `agent.mcp`）。
 
@@ -103,3 +106,4 @@ flowchart TD
 - [Hugging Face Agents Course：Unit 2](https://github.com/huggingface/agents-course/tree/main/units/en/unit2) — `src.hf-agents-course`（smolagents、LlamaIndex、LangGraph 三类框架入门）
 - [AI Agents for Beginners：02-explore-agentic-frameworks](https://github.com/microsoft/ai-agents-for-beginners/tree/main/02-explore-agentic-frameworks) — `src.ms-ai-agents-for-beginners`（框架的作用与选型）
 - [AutoGen](https://arxiv.org/abs/2308.08155) — `src.paper-autogen`（以多 Agent 对话为核心抽象的框架设计）
+- [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) — `src.ms-agent-framework`（AutoGen 的官方后继项目；AutoGen 仓库 README 中有停止维护说明与迁移指南链接）

@@ -4,7 +4,7 @@ title: 用 tracing 排查 Agent 变慢、变贵、答错变多
 topics: [infra.observability, infra.cost-latency, eval.llm-eval]
 type: scenario
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources:

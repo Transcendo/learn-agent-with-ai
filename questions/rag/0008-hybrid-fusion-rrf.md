@@ -4,7 +4,7 @@ title: 混合检索的结果融合（RRF）
 topics: [rag.retrieval]
 type: concept
 difficulty: 3
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 6
 sources:

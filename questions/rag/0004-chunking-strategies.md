@@ -11,7 +11,7 @@ sources:
   - id: src.rag-techniques
     path: all_rag_techniques/choose_chunk_size.ipynb
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -58,7 +58,7 @@ RAG 中文档切分有哪些常见做法？chunk 的大小和重叠（overlap）
 1. 按 token 数切分和按字符数切分有什么区别？处理中文时要注意什么？
 2. 语义切分一定比固定长度切分好吗？什么时候不值得用？
 3. 线上已经有索引，修改切分策略后怎么平滑切换？
-4. 块切小之后检索更准了，但答案变差了，可能是什么原因？
+4. embedding 模型最多接受 512 个 token，而你的块平均有 800 个 token，会发生什么？入库时怎么发现这类问题？
 
 ## 常见错误 / 减分项
 

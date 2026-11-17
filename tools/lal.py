@@ -7,6 +7,8 @@
   init       建立 learner/ 目录（不覆盖已有文件）
   status     一段话的学习状态摘要
   find       按 ID、标题、标签或关键词查找主题和题目
+  topic      单个主题的概况：前置主题掌握情况、题目、实验
+  skip       标记主题为已掌握、暂不学习
   next       学习路径中的下一个主题，或到期的阶段检查点
   pick       面试选题
   record     记录一次作答，并重算掌握度、复习排期、错题本
@@ -18,6 +20,7 @@
   lint              校验全部内容（schema、ID、交叉引用、rubric 权重）
   coverage          内容覆盖率与建设优先级
   verify-exercises  验证实验：参考答案通过测试、起始代码不通过
+  calibrate         评分员校准：对比 grader 打分与用例的预期区间
 """
 from __future__ import annotations
 
@@ -40,6 +43,7 @@ Q_TYPES = ["concept", "scenario", "design", "coding", "project"]
 MODES = {"learn", "interview", "review", "checkpoint", "placement"}
 SENIORITY_ADJ = {"junior": -1.0, "mid": 0.0, "senior": 0.5}
 SENIORITY_START = {"junior": 2, "mid": 3, "senior": 4}
+LEVEL_HOURS = {"L1": 1.0, "L2": 2.0, "L3": 3.0}   # 从零学会一个主题的粗略时长（小时）
 PERMISSIVE = {"MIT", "Apache-2.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0",
               "BSD-2-Clause", "BSD-3-Clause", "Unlicense", "ISC"}
 NOTE_SECTIONS = ["TL;DR", "为什么需要它", "核心原理", "关键细节与变体", "工程实践与权衡",
@@ -545,12 +549,21 @@ def compute_state(events):
             st["primary_count"] += 1 if primary else 0
             st["last_seen"] = max(st["last_seen"], day.isoformat())
         qid = e.get("question_id") or ""
-        if qid and not qid.startswith("adhoc"):
+        # 入学测评只用来估计掌握度，题目要等主题学过之后才进入复习
+        if qid and not qid.startswith("adhoc") and e.get("mode") != "placement":
             item = queue.setdefault(qid, {"ease": 2.5, "reps": 0, "interval": 0})
             # 同一天重复作答（如学完即被面试问到）不再拉长间隔，只有答错才重置
             if item.get("last") != day.isoformat() or int(5 * s + 0.5) < 3:
                 _sm2(item, s, day)
     return mastery, queue
+
+
+def is_met(mastery: dict, topic: str, target: float) -> bool:
+    """主题是否达标：有效掌握度 ≥ 目标；目标 ≥ 3 时还要求至少两次直接考察，避免一次答好就跳过学习。"""
+    st = mastery.get(topic) or {}
+    if effective(mastery, topic) < target:
+        return False
+    return target < 3 or st.get("primary_count", 0) >= 2
 
 
 def effective(mastery: dict, topic: str) -> float:
@@ -641,7 +654,7 @@ def _next_info(repo: Repo, prof: dict, mastery: dict, events, path_id: str | Non
         for t in stage.get("topics") or []:
             target = targets.get(t, 3.0)
             m = effective(mastery, t)
-            if m >= target or t in skipped:
+            if is_met(mastery, t, target) or t in skipped:
                 continue
             note = repo.notes.get(t)
             if found:
@@ -737,7 +750,7 @@ def cmd_find(args):
                          "path": qq["path"]})
     hits.sort(key=lambda h: -h["score"])
     hits = hits[: args.limit]
-    text = "\n".join(f"[{h['kind']}] {h['id']}  {h['title']}" +
+    text = "\n".join(f"[{h['kind']}] {h['id']}  {h['title']}" + ("  ← 精确匹配" if h["score"] == 100 else "") +
                      ("" if h["kind"] == "question" else f"  ({h['level']}, " +
                       (f"知识点 {h['note']}" if h["note"] else "暂无知识点") + ")")
                      for h in hits) or "没有匹配结果"
@@ -791,6 +804,9 @@ def cmd_pick(args):
         if qid:
             last_asked[qid] = max(last_asked.get(qid, ""), e.get("ts", "")[:10])
     focus = [f.strip() for f in (args.focus or "").split(",") if f.strip()]
+    bad = [f for f in focus if not any(t == f or t.startswith(f + ".") for t in repo.topics)]
+    if bad:
+        raise SystemExit(f"--focus 中没有对应的主题或领域：{bad}（可用 `lal.py find <关键词>` 查找）")
 
     def in_focus(t):
         return not focus or any(t == f or t.startswith(f + ".") for f in focus)
@@ -806,6 +822,10 @@ def cmd_pick(args):
             continue
         if m.get("roles") and role_id not in m["roles"]:
             continue
+        if args.max_time and (m.get("time_min") or 0) > args.max_time:
+            continue
+        if args.max_difficulty and (m.get("difficulty") or 3) > args.max_difficulty:
+            continue
         la = last_asked.get(qid)
         days = (today() - date.fromisoformat(la)).days if la else None
         if days is not None and days < 7:
@@ -813,10 +833,11 @@ def cmd_pick(args):
             continue
         pr = 3 * gap(ts[0]) + INTERVIEW_WEIGHT.get(m.get("interview_weight"), 1)
         pr += 1 if days is None or days >= 14 else 0
-        qtype = "concept" if m.get("type") == "scenario" else m.get("type")
+        # slot：配额中的题型（scenario 计入 concept 配额）；type：题目本身的题型
         cands.append({"id": qid, "path": q["path"], "title": m.get("title"), "topic": ts[0],
-                      "type": qtype, "difficulty": m.get("difficulty"), "status": m.get("status"),
-                      "priority": round(pr, 2), "last_asked": la})
+                      "type": m.get("type"), "slot": "concept" if m.get("type") == "scenario" else m.get("type"),
+                      "difficulty": m.get("difficulty"), "time_min": m.get("time_min"),
+                      "status": m.get("status"), "priority": round(pr, 2), "last_asked": la})
     cands.sort(key=lambda c: (-c["priority"], abs((c["difficulty"] or 3) - start)))
 
     mix = role.get("interview_mix") or {"concept": 1}
@@ -826,12 +847,35 @@ def cmd_pick(args):
     if not [e for e in repo.exercises.values() if any(in_focus(t) for t in e["meta"].get("topics") or [])]:
         slots["concept"] = slots.get("concept", 0) + slots.pop("coding", 0)
     selected, used, shortage = [], set(), {}
-    for qtype in ("concept", "design"):
-        pool = [c for c in cands if c["type"] == qtype and c["id"] not in used][: slots.get(qtype, 0)]
+    # 没有简历项目时，项目深挖改用题库中的通用项目题（type: project）
+    bank_types = ["concept", "design"] + ([] if prof.get("resume_projects") else ["project"])
+
+    def take(qtype, k):
+        # 同一场尽量不出主主题相同的题；不够时再放宽
+        picked, seen = [], {c["topic"] for c in selected}
+        for strict in (True, False):
+            for c in cands:
+                if len(picked) >= k:
+                    break
+                if c["slot"] != qtype or c["id"] in used or c in picked:
+                    continue
+                if strict and c["topic"] in seen:
+                    continue
+                picked.append(c)
+                seen.add(c["topic"])
+        return picked
+
+    for qtype in bank_types:
+        pool = take(qtype, slots.get(qtype, 0))
         selected += pool
         used |= {c["id"] for c in pool}
-        if slots.get(qtype, 0) > len(pool):
+        if slots.get(qtype, 0) > len(pool) and qtype != "project":
             shortage[qtype] = slots[qtype] - len(pool)
+    # project_slots：仍需基于简历现场出题的项目深挖题数；没有简历时，题库不够的部分改为临时概念题
+    project_slots = slots.get("project", 0) - sum(1 for c in selected if c["slot"] == "project")
+    if not prof.get("resume_projects") and project_slots > 0:
+        shortage["concept"] = shortage.get("concept", 0) + project_slots
+        project_slots = 0
     reserve = [c for c in cands if c["id"] not in used][: args.n]
     gap_topics = sorted((t for t in targets if in_focus(t) and gap(t) > 0),
                         key=lambda t: -(gap(t) * WEIGHTS.get(weights.get(t), 2)))
@@ -841,15 +885,19 @@ def cmd_pick(args):
         # 设计题优先从 sysdesign.* 中补，其它类型从差距最大且题库为空的主题中补
         pool = [t for t in thin if t.startswith("sysdesign.")] if qtype == "design" else []
         pool += [t for t in thin if t not in pool]
-        # 题库都不为空时，退回到差距最大的主题；再不够就用范围内岗位要求的全部主题
+        # 题库都不为空时，退回到差距最大的主题；再不够就用范围内岗位要求的主题，最后是范围内的全部主题
         pool += [t for t in gap_topics if t not in pool]
         pool += [t for t in targets if in_focus(t) and t not in pool]
-        pool = [t for t in pool if t not in [a["topic"] for a in adhoc]]
+        pool += [t for t in repo.topics if in_focus(t) and t not in pool]
+        used_topics = [a["topic"] for a in adhoc]
+        pool = [t for t in pool if t not in used_topics] + [t for t in pool if t in used_topics]
+        # 主题不够时循环使用，保证每个缺口都有一个主题
+        chosen = [pool[i % len(pool)] for i in range(k)] if pool else []
         adhoc += [{"type": qtype, "topic": t, "title": repo.topic_title(t), "gap": round(gap(t), 2),
-                   "note": (repo.notes.get(t) or {}).get("path")} for t in pool[:k]]
+                   "note": (repo.notes.get(t) or {}).get("path")} for t in chosen]
     result = {"role": role_id, "start_difficulty": start, "slots": slots, "selected": selected,
               "reserve": reserve, "adhoc_needed": sum(shortage.values()), "adhoc": adhoc,
-              "project_slots": slots.get("project", 0), "coding_slots": slots.get("coding", 0),
+              "project_slots": max(0, project_slots), "coding_slots": slots.get("coding", 0),
               "recent_excluded": recent_excluded}
     lines = [f"岗位 {role_id} · 起始难度 {start} · 题型配额 {slots}" +
              (f" · 已排除 7 天内答过的 {recent_excluded} 题" if recent_excluded else "")]
@@ -859,7 +907,7 @@ def cmd_pick(args):
         lines.append(f"题库不足 {result['adhoc_needed']} 题 → 临时出题：" +
                      "、".join(f"[{a['type']}] {a['topic']}" for a in adhoc))
     if result["project_slots"]:
-        lines.append(f"项目深挖 {result['project_slots']} 题（基于 profile.resume_projects）")
+        lines.append(f"项目深挖 {result['project_slots']} 题（基于 profile.resume_projects 现场出题）")
     if result["coding_slots"]:
         lines.append(f"编码 {result['coding_slots']} 题（从 exercises/ 选择）")
     emit(result, args.json, "\n".join(lines))
@@ -912,9 +960,13 @@ def cmd_record(args):
         f.write(json.dumps(ev, ensure_ascii=False) + "\n")
     mastery, queue = compute_state(load_events())
     write_state(mastery, queue)
-    if score < 0.6:
+    mistakes_path = d / "mistakes.md"
+    header = f"## {today().isoformat()} · {ev['question_id']} · "
+    already = mistakes_path.exists() and ev["question_id"] != "adhoc" and header in mistakes_path.read_text(encoding="utf-8")
+    log_mistake = score < 0.6 and args.mode != "placement" and not already
+    if log_mistake:
         title = args.title or (q or {}).get("meta", {}).get("title") or "临时题"
-        entry = [f"\n## {today().isoformat()} · {ev['question_id']} · {title}（{score:.2f}）",
+        entry = [f"\n{header}{title}（{score:.2f}）",
                  f"- 主题：{', '.join(topics)}" +
                  "".join(f" → `{(repo.notes.get(t) or {}).get('path')}`" for t in topics[:1] if repo.notes.get(t))]
         entry += [f"- 遗漏：{x}" for x in missed] + [f"- 误区：{x}" for x in miscon]
@@ -927,7 +979,42 @@ def cmd_record(args):
         parts.append(f"{t} {old:.1f}→{new:.1f}")
     due = queue.get(ev["question_id"], {}).get("due")
     print(f"已记录 {ev['question_id']} 得分 {score:.2f} · 掌握度 " + "，".join(parts) +
-          (f" · 下次复习 {due}" if due else "") + (" · 已加入错题本" if score < 0.6 else ""))
+          (f" · 下次复习 {due}" if due else "") + (" · 已加入错题本" if log_mistake else ""))
+
+
+def cmd_topic(args):
+    """单个主题的概况：知识点、前置主题的掌握情况、题目与实验、当前岗位的目标。"""
+    prof = need_profile()
+    repo = Repo()
+    if args.topic not in repo.topics:
+        raise SystemExit(f"未登记的主题：{args.topic}（可用 `lal.py find <关键词>` 查找）")
+    events = load_events()
+    mastery, _ = compute_state(events)
+    skipped = skipped_topics(events)
+    _, targets, _ = role_targets(repo, prof.get("target_role"), prof.get("seniority"))
+    t = args.topic
+    note = repo.notes.get(t)
+    target = targets.get(t, 3.0)
+
+    def state(x):
+        st = mastery.get(x)
+        return "skipped" if x in skipped else ("none" if not st else ("weak" if effective(mastery, x) < 2 else "ok"))
+
+    prereqs = [{"topic": p, "title": repo.topic_title(p), "mastery": effective(mastery, p), "state": state(p),
+                "has_note": p in repo.notes} for p in ((note or {}).get("meta", {}).get("prerequisites") or [])]
+    info = {"topic": t, "title": repo.topic_title(t), "level": repo.topics[t].get("level"),
+            "note": note["path"] if note else None, "note_status": note["meta"].get("status") if note else None,
+            "mastery": effective(mastery, t), "target": target, "met": is_met(mastery, t, target),
+            "skipped": t in skipped, "prerequisites": prereqs,
+            "questions": repo.questions_for_topic(t, primary_only=True),
+            "exercises": [eid for eid, e in repo.exercises.items() if t in (e["meta"].get("topics") or [])]}
+    label = {"ok": "已掌握", "weak": "薄弱", "none": "无记录", "skipped": "已跳过"}
+    text = (f"{t} {info['title']}（{info['level']}）· 掌握度 {info['mastery']} / 目标 {target}"
+            f"{' · 已达标' if info['met'] else ''}\n知识点：{info['note'] or '暂无'} · 题目 {len(info['questions'])} 道"
+            f" · 实验 {', '.join(info['exercises']) or '无'}")
+    if prereqs:
+        text += "\n前置：" + "、".join(f"{p['topic']}（{label[p['state']]}）" for p in prereqs)
+    emit(info, args.json, text)
 
 
 def cmd_skip(args):
@@ -942,7 +1029,7 @@ def cmd_skip(args):
         ev["reason"] = args.reason
     with open(learner_dir() / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-    print(("已恢复学习：" if args.undo else "已标记为跳过（不计入掌握度，学习路径中不再推荐）：") + "、".join(args.topics))
+    print(("已恢复学习：" if args.undo else "已标记为跳过（学习路径中不再推荐，前置检查视为已满足；已有的掌握度记录不变）：") + "、".join(args.topics))
 
 
 def cmd_rebuild(args):
@@ -994,16 +1081,20 @@ def cmd_progress(args):
         w = WEIGHTS.get(weights[t], 2)
         num += w * min(m, tgt)
         den += w * tgt
-        rows.append({"topic": t, "title": repo.topic_title(t), "domain": t.split(".")[0], "mastery": m,
-                     "target": tgt, "gap": round(max(0.0, tgt - m), 2), "weight": weights[t],
-                     "skipped": t in skipped, "has_note": t in repo.notes,
+        level = (repo.topics.get(t) or {}).get("level", "L2")
+        met = is_met(mastery, t, tgt)
+        gap_v = 0.0 if met else round(max(0.0, tgt - m), 2) or 0.5   # 分数够但验证次数不足时，仍算小差距
+        est = 0.0 if (met or t in skipped) else round(LEVEL_HOURS.get(level, 2) * min(1.0, gap_v / tgt if tgt else 1), 1)
+        rows.append({"topic": t, "title": repo.topic_title(t), "domain": t.split(".")[0], "level": level,
+                     "mastery": m, "target": tgt, "gap": gap_v, "met": met, "weight": weights[t],
+                     "skipped": t in skipped, "has_note": t in repo.notes, "est_hours": est,
                      "last_seen": (mastery.get(t) or {}).get("last_seen")})
     readiness = round(100 * num / den) if den else 0
     domains: dict = {}
     for r in rows:
         d = domains.setdefault(r["domain"], {"met": 0, "total": 0, "m": 0.0, "t": 0.0})
         d["total"] += 1
-        d["met"] += r["gap"] == 0
+        d["met"] += r["met"]
         d["m"] += r["mastery"]
         d["t"] += r["target"]
     since7 = (today() - timedelta(days=7)).isoformat()
@@ -1011,14 +1102,25 @@ def cmd_progress(args):
     sessions: dict = {}
     for e in events:
         if e.get("mode") == "interview":
-            sessions.setdefault(e.get("session"), []).append(float(e.get("score", 0)))
-    trend = [{"session": k, "avg": round(sum(v) / len(v), 2), "n": len(v)} for k, v in sorted(sessions.items())][-3:]
+            sessions.setdefault(e.get("session"), []).append(e)
+    trend = []
+    for k, evs in sorted(sessions.items()):
+        dims = [e["dims"] for e in evs if e.get("dims")]
+        trend.append({"session": k, "n": len(evs), "avg": round(sum(float(e["score"]) for e in evs) / len(evs), 2),
+                      "dims": {d: round(sum(x[d] for x in dims) / len(dims), 1) for d in dims[0]} if dims else None})
+    trend = trend[-3:]
     top_gaps = sorted((r for r in rows if not r["skipped"]),
                       key=lambda r: -(r["gap"] * WEIGHTS.get(r["weight"], 2)))[:5]
     due = sum(1 for it in queue.values() if it["due"] <= today().isoformat())
     td = prof.get("target_date")
+    days_left = (date.fromisoformat(str(td)) - today()).days if td else None
+    minutes = float((prof.get("preferences") or {}).get("session_minutes") or 30)
+    hours_needed = round(sum(r["est_hours"] for r in rows), 1)
+    hours_available = round(max(0, days_left) * minutes / 60, 1) if days_left is not None else None
     result = {"role": role_id, "seniority": prof.get("seniority"), "readiness": readiness,
-              "days_left": (date.fromisoformat(str(td)) - today()).days if td else None,
+              "days_left": days_left, "session_minutes": minutes,
+              "hours_needed": hours_needed, "hours_available": hours_available,
+              "minutes_per_day_needed": round(hours_needed * 60 / days_left) if days_left and days_left > 0 else None,
               "recent7": {"answers": len(recent),
                           "avg": round(sum(float(e["score"]) for e in recent) / len(recent), 2) if recent else None},
               "due": due, "domains": {k: {"met": v["met"], "total": v["total"],
@@ -1028,7 +1130,12 @@ def cmd_progress(args):
     out = [f"# 学习进度 · 目标：{role.get('title')}（{prof.get('seniority', 'mid')}）",
            f"**岗位就绪度**：{readiness}%" + (f" · **距面试日**：{result['days_left']} 天" if td else ""),
            f"**近 7 天**：作答 {len(recent)} 次" +
-           (f"，平均分 {result['recent7']['avg']}" if recent else "") + f" · **待复习**：{due} 题", "",
+           (f"，平均分 {result['recent7']['avg']}" if recent else "") + f" · **待复习**：{due} 题",
+           f"**时间预估**：还需约 {hours_needed} 小时" + (
+               f"；按每天 {minutes:g} 分钟，到面试日可用约 {hours_available} 小时" +
+               ("（时间不够，需要取舍或增加每日时长，约需每天 "
+                f"{result['minutes_per_day_needed']} 分钟）" if hours_available is not None and hours_needed > hours_available else "")
+               if hours_available is not None else ""), "",
            "| 领域 | 已达标/要求 | 平均掌握度 | 平均目标 |", "|---|---|---|---|"]
     out += [f"| {k} | {v['met']}/{v['total']} | {v['avg_mastery']} | {v['avg_target']} |"
             for k, v in result["domains"].items()]
@@ -1039,7 +1146,10 @@ def cmd_progress(args):
     if sk:
         out += ["", f"**已跳过（自述已掌握，未经验证，不计入就绪度）**：{'、'.join(sk)}"]
     if trend:
-        out += ["", "**面试趋势**：" + " → ".join(f"{t['avg']}（{t['n']} 题）" for t in trend)]
+        out += ["", "**面试趋势**：" + " → ".join(
+            f"{t['avg']}（{t['n']} 题" + (f"，准确/深度/结构/权衡 {t['dims']['accuracy']}/{t['dims']['depth']}/"
+                                       f"{t['dims']['structure']}/{t['dims']['tradeoffs']}" if t["dims"] else "") + "）"
+            for t in trend)]
     emit(result, args.json, "\n".join(out))
 
 
@@ -1147,6 +1257,13 @@ def lint(repo: Repo):
         for r in m.get("roles") or []:
             if r not in repo.roles:
                 repo.err(w, f"未知岗位：{r}")
+        if ts:
+            # roles 为空表示通用；非空时必须包含所有要求该主主题的岗位，否则这些岗位的面试抽不到这道题
+            need = sorted(rid for rid, role in repo.roles.items()
+                          if any(x.get("topic") == ts[0] for x in role.get("requirements") or []))
+            missing = [r for r in need if m.get("roles") and r not in m["roles"]]
+            if missing:
+                repo.err(w, f"roles 缺少要求主主题 {ts[0]} 的岗位：{missing}")
         if m.get("type") not in Q_TYPES:
             repo.err(w, f"type 非法：{m.get('type')}")
         if not isinstance(m.get("difficulty"), int) or not 1 <= m["difficulty"] <= 5:
@@ -1191,6 +1308,69 @@ def cmd_lint(args):
           f"{len(repo.exercises)} 个实验 · {len(repo.sources)} 条素材 —— "
           f"{len(repo.errors)} 个错误，{len(repo.warnings)} 个警告")
     sys.exit(1 if repo.errors else 0)
+
+
+def cmd_calibrate(args):
+    """评分员校准：对比 grader 的打分与校准用例的预期区间。"""
+    repo = Repo()
+    cases_path = repo.root / "evals/grader/cases.jsonl"
+    cases = {}
+    for n, line in enumerate(cases_path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        c = json.loads(line)
+        problems = [f for f in ("id", "question_id", "level", "answer", "expected") if f not in c]
+        lo, hi = (c.get("expected") or [None, None])[:2]
+        if problems or not (isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and 0 <= lo <= hi <= 1):
+            raise SystemExit(f"cases.jsonl 第 {n} 行格式错误：缺少 {problems} 或 expected 不是 [下限, 上限]")
+        if c["question_id"] not in repo.questions:
+            raise SystemExit(f"cases.jsonl 第 {n} 行：未知题目 {c['question_id']}")
+        if c["level"] not in ("good", "medium", "bad"):
+            raise SystemExit(f"cases.jsonl 第 {n} 行：level 必须是 good / medium / bad")
+        cases[c["id"]] = c
+    if not args.results:
+        print(f"校准用例格式正确：{len(cases)} 条，覆盖 {len({c['question_id'] for c in cases.values()})} 道题")
+        return
+    results = {}
+    for line in Path(args.results).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            results[r["case_id"]] = float(r["score"])
+    rows, in_range, abs_err = [], 0, 0.0
+    for cid, c in sorted(cases.items()):
+        if cid not in results:
+            continue
+        s = results[cid]
+        lo, hi = c["expected"]
+        ok = lo <= s <= hi
+        in_range += ok
+        abs_err += 0 if ok else min(abs(s - lo), abs(s - hi))
+        rows.append((cid, c["question_id"], c["level"], s, lo, hi, ok))
+    # 同一道题内，good > medium > bad 的顺序必须成立
+    order = {"good": 2, "medium": 1, "bad": 0}
+    by_q: dict = {}
+    for cid, qid, level, s, *_ in rows:
+        if cases[cid].get("distractor"):   # 干扰用例（篇幅长但没答到点）只检查区间，不参与顺序比较
+            continue
+        by_q.setdefault(qid, []).append((order[level], s, cid))
+    violations = []
+    for qid, items in by_q.items():
+        for a in items:
+            for b in items:
+                if a[0] > b[0] and a[1] <= b[1]:
+                    violations.append(f"{qid}: {a[2]}({a[1]:.2f}) 应高于 {b[2]}({b[1]:.2f})")
+    graded = len(rows)
+    for cid, qid, level, s, lo, hi, ok in rows:
+        if not ok:
+            print(f"越界  {cid} [{level}] 得分 {s:.2f}，预期 {lo:.2f}–{hi:.2f}")
+    for v in violations:
+        print(f"顺序  {v}")
+    missing = len(cases) - graded
+    rate = in_range / graded if graded else 0
+    print(f"\n已评 {graded}/{len(cases)} 条 · 落在预期区间 {in_range}（{rate:.0%}） · 区间外平均偏差 "
+          f"{(abs_err / max(1, graded - in_range)):.2f} · 顺序违例 {len(violations)}" +
+          (f" · 缺少 {missing} 条结果" if missing else ""))
+    sys.exit(0 if rate >= args.threshold and not violations else 1)
 
 
 def cmd_verify_exercises(args):
@@ -1293,6 +1473,8 @@ def main(argv=None):
     p.add_argument("--focus", help="领域或主题前缀，逗号分隔，如 agent,rag.rerank")
     p.add_argument("--type", default="mixed", choices=["mixed", "concept", "design", "project", "coding"])
     p.add_argument("-n", type=int, default=5, help="题数")
+    p.add_argument("--max-time", type=int, help="只选建议时长不超过 N 分钟的题（学习检验、入学测评用）")
+    p.add_argument("--max-difficulty", type=int, help="只选难度不超过 N 的题")
     p.add_argument("--json", action="store_true")
     p = add("record", cmd_record, "记录一次作答")
     p.add_argument("--mode", required=True, help="learn | interview | review | checkpoint | placement")
@@ -1308,6 +1490,9 @@ def main(argv=None):
     p.add_argument("--type", choices=Q_TYPES, help="临时题的题型")
     p.add_argument("--missed", help="遗漏要点，用 | 分隔")
     p.add_argument("--misconceptions", help="误区，用 | 分隔")
+    p = add("topic", cmd_topic, "单个主题的概况：前置主题掌握情况、题目、实验")
+    p.add_argument("topic")
+    p.add_argument("--json", action="store_true")
     p = add("skip", cmd_skip, "标记主题为已掌握、暂不学习（--undo 取消）")
     p.add_argument("topics", nargs="+")
     p.add_argument("--undo", action="store_true")
@@ -1322,6 +1507,9 @@ def main(argv=None):
     p.add_argument("--json", action="store_true")
     add("lint", cmd_lint, "校验全部内容")
     add("verify-exercises", cmd_verify_exercises, "验证实验：参考答案通过测试、起始代码不通过")
+    p = add("calibrate", cmd_calibrate, "评分员校准：检查用例格式，或对比 grader 结果与预期区间")
+    p.add_argument("--results", help="grader 结果 JSONL：每行 {case_id, score}")
+    p.add_argument("--threshold", type=float, default=0.8, help="落在预期区间的最低比例")
     p = add("coverage", cmd_coverage, "内容覆盖率与建设优先级")
     p.add_argument("--role")
     p.add_argument("--todo", action="store_true", help="只列未完成的主题")

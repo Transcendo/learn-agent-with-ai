@@ -4,7 +4,7 @@ title: 注意力的长序列开销与常见优化
 topics: [basics.attention, llm.inference-optimization]
 type: scenario
 difficulty: 3
-roles: []
+roles: [role.ai-infra-engineer, role.llm-algo-engineer]
 interview_weight: medium
 time_min: 8
 sources:
@@ -12,7 +12,7 @@ sources:
   - id: src.paper-flashattention
   - id: src.paper-pagedattention
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -26,7 +26,7 @@ updated: 2026-11-17
 ## 参考答案要点
 
 1. **预填充（prefill）阶段**：要对整段输入计算注意力，分数矩阵规模随长度平方增长，计算量大，导致首 token 延迟变长。
-2. **解码阶段**：每生成一个 token 都要读取全部历史的 K、V。KV Cache 的大小与“层数 × 头数 × 头维度 × 序列长度 × 并发数”成正比，长上下文下它往往是显存的主要占用。
+2. **解码阶段**：每生成一个 token 都要读取全部历史的 K、V。KV Cache 的大小约为 `2（K 和 V）× 层数 × KV 头数 × 头维度 × 序列长度 × 并发数 × 每元素字节数`，长上下文、高并发下它往往是权重之外最大的显存占用。
 3. **减少 KV 的头数**：多查询注意力（MQA）和分组查询注意力（GQA）让多个 Query 头共享 K、V，直接缩小 KV Cache。
 4. **IO 感知的注意力实现**：FlashAttention 通过分块计算，避免在显存中落地完整的 n × n 矩阵。它减少的是显存读写和峰值显存，数学结果不变，并不改变 O(n²) 的计算量。
 5. **KV Cache 的显存管理**：PagedAttention 等方法按页管理 KV Cache，减少碎片，提高并发。
@@ -37,7 +37,7 @@ updated: 2026-11-17
 | # | 要点 | 权重 |
 |---|---|---|
 | 1 | 区分预填充和解码两个阶段的瓶颈 | 2 |
-| 2 | 说清 KV Cache 随长度线性增长，是长上下文显存的主要来源 | 3 |
+| 2 | 说清 KV Cache 的构成（K、V × 层数 × KV 头数 × 头维度 × 长度 × 并发），随长度线性增长，是长上下文显存的主要来源 | 3 |
 | 3 | 至少说对两类优化，并说明各自优化的对象（KV 大小 / 显存读写 / 显存管理） | 3 |
 | 4 | 提到应用层减少上下文的手段，或指出 FlashAttention 不改变计算复杂度 | 2 |
 

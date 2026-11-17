@@ -4,7 +4,7 @@ title: Token 与 BPE 分词原理
 topics: [llm.tokenization]
 type: concept
 difficulty: 2
-roles: [role.llm-app-engineer]
+roles: [role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 5
 sources:

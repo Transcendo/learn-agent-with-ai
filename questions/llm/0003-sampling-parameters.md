@@ -4,7 +4,7 @@ title: temperature、top-k、top-p 的原理与区别
 topics: [llm.decoding]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 5
 sources:

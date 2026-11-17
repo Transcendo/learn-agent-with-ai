@@ -1,0 +1,591 @@
+# llm.* 进阶主题（architecture、alignment、reasoning-models、long-context、multimodal）素材。字段规范见 docs/CONTENT_SPEC.md §5。
+# URL 于 2026-11-17 核实可访问（HTTP 200）；arXiv 论文的 ID 与标题已通过 arXiv API 核对。
+# 论文、文章与文档一律 link-only。
+# 这些主题还引用以下已在其它文件登记的素材（不在此重复登记）：
+#   src.paper-transformer、src.paper-bert、src.paper-rope、src.paper-gqa、src.paper-pre-ln、src.paper-instructgpt、src.paper-clip（sources/basics-llm.yaml）
+#   src.paper-mqa、src.paper-flashattention、src.paper-llama（sources/gaps.yaml）
+#   src.paper-ruler（sources/infra-advanced.yaml）
+#   src.paper-lost-in-the-middle、src.chroma-context-rot、src.paper-cot、src.paper-self-consistency（sources/prompt.yaml）
+
+sources:
+  # ---------- 模型架构 ----------
+  - id: src.paper-t5
+    title: "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (T5, Raffel et al., 2019)"
+    url: https://arxiv.org/abs/1910.10683
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-rmsnorm
+    title: "Root Mean Square Layer Normalization (Zhang & Sennrich, 2019)"
+    url: https://arxiv.org/abs/1910.07467
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-glu-variants
+    title: "GLU Variants Improve Transformer (Shazeer, 2020)"
+    url: https://arxiv.org/abs/2002.05202
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-sparsely-gated-moe
+    title: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (Shazeer et al., 2017)"
+    url: https://arxiv.org/abs/1701.06538
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-switch-transformer
+    title: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (Fedus et al., 2021)"
+    url: https://arxiv.org/abs/2101.03961
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-st-moe
+    title: "ST-MoE: Designing Stable and Transferable Sparse Expert Models (Zoph et al., 2022)"
+    url: https://arxiv.org/abs/2202.08906
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-mixtral
+    title: "Mixtral of Experts (Jiang et al., 2024)"
+    url: https://arxiv.org/abs/2401.04088
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.paper-deepseek-v3
+    title: "DeepSeek-V3 Technical Report (DeepSeek-AI, 2024)"
+    url: https://arxiv.org/abs/2412.19437
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.hf-blog-moe
+    title: "Mixture of Experts Explained（Hugging Face Blog）"
+    url: https://huggingface.co/blog/moe
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [llm.architecture]
+    status: candidate
+
+  - id: src.raschka-llm-architecture-comparison
+    title: "The Big LLM Architecture Comparison（Sebastian Raschka）"
+    url: https://magazine.sebastianraschka.com/p/the-big-llm-architecture-comparison
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [llm.architecture]
+    notes: 对比多款开源模型的结构细节，内容随新模型发布持续更新
+    status: candidate
+
+  # ---------- 对齐 ----------
+  - id: src.paper-deep-rl-human-preferences
+    title: "Deep Reinforcement Learning from Human Preferences (Christiano et al., 2017)"
+    url: https://arxiv.org/abs/1706.03741
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-learning-to-summarize
+    title: "Learning to Summarize from Human Feedback (Stiennon et al., 2020)"
+    url: https://arxiv.org/abs/2009.01325
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-ppo
+    title: "Proximal Policy Optimization Algorithms (Schulman et al., 2017)"
+    url: https://arxiv.org/abs/1707.06347
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-dpo
+    title: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model (Rafailov et al., 2023)"
+    url: https://arxiv.org/abs/2305.18290
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-ipo
+    title: "A General Theoretical Paradigm to Understand Learning from Human Preferences (IPO, Azar et al., 2023)"
+    url: https://arxiv.org/abs/2310.12036
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-kto
+    title: "KTO: Model Alignment as Prospect Theoretic Optimization (Ethayarajh et al., 2024)"
+    url: https://arxiv.org/abs/2402.01306
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-orpo
+    title: "ORPO: Monolithic Preference Optimization without Reference Model (Hong et al., 2024)"
+    url: https://arxiv.org/abs/2403.07691
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-simpo
+    title: "SimPO: Simple Preference Optimization with a Reference-Free Reward (Meng et al., 2024)"
+    url: https://arxiv.org/abs/2405.14734
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-constitutional-ai
+    title: "Constitutional AI: Harmlessness from AI Feedback (Bai et al., 2022)"
+    url: https://arxiv.org/abs/2212.08073
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-rlaif
+    title: "RLAIF vs. RLHF: Scaling Reinforcement Learning from Human Feedback with AI Feedback (Lee et al., 2023)"
+    url: https://arxiv.org/abs/2309.00267
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-rm-overoptimization
+    title: "Scaling Laws for Reward Model Overoptimization (Gao et al., 2022)"
+    url: https://arxiv.org/abs/2210.10760
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-hh-rlhf
+    title: "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback (Bai et al., 2022)"
+    url: https://arxiv.org/abs/2204.05862
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.paper-rlhf-open-problems
+    title: "Open Problems and Fundamental Limitations of Reinforcement Learning from Human Feedback (Casper et al., 2023)"
+    url: https://arxiv.org/abs/2307.15217
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment]
+    status: candidate
+
+  - id: src.lilianweng-reward-hacking
+    title: "Reward Hacking in Reinforcement Learning（Lilian Weng）"
+    url: https://lilianweng.github.io/posts/2024-11-28-reward-hacking/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.alignment, llm.reasoning-models]
+    status: candidate
+
+  - id: src.hf-blog-rlhf
+    title: "Illustrating Reinforcement Learning from Human Feedback (RLHF)（Hugging Face Blog）"
+    url: https://huggingface.co/blog/rlhf
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [llm.alignment]
+    status: candidate
+
+  # ---------- 推理模型 ----------
+  - id: src.paper-test-time-compute
+    title: "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters (Snell et al., 2024)"
+    url: https://arxiv.org/abs/2408.03314
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.paper-lets-verify-step-by-step
+    title: "Let's Verify Step by Step (Lightman et al., 2023)"
+    url: https://arxiv.org/abs/2305.20050
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.paper-process-outcome-feedback
+    title: "Solving Math Word Problems with Process- and Outcome-Based Feedback (Uesato et al., 2022)"
+    url: https://arxiv.org/abs/2211.14275
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.paper-deepseek-r1
+    title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (DeepSeek-AI, 2025)"
+    url: https://arxiv.org/abs/2501.12948
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models, llm.alignment]
+    status: candidate
+
+  - id: src.paper-deepseekmath-grpo
+    title: "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (Shao et al., 2024)"
+    url: https://arxiv.org/abs/2402.03300
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models, llm.alignment]
+    notes: 提出 GRPO（Group Relative Policy Optimization）
+    status: candidate
+
+  - id: src.paper-tulu3
+    title: "Tulu 3: Pushing Frontiers in Open Language Model Post-Training (Lambert et al., 2024)"
+    url: https://arxiv.org/abs/2411.15124
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models, llm.alignment]
+    notes: 提出 RLVR（Reinforcement Learning with Verifiable Rewards）这一叫法
+    status: candidate
+
+  - id: src.paper-star
+    title: "STaR: Bootstrapping Reasoning With Reasoning (Zelikman et al., 2022)"
+    url: https://arxiv.org/abs/2203.14465
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.paper-overthinking
+    title: "Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs (Chen et al., 2024)"
+    url: https://arxiv.org/abs/2412.21187
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.lilianweng-why-we-think
+    title: "Why We Think（Lilian Weng）"
+    url: https://lilianweng.github.io/posts/2025-05-01-thinking/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    status: candidate
+
+  - id: src.claude-docs-extended-thinking
+    title: "Extended thinking（Claude Platform Docs）"
+    url: https://docs.claude.com/en/docs/build-with-claude/extended-thinking
+    type: doc
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.reasoning-models]
+    notes: 厂商文档，内容随产品更新；截至 2026-11 该页将手动预算模式标为 legacy，并引导迁移到自适应思考
+    status: candidate
+
+  # ---------- 长上下文 ----------
+  - id: src.paper-position-interpolation
+    title: "Extending Context Window of Large Language Models via Positional Interpolation (Chen et al., 2023)"
+    url: https://arxiv.org/abs/2306.15595
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.paper-yarn
+    title: "YaRN: Efficient Context Window Extension of Large Language Models (Peng et al., 2023)"
+    url: https://arxiv.org/abs/2309.00071
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.paper-alibi
+    title: "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation (ALiBi, Press et al., 2021)"
+    url: https://arxiv.org/abs/2108.12409
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.paper-longbench
+    title: "LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding (Bai et al., 2023)"
+    url: https://arxiv.org/abs/2308.14508
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.paper-streamingllm
+    title: "Efficient Streaming Language Models with Attention Sinks (Xiao et al., 2023)"
+    url: https://arxiv.org/abs/2309.17453
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.paper-retrieval-meets-long-context
+    title: "Retrieval meets Long Context Large Language Models (Xu et al., 2023)"
+    url: https://arxiv.org/abs/2310.03025
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.long-context]
+    status: candidate
+
+  - id: src.needle-in-a-haystack
+    title: "LLMTest_NeedleInAHaystack：大海捞针压力测试（gkamradt）"
+    url: https://github.com/gkamradt/LLMTest_NeedleInAHaystack
+    type: github-repo
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [llm.long-context]
+    notes: GitHub API 显示仓库未声明 license，因此只链接
+    status: candidate
+
+  # ---------- 多模态 ----------
+  - id: src.paper-vit
+    title: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (ViT, Dosovitskiy et al., 2020)"
+    url: https://arxiv.org/abs/2010.11929
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-llava
+    title: "Visual Instruction Tuning (LLaVA, Liu et al., 2023)"
+    url: https://arxiv.org/abs/2304.08485
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-llava-15
+    title: "Improved Baselines with Visual Instruction Tuning (LLaVA-1.5, Liu et al., 2023)"
+    url: https://arxiv.org/abs/2310.03744
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-blip2
+    title: "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models (Li et al., 2023)"
+    url: https://arxiv.org/abs/2301.12597
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-flamingo
+    title: "Flamingo: a Visual Language Model for Few-Shot Learning (Alayrac et al., 2022)"
+    url: https://arxiv.org/abs/2204.14198
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-siglip
+    title: "Sigmoid Loss for Language Image Pre-Training (SigLIP, Zhai et al., 2023)"
+    url: https://arxiv.org/abs/2303.15343
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-chameleon
+    title: "Chameleon: Mixed-Modal Early-Fusion Foundation Models (Chameleon Team, 2024)"
+    url: https://arxiv.org/abs/2405.09818
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-vqvae
+    title: "Neural Discrete Representation Learning (VQ-VAE, van den Oord et al., 2017)"
+    url: https://arxiv.org/abs/1711.00937
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-qwen2-vl
+    title: "Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution (Wang et al., 2024)"
+    url: https://arxiv.org/abs/2409.12191
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate
+
+  - id: src.paper-pope
+    title: "Evaluating Object Hallucination in Large Vision-Language Models (POPE, Li et al., 2023)"
+    url: https://arxiv.org/abs/2305.10355
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.multimodal]
+    status: candidate

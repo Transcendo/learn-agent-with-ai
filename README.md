@@ -7,7 +7,7 @@
 
 两种模式形成闭环：面试暴露薄弱点 → 学习补齐 → 复习巩固 → 再次面试验证。
 
-> 当前状态：**v1.0 最小可用版**。两条 30 天学习路径（Agent 工程师、大模型应用工程师）涉及的主题全部可用：45 篇知识点、112 道面试题（含 10 道系统设计题）、2 个动手实验。内容均为 `draft`，欢迎审阅和纠错（见 [演进路线](docs/ARCHITECTURE.md#11-演进路线)）。
+> 当前状态：**v1.1**。覆盖 4 个岗位（Agent 工程师、大模型应用工程师、大模型算法工程师、AI Infra 工程师）各自的 30 天学习路径，taxonomy 中的 59 个主题全部有知识点：156 道面试题（含 15 道系统设计题）、5 个动手实验。内容经过一轮模型事实核查，评分员通过了 40 条用例的校准；但尚未经过人工审阅，均为 `draft`，欢迎纠错（见 [演进路线](docs/ARCHITECTURE.md#11-演进路线)）。
 
 ## 快速开始
 
@@ -38,18 +38,40 @@ cd learn-agent-with-ai && claude
 python3 tools/lal.py status
 ```
 
+**可选：会话开始时自动显示学习状态。** 在你自己的 `.claude/settings.local.json`（不会提交）中加入下面的配置，每次在仓库中启动 Claude Code 时会显示下一步和待复习题数：
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "python3 tools/lal.py status" } ] }
+    ]
+  }
+}
+```
+
 ## 内容一览
 
 | 领域 | 知识点 | 题目 | 说明 |
 |---|---|---|---|
-| Agent | 13 | 33 | Agent 循环、工具调用、ReAct、规划、反思、记忆、MCP、Skills、多智能体、Harness、安全、框架 |
-| RAG | 7 | 19 | 切分、检索、重排、查询改写、评测、Agentic RAG |
+| Agent | 14 | 35 | Agent 循环、工具调用、ReAct、规划、反思、记忆、MCP、Skills、多智能体、Harness、Computer Use、安全、框架 |
+| RAG | 8 | 21 | 切分、检索、重排、查询改写、评测、Agentic RAG、GraphRAG |
 | 提示词与上下文工程 | 5 | 13 | 基础、思维链、结构化输出、上下文工程、提示注入 |
-| 大模型与基础 | 9 | 19 | Transformer、注意力、Embedding、分词、解码、预训练、SFT、PEFT |
-| 评测与工程化 | 6 | 15 | LLM 评测、LLM-as-a-Judge、Agent 评测、可观测性、成本延迟、护栏 |
-| 系统设计与面试技能 | 5 | 13 | 设计方法论，企业知识库、智能客服、Coding Agent 三个案例，项目深挖 |
+| 大模型与基础 | 16 | 46 | 机器学习与神经网络、注意力、Transformer、Embedding、分词、解码、架构与 MoE、预训练、SFT、PEFT、对齐、推理模型、长上下文、多模态、推理优化 |
+| 评测与工程化 | 9 | 23 | LLM 评测、LLM-as-a-Judge、Agent 评测、基准、可观测性、成本延迟、护栏、推理服务、量化 |
+| 系统设计与面试技能 | 7 | 18 | 设计方法论，企业知识库、智能客服、Coding Agent、Deep Research 四个案例，项目深挖、自我介绍 |
 
-动手实验：`ex.agent.mini-loop`（最小 Agent 循环）、`ex.rag.naive-to-hybrid`（BM25 + 稠密检索 + RRF）。用 `python3 tools/lal.py coverage` 可以查看每个主题的覆盖情况。
+动手实验（只需 Python 标准库）：
+
+| 实验 | 内容 |
+|---|---|
+| `ex.agent.mini-loop` | 最小 Agent 循环：工具调用、结果回填、错误处理、步数上限 |
+| `ex.agent.mini-tool-server` | MCP 风格的极简 JSON-RPC 工具服务器 |
+| `ex.rag.naive-to-hybrid` | BM25 + 稠密检索 + RRF 融合，用 recall@k 对比 |
+| `ex.prompt.injection-defense` | 为会被注入的邮件助手加三层防御 |
+| `ex.eval.judge-agreement` | 评委一致率、Cohen's kappa 与位置偏差 |
+
+用 `python3 tools/lal.py coverage` 可以查看每个主题的覆盖情况。
 
 ## 仓库结构
 

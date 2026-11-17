@@ -1,0 +1,509 @@
+# 推理优化（llm.inference-optimization）、推理服务（infra.serving）、量化（infra.quantization）、
+# 常见基准（eval.benchmarks）与机器学习基本概念（basics.ml-fundamentals）的补充素材。字段规范见 docs/CONTENT_SPEC.md §5。
+# 2026-11-18 核实：所有 URL 经 curl -sIL 返回 200；arXiv 条目按 abs 页面的 citation_title 核对了标题与日期；
+# GitHub 仓库的 license 通过 GitHub API 核实。已登记的 FlashAttention、PagedAttention、MQA、GQA、
+# SWE-bench、τ-bench、MT-Bench 等素材直接引用原 ID，不在此重复。
+# 论文、博客、厂商文档版权归原作者所有，一律 link-only；开源仓库也只链接，不复制代码。
+
+sources:
+  # ---------- 推理优化 ----------
+  - id: src.lilianweng-inference-optimization
+    title: Large Transformer Model Inference Optimization（Lilian Weng）
+    url: https://lilianweng.github.io/posts/2023-01-10-inference-optimization/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization, infra.quantization]
+    notes: 推理瓶颈、蒸馏、量化、剪枝、稀疏化与架构优化的综述型博客（2023 年初）
+    status: candidate
+
+  - id: src.paper-orca
+    title: "Orca: A Distributed Serving System for Transformer-Based Generative Models (Yu et al., OSDI 2022)"
+    url: https://www.usenix.org/conference/osdi22/presentation/yu
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization, infra.serving]
+    notes: 迭代级调度（iteration-level scheduling），即后来常说的连续批处理（continuous batching）
+    status: candidate
+
+  - id: src.paper-speculative-decoding
+    title: "Fast Inference from Transformers via Speculative Decoding (Leviathan et al., 2022)"
+    url: https://arxiv.org/abs/2211.17192
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization]
+    notes: 草稿模型提议 + 目标模型并行验证，接受 / 拒绝采样保证输出分布不变
+    status: candidate
+
+  - id: src.paper-speculative-sampling
+    title: "Accelerating Large Language Model Decoding with Speculative Sampling (Chen et al., 2023)"
+    url: https://arxiv.org/abs/2302.01318
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization]
+    notes: 与 Leviathan 等人同期独立提出的投机采样
+    status: candidate
+
+  - id: src.paper-medusa
+    title: "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads (Cai et al., 2024)"
+    url: https://arxiv.org/abs/2401.10774
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization]
+    notes: 不用独立草稿模型，在目标模型上加多个解码头并用树状注意力验证候选
+    status: candidate
+
+  - id: src.paper-eagle
+    title: "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty (Li et al., 2024)"
+    url: https://arxiv.org/abs/2401.15077
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization]
+    notes: 在特征层做自回归草稿的投机解码方法
+    status: candidate
+
+  - id: src.paper-flashattention-2
+    title: "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning (Dao, 2023)"
+    url: https://arxiv.org/abs/2307.08691
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization, basics.attention]
+    status: candidate
+
+  - id: src.paper-sglang
+    title: "SGLang: Efficient Execution of Structured Language Model Programs (Zheng et al., 2023)"
+    url: https://arxiv.org/abs/2312.07104
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization, infra.serving]
+    notes: RadixAttention：用基数树在请求间自动复用 KV Cache 前缀
+    status: candidate
+
+  - id: src.paper-sarathi-serve
+    title: "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve (Agrawal et al., 2024)"
+    url: https://arxiv.org/abs/2403.02310
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.inference-optimization, infra.serving]
+    notes: 分块预填充（chunked prefill）与不阻塞解码的调度
+    status: candidate
+
+  # ---------- 推理服务 ----------
+  - id: src.paper-distserve
+    title: "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving (Zhong et al., 2024)"
+    url: https://arxiv.org/abs/2401.09670
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, llm.inference-optimization]
+    notes: 预填充与解码分离部署；以满足 TTFT / TPOT SLO 的 goodput 为优化目标
+    status: candidate
+
+  - id: src.paper-megatron-lm
+    title: "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism (Shoeybi et al., 2019)"
+    url: https://arxiv.org/abs/1909.08053
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.serving]
+    notes: 层内张量并行（tensor parallelism）的经典切分方式
+    status: candidate
+
+  - id: src.paper-gpipe
+    title: "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism (Huang et al., 2018)"
+    url: https://arxiv.org/abs/1811.06965
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.serving]
+    notes: 流水线并行（pipeline parallelism）与 micro-batch 填充气泡
+    status: candidate
+
+  - id: src.paper-s-lora
+    title: "S-LoRA: Serving Thousands of Concurrent LoRA Adapters (Sheng et al., 2023)"
+    url: https://arxiv.org/abs/2311.03285
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, llm.peft]
+    status: candidate
+
+  - id: src.paper-punica
+    title: "Punica: Multi-Tenant LoRA Serving (Chen et al., 2023)"
+    url: https://arxiv.org/abs/2310.18547
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, llm.peft]
+    status: candidate
+
+  - id: src.vllm
+    title: vLLM（vllm-project/vllm）
+    url: https://github.com/vllm-project/vllm
+    type: github-repo
+    lang: en
+    license: Apache-2.0
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, llm.inference-optimization]
+    notes: 开源推理引擎，PagedAttention 的工程实现；功能迭代快，具体特性以官方文档为准
+    status: candidate
+
+  - id: src.sglang
+    title: SGLang（sgl-project/sglang）
+    url: https://github.com/sgl-project/sglang
+    type: github-repo
+    lang: en
+    license: Apache-2.0
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, llm.inference-optimization]
+    status: candidate
+
+  - id: src.tensorrt-llm
+    title: TensorRT-LLM（NVIDIA/TensorRT-LLM）
+    url: https://github.com/NVIDIA/TensorRT-LLM
+    type: github-repo
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [infra.serving, infra.quantization]
+    notes: GitHub API 返回 NOASSERTION，未自行判断许可证，只链接
+    status: candidate
+
+  # ---------- 量化 ----------
+  - id: src.paper-llm-int8
+    title: "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale (Dettmers et al., 2022)"
+    url: https://arxiv.org/abs/2208.07339
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    notes: 激活中的离群特征（outlier features）与混合精度分解
+    status: candidate
+
+  - id: src.paper-gptq
+    title: "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (Frantar et al., 2022)"
+    url: https://arxiv.org/abs/2210.17323
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    status: candidate
+
+  - id: src.paper-awq
+    title: "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (Lin et al., 2023)"
+    url: https://arxiv.org/abs/2306.00978
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    status: candidate
+
+  - id: src.paper-smoothquant
+    title: "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models (Xiao et al., 2022)"
+    url: https://arxiv.org/abs/2211.10438
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    status: candidate
+
+  - id: src.paper-fp8-formats
+    title: "FP8 Formats for Deep Learning (Micikevicius et al., 2022)"
+    url: https://arxiv.org/abs/2209.05433
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    notes: E4M3 与 E5M2 两种 FP8 编码
+    status: candidate
+
+  - id: src.paper-kivi
+    title: "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache (Liu et al., 2024)"
+    url: https://arxiv.org/abs/2402.02750
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization, llm.inference-optimization]
+    status: candidate
+
+  - id: src.paper-llm-qat
+    title: "LLM-QAT: Data-Free Quantization Aware Training for Large Language Models (Liu et al., 2023)"
+    url: https://arxiv.org/abs/2305.17888
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    status: candidate
+
+  - id: src.hf-transformers-quantization
+    title: Quantization overview（Hugging Face Transformers 文档）
+    url: https://huggingface.co/docs/transformers/main/en/quantization/overview
+    type: doc
+    lang: en
+    license: Apache-2.0
+    reuse: link-only
+    trust: A
+    topics: [infra.quantization]
+    notes: 各量化方法的入口与对比；源码仓库 license 为 Apache-2.0，此处只链接文档
+    status: candidate
+
+  # ---------- 常见基准 ----------
+  - id: src.paper-mmlu
+    title: "Measuring Massive Multitask Language Understanding (Hendrycks et al., 2020)"
+    url: https://arxiv.org/abs/2009.03300
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-mmlu-pro
+    title: "MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark (Wang et al., 2024)"
+    url: https://arxiv.org/abs/2406.01574
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-gpqa
+    title: "GPQA: A Graduate-Level Google-Proof Q&A Benchmark (Rein et al., 2023)"
+    url: https://arxiv.org/abs/2311.12022
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-hle
+    title: "Humanity's Last Exam (Phan et al., 2025)"
+    url: https://arxiv.org/abs/2501.14249
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-gsm8k
+    title: "Training Verifiers to Solve Math Word Problems (Cobbe et al., 2021)"
+    url: https://arxiv.org/abs/2110.14168
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 提出 GSM8K 小学数学应用题数据集
+    status: candidate
+
+  - id: src.paper-math-dataset
+    title: "Measuring Mathematical Problem Solving With the MATH Dataset (Hendrycks et al., 2021)"
+    url: https://arxiv.org/abs/2103.03874
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-humaneval
+    title: "Evaluating Large Language Models Trained on Code (Chen et al., 2021)"
+    url: https://arxiv.org/abs/2107.03374
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 提出 HumanEval 与 pass@k 的无偏估计
+    status: candidate
+
+  - id: src.paper-livecodebench
+    title: "LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code (Jain et al., 2024)"
+    url: https://arxiv.org/abs/2403.07974
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 按题目发布时间持续收集新题，用时间窗口降低污染
+    status: candidate
+
+  - id: src.paper-ruler
+    title: "RULER: What's the Real Context Size of Your Long-Context Language Models? (Hsieh et al., 2024)"
+    url: https://arxiv.org/abs/2404.06654
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks, llm.long-context]
+    status: candidate
+
+  - id: src.paper-chatbot-arena
+    title: "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference (Chiang et al., 2024)"
+    url: https://arxiv.org/abs/2403.04132
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-helm
+    title: "Holistic Evaluation of Language Models (Liang et al., 2022)"
+    url: https://arxiv.org/abs/2211.09110
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks, eval.llm-eval]
+    status: candidate
+
+  - id: src.paper-gsm1k
+    title: "A Careful Examination of Large Language Model Performance on Grade School Arithmetic (Zhang et al., 2024)"
+    url: https://arxiv.org/abs/2405.00332
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 新建与 GSM8K 同分布的 GSM1k，用新旧题目表现差异考察过拟合与污染
+    status: candidate
+
+  - id: src.paper-rephrased-contamination
+    title: "Rethinking Benchmark and Contamination for Language Models with Rephrased Samples (Yang et al., 2023)"
+    url: https://arxiv.org/abs/2311.04850
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 改写后的测试题可以绕过 n-gram 去重式的污染检测
+    status: candidate
+
+  - id: src.lm-evaluation-harness
+    title: lm-evaluation-harness（EleutherAI/lm-evaluation-harness）
+    url: https://github.com/EleutherAI/lm-evaluation-harness
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: link-only
+    trust: A
+    topics: [eval.benchmarks]
+    notes: 统一运行学术基准的开源框架；同一基准在不同提示与解析方式下分数会变化
+    status: candidate
+
+  # ---------- 机器学习基本概念 ----------
+  - id: src.sklearn-model-evaluation
+    title: "Metrics and scoring: quantifying the quality of predictions（scikit-learn 文档）"
+    url: https://scikit-learn.org/stable/modules/model_evaluation.html
+    type: doc
+    lang: en
+    license: BSD-3-Clause
+    reuse: link-only
+    trust: A
+    topics: [basics.ml-fundamentals]
+    notes: 精确率、召回率、F1、ROC AUC、PR 曲线等指标定义；源码仓库 license 为 BSD-3-Clause
+    status: candidate
+
+  - id: src.sklearn-cross-validation
+    title: "Cross-validation: evaluating estimator performance（scikit-learn 文档）"
+    url: https://scikit-learn.org/stable/modules/cross_validation.html
+    type: doc
+    lang: en
+    license: BSD-3-Clause
+    reuse: link-only
+    trust: A
+    topics: [basics.ml-fundamentals]
+    status: candidate
+
+  - id: src.sklearn-common-pitfalls
+    title: "Common pitfalls and recommended practices（scikit-learn 文档）"
+    url: https://scikit-learn.org/stable/common_pitfalls.html
+    type: doc
+    lang: en
+    license: BSD-3-Clause
+    reuse: link-only
+    trust: A
+    topics: [basics.ml-fundamentals]
+    notes: 预处理不一致、数据泄漏（data leakage）、随机性控制
+    status: candidate
+
+  - id: src.google-ml-crash-course
+    title: Machine Learning Crash Course（Google）
+    url: https://developers.google.com/machine-learning/crash-course
+    type: course
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [basics.ml-fundamentals]
+    status: candidate

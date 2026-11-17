@@ -1,0 +1,30 @@
+id: role.llm-algo-engineer
+title: 大模型算法工程师
+description: >
+  负责大模型的训练、微调、对齐与评测：理解 Transformer 及主流架构，掌握预训练、SFT、PEFT、
+  RLHF/DPO 等方法，能分析推理模型、长上下文、多模态等前沿方向，并能设计评测与解决训练中的问题。
+
+interview_mix: {concept: 0.6, design: 0.1, project: 0.2, coding: 0.1}
+
+requirements:
+  - {topic: basics.ml-fundamentals, target: 3, weight: medium}
+  - {topic: basics.neural-networks, target: 4, weight: high}
+  - {topic: basics.attention, target: 4, weight: high}
+  - {topic: basics.transformer, target: 4, weight: high}
+  - {topic: basics.embeddings, target: 3, weight: medium}
+  - {topic: llm.tokenization, target: 3, weight: medium}
+  - {topic: llm.architecture, target: 4, weight: high}
+  - {topic: llm.pretraining, target: 4, weight: high}
+  - {topic: llm.decoding, target: 3, weight: medium}
+  - {topic: llm.sft, target: 4, weight: high}
+  - {topic: llm.peft, target: 4, weight: high}
+  - {topic: llm.alignment, target: 4, weight: high}
+  - {topic: llm.reasoning-models, target: 3, weight: high}
+  - {topic: llm.long-context, target: 3, weight: medium}
+  - {topic: llm.multimodal, target: 3, weight: medium}
+  - {topic: llm.inference-optimization, target: 3, weight: medium}
+  - {topic: eval.llm-eval, target: 3, weight: high}
+  - {topic: eval.benchmarks, target: 3, weight: medium}
+  - {topic: rag.overview, target: 2, weight: low}
+  - {topic: career.self-intro, target: 3, weight: low}
+  - {topic: career.project-deep-dive, target: 4, weight: high}

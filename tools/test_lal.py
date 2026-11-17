@@ -126,6 +126,15 @@ class StateTests(unittest.TestCase):
                                   ev("2026-11-01", "q.a.0001", ["a.x"], 0.2, mode="interview")])
         self.assertEqual(q["q.a.0001"]["reps"], 0)
 
+    def test_placement_not_queued_and_met_needs_two_answers(self):
+        events = [ev("2026-11-01", "q.a.0001", ["a.x"], 1.0, 3, mode="placement")]
+        m, q = lal.compute_state(events)
+        self.assertEqual(q, {})
+        self.assertFalse(lal.is_met(m, "a.x", 3))   # 4.0 ≥ 3，但只有一次直接考察
+        self.assertTrue(lal.is_met(m, "a.x", 2))
+        m, _ = lal.compute_state(events + [ev("2026-11-02", "q.a.0002", ["a.x"], 1.0, 3)])
+        self.assertTrue(lal.is_met(m, "a.x", 3))
+
     def test_adhoc_counts_for_mastery_but_not_queue(self):
         m, q = lal.compute_state([ev("2026-11-01", "adhoc", ["a.x"], 1.0)])
         self.assertIn("a.x", m)
@@ -266,6 +275,31 @@ stages:
         self.assertIn("rubric 权重合计为 9", r.stdout)
         self.assertIn("未登记的主题：agent.nope", r.stdout)
 
+    def test_lint_requires_roles_of_primary_topic(self):
+        p = self.root / "questions/agent/0001-x.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("roles: [role.test]", "roles: [role.other]"),
+                     encoding="utf-8")
+        self.w("curriculum/roles/other.yaml", "id: role.other\ntitle: 其他\ninterview_mix: {concept: 1}\n"
+               "requirements:\n  - {topic: agent.memory, target: 3, weight: low}\n")
+        r = self.run_cli("lint", check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("roles 缺少要求主主题 agent.loop 的岗位", r.stdout)
+
+    def test_calibrate(self):
+        cases = [
+            {"id": "c1", "question_id": "q.agent.0001", "level": "good", "answer": "好", "expected": [0.7, 1.0]},
+            {"id": "c2", "question_id": "q.agent.0001", "level": "medium", "answer": "中", "expected": [0.4, 0.7]},
+            {"id": "c3", "question_id": "q.agent.0001", "level": "bad", "answer": "差", "expected": [0.0, 0.3]},
+        ]
+        self.w("evals/grader/cases.jsonl", "\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n")
+        self.assertIn("3 条", self.run_cli("calibrate").stdout)
+        self.w("res.jsonl", '{"case_id": "c1", "score": 0.9}\n{"case_id": "c2", "score": 0.5}\n{"case_id": "c3", "score": 0.1}\n')
+        self.assertEqual(self.run_cli("calibrate", "--results", str(self.root / "res.jsonl")).returncode, 0)
+        self.w("res.jsonl", '{"case_id": "c1", "score": 0.4}\n{"case_id": "c2", "score": 0.5}\n{"case_id": "c3", "score": 0.1}\n')
+        r = self.run_cli("calibrate", "--results", str(self.root / "res.jsonl"), check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("顺序", r.stdout)
+
     def test_onboarding_gate(self):
         self.assertIn("尚未完成建档", self.run_cli("status").stdout)
         self.run_cli("init")
@@ -287,6 +321,10 @@ stages:
         self.assertEqual(pick["recent_excluded"], 1)
         self.assertEqual(pick["adhoc_needed"], 2)
 
+        # 目标 ≥ 3 时一次答好还不算达标，需要第二次直接考察
+        self.assertEqual(json.loads(self.run_cli("next", "--json").stdout)["topic"], "agent.loop")
+        self.run_cli("record", "--mode", "learn", "--question", "adhoc", "--title", "第二道题",
+                     "--topics", "agent.loop", "--difficulty", "3", "--score", "0.8")
         # 阶段 1 达标 → 检查点
         nxt = json.loads(self.run_cli("next", "--json").stdout)
         self.assertEqual((nxt["kind"], nxt["stage_tag"]), ("checkpoint", "path.test#1"))

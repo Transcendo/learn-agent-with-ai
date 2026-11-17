@@ -1,6 +1,6 @@
 # learn-agent-with-ai 架构设计
 
-> 版本 v1.0（最小可用版）· 2026-11-17
+> 版本 v1.1 · 2026-11-18
 > 相关文档：[内容规范 CONTENT_SPEC.md](CONTENT_SPEC.md) · [Agent 入口 AGENTS.md](../AGENTS.md)
 
 ---
@@ -123,10 +123,11 @@ learn-agent-with-ai/
 │   ├── taxonomy.yaml            # 领域 → 主题树（所有主题 ID 的唯一登记处）
 │   ├── roles/                   # 岗位能力模型：每个主题的目标掌握度、面试题型配比
 │   │   ├── agent-engineer.yaml
-│   │   └── llm-app-engineer.yaml
-│   └── paths/                   # 学习路径：有序的主题序列 + 阶段检查点
-│       ├── agent-engineer-30d.yaml
-│       └── llm-app-engineer-30d.yaml
+│   │   ├── llm-app-engineer.yaml
+│   │   ├── llm-algo-engineer.yaml
+│   │   └── ai-infra-engineer.yaml
+│   └── paths/                   # 学习路径：有序的主题序列 + 阶段检查点（每个岗位一条 30 天路径）
+│       └── <role>-30d.yaml
 │
 ├── knowledge/                   # 知识点（每个主题一篇），路径与主题 ID 对应
 │   └── <domain>/<topic>.md      # 例：agent.loop → knowledge/agent/loop.md
@@ -157,6 +158,7 @@ learn-agent-with-ai/
 │
 ├── templates/                   # 新建内容 / 学习者档案的模板
 ├── tools/lal.py                 # 确定性计算 CLI（Python 3.9+ 标准库，零依赖）
+├── evals/grader/                # 评分员校准用例与历次校准结果（流程见 playbooks/calibrate.md）
 │
 ├── learner/                     # 【gitignored】个人状态，首次使用时由模板生成
 └── .cache/                      # 【gitignored】素材原文缓存
@@ -420,8 +422,9 @@ due    = today + interval
 | **P0 骨架** | 目录结构、内容规范、全部 playbook、Claude Code 适配（skills + 子代理）、taxonomy / 2 个岗位 / 2 条路径、素材登记、样例知识点 2 篇与题目 1 道 | ✅ 完成 |
 | **P0.5 工具与协议加固** | `tools/lal.py`（零依赖：record / next / pick / due / progress / skip / lint / coverage）；根据模拟用户演练修正流程：建档完成标记与入学测评、阶段检查点、知识库缺口三选项、临时题先写 rubric、题库防泄题、答案即时落盘、`/review` 改名 `/recall` 以避开 Claude Code 内置命令 | ✅ 完成 |
 | **P1 最小可用版** | 两条 30 天路径和两个岗位要求的全部主题，以及它们引用的前置主题：45 个知识点、112 道题（含 10 道设计题、3 道通用项目深挖题）、174 条已核实的素材（按领域拆分为 `sources/*.yaml`）、2 个可自动验证的实验；`tools/test_lal.py` 单元测试；CI 运行单元测试、lint 和 `verify-exercises`；MIT（代码）+ CC BY-SA 4.0（内容）许可；贡献指南与缺口反馈 issue 模板 | ✅ 完成（内容均为 draft） |
-| **P1.5 质量**（下一步） | 内容人工审阅，从 draft 改为 reviewed；评分员校准集（每道高频题准备好 / 中 / 差三份示例回答）；在 Claude Code 中真人走查一遍全部模式；可选 SessionStart hook 运行 `lal.py status` | 未开始 |
-| **P1.6 扩展主题** | 不在路径中的 14 个主题（如 `llm.alignment`、`llm.reasoning-models`、`llm.inference-optimization`、`rag.graph-rag`、`agent.computer-use`、`sysdesign.deep-research`），以及算法岗、AI Infra 岗的能力模型与路径 | 未开始 |
+| **P1.5 质量** | 4 个子代理分领域事实核查并修正全部内容；评分员校准集（12 道题 40 条用例，含篇幅干扰用例）与首次校准（40/40 落在预期区间，见 `evals/grader/README.md`）；模拟学习者在真实内容上走查全部模式并修复 17 个问题（入学测评不进复习队列、目标 ≥ 3 需两次直接考察才算达标、进度报告给出时间预估、`lal.py topic`、选题按时长与难度过滤等）；SessionStart hook 配置写入 README（由用户自行启用） | ✅ 完成 |
+| **P1.6 扩展主题** | taxonomy 中其余 14 个主题全部补齐（59/59）；新增大模型算法工程师、AI Infra 工程师两个岗位及 30 天路径；新增 3 个实验（MCP 风格工具服务器、注入防御、评委一致性）；共 156 道题、294 条素材、5 个实验 | ✅ 完成 |
+| **P1.7 人工审阅**（下一步，需要人） | 真人在 Claude Code 中试用全部模式；领域专家逐篇审阅，把 draft 改为 reviewed；在 GitHub 上确认 CI 运行结果 | 未开始 |
 | **P2 扩展** | MCP Server（`search_kb` / `pick_questions` / `record_result`）、静态站点浏览、英文内容、贡献者流程、难度校准、语义检索（内容规模 > 1000 篇时） | 未开始 |
 
 ---

@@ -22,5 +22,7 @@ jobs:
         run: python3 tools/lal.py lint
       - name: 实验验证（参考答案通过、起始代码不通过）
         run: python3 tools/lal.py verify-exercises
+      - name: 评分员校准用例格式
+        run: python3 tools/lal.py calibrate
       - name: 覆盖率报告
         run: python3 tools/lal.py coverage --todo --limit 20

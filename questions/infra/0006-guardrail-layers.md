@@ -4,7 +4,7 @@ title: 分层护栏设计与失败安全
 topics: [infra.guardrails, prompt.injection, prompt.structured-output]
 type: concept
 difficulty: 3
-roles: [role.llm-app-engineer]
+roles: [role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 8
 sources:

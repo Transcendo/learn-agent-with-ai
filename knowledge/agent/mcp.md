@@ -12,9 +12,9 @@ sources:
     path: 11-agentic-protocols
   - id: src.claude-code-docs
 related_questions: [q.agent.0050, q.agent.0051, q.agent.0052]
-related_exercises: []
+related_exercises: [ex.agent.mini-tool-server]
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -30,7 +30,7 @@ updated: 2026-11-17
 **三个角色**
 
 - **Host**：用户直接使用的 LLM 应用，比如 IDE、桌面聊天客户端或 Agent 运行时。它负责创建和管理多个 client，执行安全策略与用户授权，把各 server 提供的上下文汇总起来交给模型。
-- **Client**：host 内部的连接器，与**一个** server 保持 1:1 的连接，负责收发协议消息，并维持 server 之间的隔离。
+- **Client**：host 内部的连接器，与**一个** server 一一对应（1:1），负责收发协议消息，并维持 server 之间的隔离。
 - **Server**：提供能力的程序，可以是本地进程，也可以是远程服务。它只做一件明确的事，比如“文件与 Git”或“工单系统”。
 
 ```mermaid
@@ -53,7 +53,7 @@ flowchart LR
 | Resources | 应用 | 用 URI 标识的只读上下文数据，由 host 决定何时附加 | 文件内容、表结构 |
 | Prompts | 用户 | 预定义的提示模板或工作流，通常以斜杠命令等形式展示给用户 | “/review-pr” |
 
-Client 一侧也可以向 server 提供能力。例如 **elicitation**：server 在处理请求时，请 host 向用户索取补充信息。早期版本中的 sampling（server 借用 host 的模型）和 roots（告知 server 可操作的目录边界）在 2026-07-28 版规范中已被标记为废弃。
+Client 一侧也可以向 server 提供能力。例如 **elicitation**：server 在处理请求时需要用户补充信息。早期版本中，这是由 server 主动向 client 发起请求（`elicitation/create`）实现的；2026-07-28 版改为**多轮往返请求（Multi Round-Trip Requests，MRTR）**模式：server 不再主动发请求，而是返回一个 `input_required` 结果，列出需要的信息，client 向用户索取后带上答复**重试原请求**。早期版本中的 sampling（server 借用 host 的模型）、roots（告知 server 可操作的目录边界）和 logging 在 2026-07-28 版中已被标记为废弃，迁移建议分别是直接调用模型厂商 API、通过工具参数或 server 配置传入目录、写 stderr 或使用 OpenTelemetry。
 
 **一次 MCP 工具调用怎样嵌入 Agent 循环**（对照 `agent.loop`）：
 
@@ -81,7 +81,7 @@ for call in resp.tool_calls:
   - **stdio**：host 把 server 作为子进程启动，双方通过 stdin/stdout 交换按行分隔的 JSON-RPC 消息，stderr 只用于日志。适合本地工具，部署简单，天然只对启动它的 client 开放。
   - **Streamable HTTP**：server 作为独立服务运行，提供单一的 HTTP 端点，可以按需用 SSE 流式返回消息。适合远程、多用户场景。它取代了早期的 HTTP+SSE 双端点传输。
   - 规范也允许自定义传输，只要保持 JSON-RPC 格式和协议语义不变。
-- **版本与能力协商**：规范按日期发布版本（如 2024-11-05、2025-06-18、2025-11-25、2026-07-28）。早期版本中，双方先通过 `initialize` 握手协商版本与能力，然后维持有状态的连接。2026-07-28 版改为**无状态**：每个请求自带协议版本和 client 能力，server 通过 `server/discover` 声明自己的能力；需要跨调用保存状态时，由 server 返回显式的 handle，之后作为普通工具参数传回。面试时讲清“能力协商、按需启用特性”的思想即可，具体字段以实际所用的版本为准。
+- **版本与能力协商**：规范按日期发布版本（如 2024-11-05、2025-06-18、2025-11-25、2026-07-28）。早期版本中，双方先通过 `initialize` 握手协商版本与能力，然后维持有状态的连接。2026-07-28 版改为**无状态**：去掉了 `initialize` 握手和 Streamable HTTP 的协议级会话（`Mcp-Session-Id`），每个请求自带协议版本和 client 能力，server 通过 `server/discover` 声明自己的能力；需要跨调用保存状态时，由 server 返回显式的 handle，之后作为普通工具参数传回。面试时讲清“能力协商、按需启用特性”的思想即可，具体字段以实际所用的版本为准。
 - **两类错误**：一类是协议错误，比如工具不存在、请求格式错误，走 JSON-RPC 的 error。另一类是工具执行错误，比如参数不合法、下游 API 失败，放在结果里并标记 `isError: true`。后者应该回填给模型，让它自我纠正，这与 `agent.loop` 中“错误也要回填”的原则一致。
 - **授权**：授权是可选的。基于 HTTP 的传输使用 OAuth 2.1 的一个子集：MCP server 作为资源服务器，只接受**发给自己**的 token。stdio server 一般从环境变量读取凭据。
 - **规模问题**：接入的 server 越多，工具定义越多。这些定义既占用上下文，又会让模型更难选对工具。常见做法有：host 只暴露当前任务需要的 server；按需加载工具定义（工具搜索）；给工具名加 server 前缀以避免重名。
@@ -126,7 +126,9 @@ for call in resp.tool_calls:
 
 ## 动手
 
-暂无（建议：用官方 SDK 写一个只读的 stdio server，暴露一个 tool 和一个 resource，然后用 MCP Inspector 查看 `tools/list` 和 `tools/call` 的实际消息）
+实验 `ex.agent.mini-tool-server`（`exercises/agent/mini-tool-server/`，约 60 分钟，只用标准库）：实现一个 MCP 风格的极简 JSON-RPC 工具服务器，包括工具发现、参数校验，以及工具级错误与协议级错误的区分。它是教学用的简化子集，不符合完整规范。
+
+延伸练习（建议：用官方 SDK 写一个只读的 stdio server，暴露一个 tool 和一个 resource，然后用 MCP Inspector 查看 `tools/list` 和 `tools/call` 的实际消息）
 
 ## 参考来源
 

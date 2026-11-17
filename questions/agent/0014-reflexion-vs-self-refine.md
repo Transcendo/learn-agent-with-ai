@@ -11,7 +11,7 @@ sources:
   - id: src.paper-reflexion
   - id: src.paper-self-refine
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## 题目
@@ -34,7 +34,7 @@ Reflexion 和 Self-Refine 都属于让模型“自我改进”的方法。它们
 3. **主要区别**：
    - 粒度：Self-Refine 改进的是一份输出；Reflexion 跨多次完整尝试进行学习。
    - 反馈：Self-Refine 主要依靠模型自身给出的反馈；Reflexion 以任务的反馈信号（环境、测试、评估者）为基础，再生成反思。
-   - 记忆：Reflexion 有显式的反思记忆；Self-Refine 只保留当前迭代的历史。
+   - 记忆：Reflexion 有跨尝试保留的显式反思记忆；Self-Refine 只在当前任务的迭代中保留之前的输出和反馈，不跨任务保存。
    - 前提：Reflexion 要求任务可以重试，并且有可用的评估信号。
 4. **共同点与局限**：两者都不训练模型，都会增加调用次数和延迟；反馈的质量决定了效果上限，缺少外部信号时，自我纠正可能无效，甚至会变差。
 

@@ -4,7 +4,7 @@ title: 大规模向量检索的索引选型与过滤
 topics: [rag.retrieval, infra.cost-latency]
 type: scenario
 difficulty: 4
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-app-engineer]
 interview_weight: medium
 time_min: 10
 sources:

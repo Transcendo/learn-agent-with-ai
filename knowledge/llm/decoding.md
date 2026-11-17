@@ -14,7 +14,7 @@ sources:
 related_questions: [q.llm.0003, q.llm.0004]
 related_exercises: []
 status: draft
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 ## TL;DR
@@ -45,7 +45,7 @@ def generate(prompt_ids, T=0.7, top_k=50, top_p=0.9, max_new_tokens=256):
         else:
             probs = softmax(logits / T)            # temperature 缩放
             probs = keep_top_k(probs, top_k)       # 只保留概率最高的 k 个
-            probs = keep_top_p(probs, top_p)       # 只保留累计概率达到 p 的最小集合
+            probs = keep_top_p(probs / probs.sum(), top_p)  # 在 top-k 之后的分布上，保留累计概率达到 p 的最小集合
             next_id = sample(probs / probs.sum())  # 重新归一化后采样
         ids.append(next_id)
         if next_id == EOS or hits_stop_sequence(ids):

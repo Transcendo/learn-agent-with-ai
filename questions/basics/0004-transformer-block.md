@@ -4,7 +4,7 @@ title: Transformer 结构与 Decoder-only Block 的组成
 topics: [basics.transformer, basics.attention]
 type: concept
 difficulty: 2
-roles: [role.agent-engineer, role.llm-app-engineer]
+roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, role.llm-app-engineer]
 interview_weight: high
 time_min: 6
 sources:
