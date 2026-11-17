@@ -1,0 +1,198 @@
+# 评测（eval.*）与工程化（infra.*）领域的补充素材。字段规范见 docs/CONTENT_SPEC.md §5。
+# 2026-11-17 核实：所有 URL 返回 200；arXiv 条目按 abs 页面的 citation_title 核对了标题与日期；
+# OpenTelemetry GenAI 语义约定已迁到独立仓库，license 通过 GitHub API 核实。
+# 护栏相关的 OWASP Top 10 for LLM Applications 已在 sources/agent-ecosystem.yaml 中登记为 src.owasp-llm-top10，此处直接引用。
+# 论文、博客、厂商文档版权归原作者所有，一律按 link-only 处理。
+
+sources:
+  # ---------- 评测方法 ----------
+  - id: src.hamel-evals
+    title: Your AI Product Needs Evals（Hamel Husain）
+    url: https://hamel.dev/blog/posts/evals/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [eval.llm-eval, infra.observability]
+    notes: 分层评测（断言单测 → 人工与模型评测 → A/B）、先看数据与 trace 的实践经验
+    status: candidate
+
+  - id: src.claude-docs-eval
+    title: Define success criteria and build evaluations（Claude 文档）
+    url: https://docs.claude.com/en/docs/test-and-evaluate/develop-tests
+    type: doc
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.llm-eval, eval.llm-as-judge]
+    status: candidate
+
+  - id: src.anthropic-agent-evals
+    title: Demystifying evals for AI agents（Anthropic Engineering）
+    url: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.agent-eval, eval.llm-eval, eval.llm-as-judge]
+    notes: task / trial / grader / transcript / outcome 术语，三类评分器，pass@k 与 pass^k，评测环境隔离
+    status: candidate
+
+  # ---------- LLM-as-a-Judge ----------
+  - id: src.paper-mt-bench-judge
+    title: "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (Zheng et al., 2023)"
+    url: https://arxiv.org/abs/2306.05685
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.llm-as-judge, eval.benchmarks]
+    notes: 系统讨论位置偏差、冗长偏差、自我增强偏差与判分能力局限，以及与人类偏好的一致性
+    status: candidate
+
+  - id: src.paper-g-eval
+    title: "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment (Liu et al., 2023)"
+    url: https://arxiv.org/abs/2303.16634
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.llm-as-judge]
+    status: candidate
+
+  - id: src.paper-llm-not-fair-evaluators
+    title: "Large Language Models are not Fair Evaluators (Wang et al., 2023)"
+    url: https://arxiv.org/abs/2305.17926
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.llm-as-judge]
+    notes: 位置偏差及其校准方法
+    status: candidate
+
+  - id: src.paper-llm-self-preference
+    title: "LLM Evaluators Recognize and Favor Their Own Generations (Panickssery et al., 2024)"
+    url: https://arxiv.org/abs/2404.13076
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.llm-as-judge]
+    notes: 自我偏好偏差
+    status: candidate
+
+  - id: src.eugeneyan-llm-evaluators
+    title: Evaluating the Effectiveness of LLM-Evaluators (aka LLM-as-Judge)（Eugene Yan）
+    url: https://eugeneyan.com/writing/llm-evaluators/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [eval.llm-as-judge]
+    notes: LLM 评估器相关研究的综述与实践建议
+    status: candidate
+
+  # ---------- Agent 评测与环境基准 ----------
+  - id: src.paper-swe-bench
+    title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Jimenez et al., 2023)"
+    url: https://arxiv.org/abs/2310.06770
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.agent-eval, eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-tau-bench
+    title: "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Yao et al., 2024)"
+    url: https://arxiv.org/abs/2406.12045
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.agent-eval, eval.benchmarks]
+    notes: 模拟用户 + 领域 API + 策略文档；以数据库最终状态判定成功；提出 pass^k 可靠性指标
+    status: candidate
+
+  - id: src.paper-agentbench
+    title: "AgentBench: Evaluating LLMs as Agents (Liu et al., 2023)"
+    url: https://arxiv.org/abs/2308.03688
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [eval.agent-eval, eval.benchmarks]
+    status: candidate
+
+  # ---------- 可观测性 ----------
+  - id: src.otel-genai-semconv
+    title: OpenTelemetry GenAI 语义约定（semantic-conventions-genai）
+    url: https://github.com/open-telemetry/semantic-conventions-genai
+    type: doc
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: A
+    topics: [infra.observability]
+    notes: 2026 年起从 open-telemetry/semantic-conventions 迁出；规范仍处于 Development 状态，属性命名可能变化
+    status: candidate
+
+  # ---------- 成本与延迟 ----------
+  - id: src.claude-docs-prompt-caching
+    title: Prompt caching（Claude 文档）
+    url: https://docs.claude.com/en/docs/build-with-claude/prompt-caching
+    type: doc
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.cost-latency]
+    status: candidate
+
+  - id: src.paper-frugalgpt
+    title: "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (Chen et al., 2023)"
+    url: https://arxiv.org/abs/2305.05176
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.cost-latency]
+    notes: LLM 级联（cascade）
+    status: candidate
+
+  - id: src.paper-routellm
+    title: "RouteLLM: Learning to Route LLMs with Preference Data (Ong et al., 2024)"
+    url: https://arxiv.org/abs/2406.18665
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.cost-latency]
+    notes: 用偏好数据训练强/弱模型路由器
+    status: candidate
+
+  # ---------- 护栏 ----------
+  - id: src.paper-llama-guard
+    title: "Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations (Inan et al., 2023)"
+    url: https://arxiv.org/abs/2312.06674
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [infra.guardrails]
+    status: candidate

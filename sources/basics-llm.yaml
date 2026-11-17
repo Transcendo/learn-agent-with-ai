@@ -1,0 +1,409 @@
+# basics.* 与 llm.*（Transformer、Embedding、分词、解码、SFT、PEFT）相关素材。字段规范见 docs/CONTENT_SPEC.md §5。
+# URL 于 2026-11-17 核实可访问；arXiv 论文的 ID 与标题已通过 arXiv API 核对。
+# GitHub 仓库的 license 于 2026-11-17 通过 GitHub API 核实。论文与文章一律 link-only。
+
+sources:
+  # ---------- Transformer ----------
+  - id: src.paper-transformer
+    title: "Attention Is All You Need (Vaswani et al., 2017)"
+    url: https://arxiv.org/abs/1706.03762
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.attention, basics.transformer]
+    status: candidate
+
+  - id: src.illustrated-transformer
+    title: The Illustrated Transformer（Jay Alammar）
+    url: https://jalammar.github.io/illustrated-transformer/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [basics.attention, basics.transformer]
+    status: candidate
+
+  - id: src.paper-pre-ln
+    title: "On Layer Normalization in the Transformer Architecture (Xiong et al., 2020)"
+    url: https://arxiv.org/abs/2002.04745
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.transformer]
+    status: candidate
+
+  - id: src.paper-rope
+    title: "RoFormer: Enhanced Transformer with Rotary Position Embedding (Su et al., 2021)"
+    url: https://arxiv.org/abs/2104.09864
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.transformer, llm.architecture, llm.long-context]
+    status: candidate
+
+  - id: src.paper-gqa
+    title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints (Ainslie et al., 2023)"
+    url: https://arxiv.org/abs/2305.13245
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.transformer, llm.architecture, llm.inference-optimization]
+    status: candidate
+
+  # ---------- Embedding ----------
+  - id: src.paper-word2vec
+    title: "Efficient Estimation of Word Representations in Vector Space (Mikolov et al., 2013)"
+    url: https://arxiv.org/abs/1301.3781
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.embeddings]
+    status: candidate
+
+  - id: src.paper-bert
+    title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding (Devlin et al., 2018)"
+    url: https://arxiv.org/abs/1810.04805
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.transformer, basics.embeddings, llm.pretraining]
+    status: candidate
+
+  - id: src.paper-sbert
+    title: "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks (Reimers & Gurevych, 2019)"
+    url: https://arxiv.org/abs/1908.10084
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.embeddings, rag.retrieval]
+    status: candidate
+
+  - id: src.paper-mteb
+    title: "MTEB: Massive Text Embedding Benchmark (Muennighoff et al., 2022)"
+    url: https://arxiv.org/abs/2210.07316
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.embeddings, eval.benchmarks]
+    status: candidate
+
+  - id: src.paper-mrl
+    title: "Matryoshka Representation Learning (Kusupati et al., 2022)"
+    url: https://arxiv.org/abs/2205.13147
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.embeddings]
+    status: candidate
+
+  - id: src.paper-clip
+    title: "Learning Transferable Visual Models From Natural Language Supervision（CLIP，Radford et al., 2021）"
+    url: https://arxiv.org/abs/2103.00020
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [basics.embeddings, llm.multimodal]
+    status: candidate
+
+  # ---------- 分词 ----------
+  - id: src.paper-bpe
+    title: "Neural Machine Translation of Rare Words with Subword Units (Sennrich et al., 2015)"
+    url: https://arxiv.org/abs/1508.07909
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.tokenization]
+    status: candidate
+
+  - id: src.paper-sentencepiece
+    title: "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing (Kudo & Richardson, 2018)"
+    url: https://arxiv.org/abs/1808.06226
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.tokenization]
+    status: candidate
+
+  - id: src.minbpe
+    title: minbpe：最小可读的 BPE 分词器实现（karpathy）
+    url: https://github.com/karpathy/minbpe
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: B
+    topics: [llm.tokenization]
+    status: candidate
+
+  - id: src.tiktoken
+    title: tiktoken：OpenAI 模型使用的 BPE 分词库
+    url: https://github.com/openai/tiktoken
+    type: github-repo
+    lang: en
+    license: MIT
+    reuse: adapt
+    trust: A
+    topics: [llm.tokenization]
+    status: candidate
+
+  - id: src.hf-llm-course-tokenizers
+    title: Hugging Face LLM Course 第 6 章：Tokenizers 库与 BPE / WordPiece / Unigram
+    url: https://huggingface.co/learn/llm-course/chapter6/1
+    type: course
+    lang: en
+    license: Apache-2.0
+    reuse: link-only
+    trust: A
+    topics: [llm.tokenization]
+    notes: 课程源码仓库 huggingface/course 为 Apache-2.0；此处只链接站点页面
+    status: candidate
+
+  # ---------- 解码 ----------
+  - id: src.paper-nucleus-sampling
+    title: "The Curious Case of Neural Text Degeneration (Holtzman et al., 2019)"
+    url: https://arxiv.org/abs/1904.09751
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.decoding]
+    status: candidate
+
+  - id: src.paper-min-p
+    title: "Turning Up the Heat: Min-p Sampling for Creative and Coherent LLM Outputs (Nguyen et al., 2024)"
+    url: https://arxiv.org/abs/2407.01082
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.decoding]
+    status: candidate
+
+  - id: src.paper-ctrl
+    title: "CTRL: A Conditional Transformer Language Model for Controllable Generation (Keskar et al., 2019)"
+    url: https://arxiv.org/abs/1909.05858
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.decoding]
+    notes: 重复惩罚（repetition penalty）的常见出处
+    status: candidate
+
+  - id: src.hf-blog-how-to-generate
+    title: How to generate text：使用不同解码方法生成文本（Hugging Face Blog）
+    url: https://huggingface.co/blog/how-to-generate
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.decoding]
+    status: candidate
+
+  - id: src.thinking-machines-nondeterminism
+    title: Defeating Nondeterminism in LLM Inference（Thinking Machines Lab）
+    url: https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.decoding, infra.serving]
+    status: candidate
+
+  # ---------- SFT ----------
+  - id: src.paper-instructgpt
+    title: "Training language models to follow instructions with human feedback（InstructGPT，Ouyang et al., 2022）"
+    url: https://arxiv.org/abs/2203.02155
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft, llm.alignment]
+    status: candidate
+
+  - id: src.paper-flan
+    title: "Finetuned Language Models Are Zero-Shot Learners（FLAN，Wei et al., 2021）"
+    url: https://arxiv.org/abs/2109.01652
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft]
+    status: candidate
+
+  - id: src.paper-lima
+    title: "LIMA: Less Is More for Alignment (Zhou et al., 2023)"
+    url: https://arxiv.org/abs/2305.11206
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft, llm.alignment]
+    status: candidate
+
+  - id: src.paper-self-instruct
+    title: "Self-Instruct: Aligning Language Models with Self-Generated Instructions (Wang et al., 2022)"
+    url: https://arxiv.org/abs/2212.10560
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft]
+    status: candidate
+
+  - id: src.paper-finetune-new-knowledge
+    title: "Does Fine-Tuning LLMs on New Knowledge Encourage Hallucinations? (Gekhman et al., 2024)"
+    url: https://arxiv.org/abs/2405.05904
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft]
+    status: candidate
+
+  - id: src.paper-finetune-safety
+    title: "Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To! (Qi et al., 2023)"
+    url: https://arxiv.org/abs/2310.03693
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.sft, llm.alignment]
+    status: candidate
+
+  # ---------- PEFT ----------
+  - id: src.paper-lora
+    title: "LoRA: Low-Rank Adaptation of Large Language Models (Hu et al., 2021)"
+    url: https://arxiv.org/abs/2106.09685
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft]
+    status: candidate
+
+  - id: src.paper-qlora
+    title: "QLoRA: Efficient Finetuning of Quantized LLMs (Dettmers et al., 2023)"
+    url: https://arxiv.org/abs/2305.14314
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft, infra.quantization]
+    status: candidate
+
+  - id: src.paper-lora-learns-less
+    title: "LoRA Learns Less and Forgets Less (Biderman et al., 2024)"
+    url: https://arxiv.org/abs/2405.09673
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft, llm.sft]
+    status: candidate
+
+  - id: src.paper-adapters
+    title: "Parameter-Efficient Transfer Learning for NLP（Adapter，Houlsby et al., 2019）"
+    url: https://arxiv.org/abs/1902.00751
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft]
+    status: candidate
+
+  - id: src.paper-prefix-tuning
+    title: "Prefix-Tuning: Optimizing Continuous Prompts for Generation (Li & Liang, 2021)"
+    url: https://arxiv.org/abs/2101.00190
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft]
+    status: candidate
+
+  - id: src.paper-prompt-tuning
+    title: "The Power of Scale for Parameter-Efficient Prompt Tuning (Lester et al., 2021)"
+    url: https://arxiv.org/abs/2104.08691
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft]
+    status: candidate
+
+  - id: src.paper-dora
+    title: "DoRA: Weight-Decomposed Low-Rank Adaptation (Liu et al., 2024)"
+    url: https://arxiv.org/abs/2402.09353
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft]
+    status: candidate
+
+  - id: src.paper-zero
+    title: "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models (Rajbhandari et al., 2019)"
+    url: https://arxiv.org/abs/1910.02054
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [llm.peft, llm.pretraining]
+    notes: 混合精度 + Adam 训练时每个参数约 16 字节的显存估算出处
+    status: candidate
+
+  - id: src.hf-peft
+    title: Hugging Face PEFT 库
+    url: https://github.com/huggingface/peft
+    type: github-repo
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: A
+    topics: [llm.peft]
+    status: candidate

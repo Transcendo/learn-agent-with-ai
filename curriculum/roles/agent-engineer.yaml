@@ -22,12 +22,15 @@ requirements:
   - {topic: agent.harness, target: 3, weight: medium}
   - {topic: agent.safety, target: 3, weight: medium}
   - {topic: agent.frameworks, target: 2, weight: low}
+  - {topic: prompt.basics, target: 3, weight: medium}
+  - {topic: prompt.cot, target: 2, weight: low}
   - {topic: prompt.context-engineering, target: 4, weight: high}
   - {topic: prompt.structured-output, target: 3, weight: medium}
   - {topic: prompt.injection, target: 3, weight: medium}
   - {topic: rag.overview, target: 3, weight: medium}
   - {topic: rag.retrieval, target: 3, weight: medium}
   - {topic: rag.agentic-rag, target: 3, weight: medium}
+  - {topic: eval.llm-eval, target: 3, weight: medium}
   - {topic: eval.agent-eval, target: 3, weight: high}
   - {topic: eval.llm-as-judge, target: 3, weight: medium}
   - {topic: llm.decoding, target: 3, weight: low}

@@ -1,0 +1,142 @@
+# Agent 核心主题（overview / tool-use / react / planning / reflection / memory）补充素材。
+# 字段规范见 docs/CONTENT_SPEC.md §5。URL 于 2026-11-17 核实可访问（HTTP 200），arXiv 标题与 ID 已核对。
+# 文章、论文的版权归原作者所有，一律按 link-only 处理。
+
+sources:
+  # ---------- 厂商工程博客 ----------
+  - id: src.anthropic-writing-tools
+    title: Writing Effective Tools for AI Agents — with Agents（Anthropic Engineering）
+    url: https://www.anthropic.com/engineering/writing-tools-for-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.tool-use, agent.mcp]
+    notes: 工具选择与合并、命名空间、返回高信号内容、token 效率、工具描述的提示工程、评测驱动迭代
+    status: candidate
+
+  # ---------- 工具调用 ----------
+  - id: src.paper-toolformer
+    title: "Toolformer: Language Models Can Teach Themselves to Use Tools (Schick et al., 2023)"
+    url: https://arxiv.org/abs/2302.04761
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.tool-use]
+    status: candidate
+
+  # ---------- 规划 ----------
+  - id: src.paper-plan-and-solve
+    title: "Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models (Wang et al., 2023)"
+    url: https://arxiv.org/abs/2305.04091
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.planning, prompt.cot]
+    status: candidate
+
+  - id: src.paper-rewoo
+    title: "ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models (Xu et al., 2023)"
+    url: https://arxiv.org/abs/2305.18323
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.planning, agent.react]
+    status: candidate
+
+  - id: src.paper-llmcompiler
+    title: An LLM Compiler for Parallel Function Calling (Kim et al., 2023)
+    url: https://arxiv.org/abs/2312.04511
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.planning, agent.tool-use]
+    status: candidate
+
+  - id: src.paper-tree-of-thoughts
+    title: "Tree of Thoughts: Deliberate Problem Solving with Large Language Models (Yao et al., 2023)"
+    url: https://arxiv.org/abs/2305.10601
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.planning, prompt.cot]
+    status: candidate
+
+  # ---------- 反思 ----------
+  - id: src.paper-self-refine
+    title: "Self-Refine: Iterative Refinement with Self-Feedback (Madaan et al., 2023)"
+    url: https://arxiv.org/abs/2303.17651
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.reflection]
+    status: candidate
+
+  - id: src.paper-critic
+    title: "CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing (Gou et al., 2023)"
+    url: https://arxiv.org/abs/2305.11738
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.reflection, agent.tool-use]
+    status: candidate
+
+  - id: src.paper-llm-cannot-self-correct
+    title: Large Language Models Cannot Self-Correct Reasoning Yet (Huang et al., 2023)
+    url: https://arxiv.org/abs/2310.01798
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.reflection]
+    status: candidate
+
+  # ---------- 记忆 ----------
+  - id: src.paper-coala
+    title: Cognitive Architectures for Language Agents (CoALA, Sumers et al., 2023)
+    url: https://arxiv.org/abs/2309.02427
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.memory, agent.overview]
+    status: candidate
+
+  - id: src.paper-generative-agents
+    title: "Generative Agents: Interactive Simulacra of Human Behavior (Park et al., 2023)"
+    url: https://arxiv.org/abs/2304.03442
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.memory, agent.reflection]
+    status: candidate
+
+  - id: src.paper-memgpt
+    title: "MemGPT: Towards LLMs as Operating Systems (Packer et al., 2023)"
+    url: https://arxiv.org/abs/2310.08560
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.memory]
+    status: candidate

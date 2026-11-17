@@ -46,6 +46,7 @@ stages:
   - name: 第 4 周 · 生产化与面试冲刺
     goal: 能回答评测、安全、成本与可观测性问题，完成系统设计与项目深挖
     topics:
+      - eval.llm-eval
       - eval.llm-as-judge
       - eval.agent-eval
       - agent.safety

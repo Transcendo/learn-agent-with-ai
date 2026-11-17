@@ -41,8 +41,8 @@
 
 ## 5. 动手实践（可选）
 如果 `exercises/` 中有 `topics` 包含该主题的实验，询问用户是否现在做：
-- 把 `starter/` 复制到 `learner/workspace/<exercise-id>/`，指导用户完成（给提示，不直接给出答案）。
-- 在副本目录中运行 README frontmatter 里的 `run` 命令。全部通过时记录 `--question adhoc --title "实验 <exercise-id>" --type coding --score 1.0`，主题和难度取自实验。
+- 把 `starter/` 中的文件和 `tests/` 目录复制到 `learner/workspace/<exercise-id>/`（已存在则询问是继续还是重置），指导用户在副本中完成 TODO：给提示，不直接给出答案；**不要展示 `solution/`**，除非用户明确要求。
+- 在副本目录中运行 README frontmatter 里的 `run` 命令。全部通过时记录 `--question adhoc --title "实验 <exercise-id>" --type coding --score 1.0`，主题和难度取自实验。部分通过时，按通过的测试比例给分。
 
 ## 6. 收尾
 1. 输出**知识卡片**：3–5 条要点、1 个常见误区、1 个可能的面试问法。

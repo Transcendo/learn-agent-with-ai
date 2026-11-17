@@ -1,0 +1,285 @@
+# 提示词与上下文工程（prompt.*）领域素材。字段规范见 docs/CONTENT_SPEC.md §5。
+# 所有 URL 于 2026-11-17 通过 curl 核实可访问（200 或重定向后 200）；arXiv 论文的标题与编号已逐一核对。
+# 论文、博客的版权归原作者所有，一律按 link-only 处理。
+# 与 sources/agent-ecosystem.yaml 重叠的素材不再重复登记，直接引用其 ID：
+#   src.paper-indirect-prompt-injection、src.paper-injection-design-patterns、
+#   src.paper-camel-defeating-injection、src.simonw-lethal-trifecta；
+# 以及 sources/agent-core.yaml 中的 src.anthropic-writing-tools、src.paper-tree-of-thoughts。
+
+sources:
+  # ---------- 提示词基础 ----------
+  - id: src.lilianweng-prompt-engineering
+    title: Prompt Engineering（Lilian Weng）
+    url: https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.basics, prompt.cot]
+    status: candidate
+
+  - id: src.paper-gpt3
+    title: "Language Models are Few-Shot Learners (Brown et al., 2020)"
+    url: https://arxiv.org/abs/2005.14165
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.basics]
+    notes: 提出上下文学习（in-context learning）与 zero/one/few-shot 设定
+    status: candidate
+
+  - id: src.paper-prompt-report
+    title: "The Prompt Report: A Systematic Survey of Prompt Engineering Techniques (Schulhoff et al., 2024)"
+    url: https://arxiv.org/abs/2406.06608
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.basics, prompt.cot]
+    notes: 提示技术的系统综述与术语表
+    status: candidate
+
+  # ---------- 思维链 ----------
+  - id: src.paper-cot
+    title: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models (Wei et al., 2022)"
+    url: https://arxiv.org/abs/2201.11903
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-zero-shot-cot
+    title: "Large Language Models are Zero-Shot Reasoners (Kojima et al., 2022)"
+    url: https://arxiv.org/abs/2205.11916
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-self-consistency
+    title: "Self-Consistency Improves Chain of Thought Reasoning in Language Models (Wang et al., 2022)"
+    url: https://arxiv.org/abs/2203.11171
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-least-to-most
+    title: "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models (Zhou et al., 2022)"
+    url: https://arxiv.org/abs/2205.10625
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-pal
+    title: "PAL: Program-aided Language Models (Gao et al., 2022)"
+    url: https://arxiv.org/abs/2211.10435
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-cot-unfaithful
+    title: "Language Models Don't Always Say What They Think: Unfaithful Explanations in Chain-of-Thought Prompting (Turpin et al., 2023)"
+    url: https://arxiv.org/abs/2305.04388
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  - id: src.paper-cot-faithfulness
+    title: "Measuring Faithfulness in Chain-of-Thought Reasoning (Lanham et al., 2023)"
+    url: https://arxiv.org/abs/2307.13702
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.cot]
+    status: candidate
+
+  # ---------- 结构化输出 ----------
+  - id: src.paper-guided-generation
+    title: "Efficient Guided Generation for Large Language Models (Willard & Louf, 2023)"
+    url: https://arxiv.org/abs/2307.09702
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.structured-output]
+    notes: 用有限状态机在词表上建索引实现正则 / 语法约束生成，即 Outlines 的原理
+    status: candidate
+
+  - id: src.outlines
+    title: Outlines：结构化生成库（dottxt-ai）
+    url: https://github.com/dottxt-ai/outlines
+    type: github-repo
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: B
+    topics: [prompt.structured-output]
+    status: candidate
+
+  - id: src.paper-format-restrictions
+    title: "Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models (Tam et al., 2024)"
+    url: https://arxiv.org/abs/2408.02442
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.structured-output]
+    notes: 报告严格格式约束可能降低推理表现；结论存在争议，依赖任务与实现方式
+    status: candidate
+
+  - id: src.dottxt-say-what-you-mean
+    title: "Say What You Mean: A Response to 'Let Me Speak Freely'（dottxt 博客）"
+    url: https://blog.dottxt.ai/say-what-you-mean.html
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: C
+    topics: [prompt.structured-output]
+    notes: Outlines 团队对 src.paper-format-restrictions 实验设置的反驳；属于利益相关方观点
+    status: candidate
+
+  # ---------- 上下文工程 ----------
+  - id: src.paper-lost-in-the-middle
+    title: "Lost in the Middle: How Language Models Use Long Contexts (Liu et al., 2023)"
+    url: https://arxiv.org/abs/2307.03172
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.context-engineering, llm.long-context]
+    status: candidate
+
+  - id: src.chroma-context-rot
+    title: "Context Rot: How Increasing Input Tokens Impacts LLM Performance（Chroma 技术报告，2025）"
+    url: https://www.trychroma.com/research/context-rot
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [prompt.context-engineering, llm.long-context]
+    status: candidate
+
+  - id: src.langchain-context-engineering
+    title: Context Engineering for Agents（LangChain Blog）
+    url: https://blog.langchain.com/context-engineering-for-agents/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [prompt.context-engineering]
+    notes: 把上下文工程策略归纳为 write / select / compress / isolate 四类
+    status: candidate
+
+  - id: src.dbreunig-context-failures
+    title: How Long Contexts Fail（Drew Breunig）
+    url: https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: C
+    topics: [prompt.context-engineering]
+    notes: 上下文失效的四种模式：poisoning / distraction / confusion / clash
+    status: candidate
+
+  - id: src.owasp-llm01
+    title: "OWASP Top 10 for LLM Applications — LLM01: Prompt Injection"
+    url: https://genai.owasp.org/llmrisk/llm01-prompt-injection/
+    type: doc
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [prompt.injection, infra.guardrails]
+    status: candidate
+
+  - id: src.simonw-prompt-injection
+    title: Prompt injection attacks against GPT-3（Simon Willison，2022）
+    url: https://simonwillison.net/2022/Sep/12/prompt-injection/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [prompt.injection]
+    notes: “prompt injection”一词的早期提出与讨论
+    status: candidate
+
+  - id: src.simonw-dual-llm
+    title: The Dual LLM pattern for building AI assistants that can resist prompt injection（Simon Willison，2023）
+    url: https://simonwillison.net/2023/Apr/25/dual-llm-pattern/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [prompt.injection, agent.safety]
+    status: candidate
+
+  - id: src.paper-ignore-previous-prompt
+    title: "Ignore Previous Prompt: Attack Techniques For Language Models (Perez & Ribeiro, 2022)"
+    url: https://arxiv.org/abs/2211.09527
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.injection]
+    notes: 目标劫持（goal hijacking）与提示泄露（prompt leaking）
+    status: candidate
+
+  - id: src.paper-spotlighting
+    title: "Defending Against Indirect Prompt Injection Attacks With Spotlighting (Hines et al., 2024)"
+    url: https://arxiv.org/abs/2403.14720
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.injection]
+    status: candidate
+
+  - id: src.paper-instruction-hierarchy
+    title: "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions (Wallace et al., 2024)"
+    url: https://arxiv.org/abs/2404.13208
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.injection]
+    status: candidate

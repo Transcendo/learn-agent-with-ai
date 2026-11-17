@@ -1,6 +1,6 @@
 # learn-agent-with-ai 架构设计
 
-> 版本 v0.2（草案）· 2026-11-16
+> 版本 v1.0（最小可用版）· 2026-11-17
 > 相关文档：[内容规范 CONTENT_SPEC.md](CONTENT_SPEC.md) · [Agent 入口 AGENTS.md](../AGENTS.md)
 
 ---
@@ -419,8 +419,9 @@ due    = today + interval
 |---|---|---|
 | **P0 骨架** | 目录结构、内容规范、全部 playbook、Claude Code 适配（skills + 子代理）、taxonomy / 2 个岗位 / 2 条路径、素材登记、样例知识点 2 篇与题目 1 道 | ✅ 完成 |
 | **P0.5 工具与协议加固** | `tools/lal.py`（零依赖：record / next / pick / due / progress / skip / lint / coverage）；根据模拟用户演练修正流程：建档完成标记与入学测评、阶段检查点、知识库缺口三选项、临时题先写 rubric、题库防泄题、答案即时落盘、`/review` 改名 `/recall` 以避开 Claude Code 内置命令 | ✅ 完成 |
-| **P1 首批内容**（下一步） | 按 `lal.py coverage --todo` 的顺序，覆盖两条路径第 1–2 周：约 25 个知识点、每个高权重主题 3 道题、`sysdesign.method` 与 2 道设计题、2 个实验（`ex.agent.mini-loop`、`ex.rag.naive-to-hybrid`）；CI 运行 `lal.py lint` | 未开始 |
-| **P1.5 质量** | 评分员校准集（每道高频题准备好 / 中 / 差三份示例回答）；在 Claude Code 中真人走查一遍全部模式；可选 SessionStart hook 运行 `lal.py status` | 未开始 |
+| **P1 最小可用版** | 两条 30 天路径和两个岗位要求的全部主题，以及它们引用的前置主题：45 个知识点、112 道题（含 10 道设计题、3 道通用项目深挖题）、174 条已核实的素材（按领域拆分为 `sources/*.yaml`）、2 个可自动验证的实验；`tools/test_lal.py` 单元测试；CI 运行单元测试、lint 和 `verify-exercises`；MIT（代码）+ CC BY-SA 4.0（内容）许可；贡献指南与缺口反馈 issue 模板 | ✅ 完成（内容均为 draft） |
+| **P1.5 质量**（下一步） | 内容人工审阅，从 draft 改为 reviewed；评分员校准集（每道高频题准备好 / 中 / 差三份示例回答）；在 Claude Code 中真人走查一遍全部模式；可选 SessionStart hook 运行 `lal.py status` | 未开始 |
+| **P1.6 扩展主题** | 不在路径中的 14 个主题（如 `llm.alignment`、`llm.reasoning-models`、`llm.inference-optimization`、`rag.graph-rag`、`agent.computer-use`、`sysdesign.deep-research`），以及算法岗、AI Infra 岗的能力模型与路径 | 未开始 |
 | **P2 扩展** | MCP Server（`search_kb` / `pick_questions` / `record_result`）、静态站点浏览、英文内容、贡献者流程、难度校准、语义检索（内容规模 > 1000 篇时） | 未开始 |
 
 ---
@@ -429,6 +430,6 @@ due    = today + interval
 
 1. **内容语言**：当前假设以中文为主（素材中英混合，提炼时统一为中文，术语保留英文）。是否需要双语？
 2. **领域范围**：当前以“LLM 应用 + Agent 工程”为主线，算法（预训练、对齐数学）和 Infra 作为次要领域。是否需要把算法岗作为一等公民？
-3. **仓库许可证**：建议代码采用 MIT，内容采用 CC BY-SA 4.0。需要由仓库所有者确认。
+3. **仓库许可证**：已按建议默认采用 MIT（代码）+ CC BY-SA 4.0（内容），见 `LICENSE` 与 `LICENSE-CONTENT.md`。仓库所有者如需更改，应在广泛传播前调整。
 4. **学习者状态**：默认 gitignore。是否需要支持“私有 fork 中提交 `learner/`，实现多设备同步”？（只需改 `.gitignore`，不影响架构）
 5. ~~**工具语言**~~：已定为 Python 3.9+ 标准库、零依赖（`tools/lal.py`），学习者 clone 后无需安装任何东西。

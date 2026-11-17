@@ -9,8 +9,8 @@ sources:
   - id: src.anthropic-building-effective-agents
   - id: src.lilianweng-agent
   - id: src.hf-agents-course
-related_questions: [q.agent.0001]
-related_exercises: []
+related_questions: [q.agent.0001, q.agent.0019, q.agent.0020]
+related_exercises: [ex.agent.mini-loop]
 status: draft
 updated: 2026-11-16
 ---
@@ -93,7 +93,7 @@ flowchart LR
 
 ## 动手
 
-暂无（计划：`ex.agent.mini-loop`，用不到 100 行代码实现带两个工具的最小 Agent 循环）
+实验 `ex.agent.mini-loop`（`exercises/agent/mini-loop/`，约 45 分钟，只用 Python 标准库）：针对一个脚本化的假模型，实现工具调用、结果回填、并行调用、错误回填和步数上限。
 
 ## 参考来源
 

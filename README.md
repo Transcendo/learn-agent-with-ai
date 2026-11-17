@@ -7,7 +7,7 @@
 
 两种模式形成闭环：面试暴露薄弱点 → 学习补齐 → 复习巩固 → 再次面试验证。
 
-> 当前状态：**v0.1 骨架**。架构、规范、流程和样例已就绪，内容建设中（见 [演进路线](docs/ARCHITECTURE.md#11-演进路线)）。
+> 当前状态：**v1.0 最小可用版**。两条 30 天学习路径（Agent 工程师、大模型应用工程师）涉及的主题全部可用：45 篇知识点、112 道面试题（含 10 道系统设计题）、2 个动手实验。内容均为 `draft`，欢迎审阅和纠错（见 [演进路线](docs/ARCHITECTURE.md#11-演进路线)）。
 
 ## 快速开始
 
@@ -38,6 +38,19 @@ cd learn-agent-with-ai && claude
 python3 tools/lal.py status
 ```
 
+## 内容一览
+
+| 领域 | 知识点 | 题目 | 说明 |
+|---|---|---|---|
+| Agent | 13 | 33 | Agent 循环、工具调用、ReAct、规划、反思、记忆、MCP、Skills、多智能体、Harness、安全、框架 |
+| RAG | 7 | 19 | 切分、检索、重排、查询改写、评测、Agentic RAG |
+| 提示词与上下文工程 | 5 | 13 | 基础、思维链、结构化输出、上下文工程、提示注入 |
+| 大模型与基础 | 9 | 19 | Transformer、注意力、Embedding、分词、解码、预训练、SFT、PEFT |
+| 评测与工程化 | 6 | 15 | LLM 评测、LLM-as-a-Judge、Agent 评测、可观测性、成本延迟、护栏 |
+| 系统设计与面试技能 | 5 | 13 | 设计方法论，企业知识库、智能客服、Coding Agent 三个案例，项目深挖 |
+
+动手实验：`ex.agent.mini-loop`（最小 Agent 循环）、`ex.rag.naive-to-hybrid`（BM25 + 稠密检索 + RRF）。用 `python3 tools/lal.py coverage` 可以查看每个主题的覆盖情况。
+
 ## 仓库结构
 
 ```text
@@ -56,8 +69,12 @@ learner/      你的私有学习状态（不会提交）
 
 ## 贡献内容
 
-1. 在 `sources/registry.yaml` 中登记素材，或直接用 `/ingest <url>` 让 Agent 帮你提炼。
+1. 在 `sources/*.yaml` 中登记素材，或直接用 `/ingest <url>` 让 Agent 帮你提炼。
 2. 按 `templates/` 编写知识点或题目，新内容设为 `status: draft`。`python3 tools/lal.py coverage --todo` 会列出最需要补的主题。
 3. 运行 `python3 tools/lal.py lint`，0 错误后提交 PR，审核后改为 `status: reviewed`。
 
 知识库只收录**用自己的话提炼的内容**，并注明出处，不搬运原文。规则见 [ARCHITECTURE §8](docs/ARCHITECTURE.md#8-知识来源策略)。
+
+## 许可
+
+代码采用 [MIT](LICENSE)，学习内容采用 [CC BY-SA 4.0](LICENSE-CONTENT.md)。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。

@@ -6,10 +6,10 @@ prerequisites: []
 tags: [interview, project, star, resume]
 interview_weight: high
 sources: []
-related_questions: []
+related_questions: [q.career.0001, q.career.0002, q.career.0003]
 related_exercises: []
 status: draft
-updated: 2026-11-16
+updated: 2026-11-17
 ---
 
 ## TL;DR
@@ -63,8 +63,8 @@ updated: 2026-11-16
 
 ## 动手
 
-在 `learner/profile.yaml` 的 `resume_projects` 中填写项目，然后运行 `/interview type=project`。
+在 `learner/profile.yaml` 的 `resume_projects` 中填写项目，然后运行 `/interview type=project`。没有填写项目时，面试会使用通用的项目深挖题（`q.career.0001`–`0003`）。
 
 ## 参考来源
 
-- 暂无外部来源（本篇为通用面试方法，待补充）
+- 本篇为通用面试方法，没有外部来源。

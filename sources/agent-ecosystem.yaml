@@ -1,0 +1,189 @@
+# Agent 生态素材：MCP、Skills、多智能体、Harness、安全、框架。
+# 字段规范见 docs/CONTENT_SPEC.md §5，许可证策略见 docs/ARCHITECTURE.md §8。
+# 全部 URL 于 2026-11-17 用 curl 核实可访问（200）；arXiv 论文 ID 已核对 abs 页标题与第一作者。
+# 文章、论文、文档站点的版权归原作者所有，一律按 link-only 处理。
+
+sources:
+  # ---------- Agent Skills ----------
+  - id: src.agentskills-spec
+    title: Agent Skills 开放规范（agentskills.io）
+    url: https://github.com/agentskills/agentskills
+    type: doc
+    lang: en
+    license: Apache-2.0
+    reuse: adapt
+    trust: A
+    topics: [agent.skills]
+    notes: 规范页 https://agentskills.io/specification ；license 于 2026-11-17 通过 GitHub API 核实
+    status: candidate
+
+  - id: src.anthropic-agent-skills
+    title: Equipping Agents for the Real World with Agent Skills（Anthropic Engineering，2025-10）
+    url: https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.skills]
+    status: candidate
+
+  # ---------- 多智能体 ----------
+  - id: src.anthropic-multi-agent-research
+    title: How We Built Our Multi-Agent Research System（Anthropic Engineering，2025-06）
+    url: https://www.anthropic.com/engineering/multi-agent-research-system
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.multi-agent, sysdesign.deep-research]
+    status: candidate
+
+  - id: src.cognition-dont-build-multi-agents
+    title: Don't Build Multi-Agents（Cognition，2025-06）
+    url: https://cognition.com/blog/dont-build-multi-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [agent.multi-agent, prompt.context-engineering]
+    notes: 与 Anthropic 多智能体文章观点互补，适合讨论“何时不该用多智能体”
+    status: candidate
+
+  - id: src.paper-autogen
+    title: "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation (Wu et al., 2023)"
+    url: https://arxiv.org/abs/2308.08155
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.multi-agent, agent.frameworks]
+    status: candidate
+
+  - id: src.paper-metagpt
+    title: "MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework (Hong et al., 2023)"
+    url: https://arxiv.org/abs/2308.00352
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.multi-agent]
+    status: candidate
+
+  - id: src.paper-mas-failures
+    title: "Why Do Multi-Agent LLM Systems Fail? (Cemri et al., 2025)"
+    url: https://arxiv.org/abs/2503.13657
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.multi-agent, eval.agent-eval]
+    status: candidate
+
+  # ---------- Harness ----------
+  - id: src.anthropic-long-running-harness
+    title: Effective Harnesses for Long-Running Agents（Anthropic Engineering，2025-11）
+    url: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.harness, sysdesign.coding-agent]
+    status: candidate
+
+  - id: src.claude-code-docs
+    title: Claude Code 文档：How Claude Code Works
+    url: https://code.claude.com/docs/en/how-claude-code-works
+    type: doc
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [agent.harness, agent.skills, sysdesign.coding-agent]
+    notes: 同站点的 hooks、sub-agents、permissions、sandboxing 页面可作为 harness 机制的具体例子
+    status: candidate
+
+  - id: src.paper-swe-agent
+    title: "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 2024)"
+    url: https://arxiv.org/abs/2405.15793
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.harness, sysdesign.coding-agent]
+    status: candidate
+
+  # ---------- 安全 ----------
+  - id: src.anthropic-claude-code-sandboxing
+    title: Making Claude Code Safer with Sandboxing（Anthropic Engineering，2025-10）
+    url: https://www.anthropic.com/engineering/claude-code-sandboxing
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.safety, agent.harness]
+    status: candidate
+
+  - id: src.paper-indirect-prompt-injection
+    title: "Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (Greshake et al., 2023)"
+    url: https://arxiv.org/abs/2302.12173
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [prompt.injection, agent.safety]
+    status: candidate
+
+  - id: src.simonw-lethal-trifecta
+    title: The Lethal Trifecta for AI Agents（Simon Willison，2025-06）
+    url: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [agent.safety, prompt.injection]
+    status: candidate
+
+  - id: src.owasp-llm-top10
+    title: OWASP Top 10 for LLM Applications（2025 版）
+    url: https://genai.owasp.org/llm-top-10/
+    type: doc
+    lang: en
+    license: NOASSERTION
+    reuse: link-only
+    trust: A
+    topics: [agent.safety, prompt.injection, infra.guardrails]
+    notes: 与 Agent 最相关的条目是 LLM01 Prompt Injection、LLM02 Sensitive Information Disclosure、LLM06 Excessive Agency
+    status: candidate
+
+  - id: src.paper-camel-defeating-injection
+    title: "Defeating Prompt Injections by Design (Debenedetti et al., 2025)"
+    url: https://arxiv.org/abs/2503.18813
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.safety, prompt.injection]
+    status: candidate
+
+  - id: src.paper-injection-design-patterns
+    title: "Design Patterns for Securing LLM Agents against Prompt Injections (Beurer-Kellner et al., 2025)"
+    url: https://arxiv.org/abs/2506.08837
+    type: paper
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [agent.safety, prompt.injection]
+    status: candidate

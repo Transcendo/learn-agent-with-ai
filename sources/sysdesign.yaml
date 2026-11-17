@@ -1,0 +1,42 @@
+# AI 系统设计领域的素材登记。字段规范见 docs/CONTENT_SPEC.md §5，ID 必须与其它 sources/*.yaml 全局唯一。
+# URL 于 2026-11-17 核实可访问。文章、论文的版权归原作者所有，一律按 link-only 处理。
+# 本领域还引用以下已在其它文件登记的素材（不在此重复登记）：
+#   src.owasp-llm-top10、src.paper-swe-agent（sources/agent-ecosystem.yaml）
+#   src.paper-tau-bench、src.paper-swe-bench（sources/eval-infra.yaml）
+
+sources:
+  - id: src.huyenchip-genai-platform
+    title: Building A Generative AI Platform（Chip Huyen）
+    url: https://huyenchip.com/2024/07/25/genai-platform.html
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [sysdesign.method, sysdesign.enterprise-rag, infra.guardrails, infra.cost-latency, infra.observability]
+    notes: 通用 LLM 应用架构的逐步演进（上下文增强、护栏、模型路由与网关、缓存、写操作、可观测性）
+    status: candidate
+
+  - id: src.eugeneyan-llm-patterns
+    title: Patterns for Building LLM-based Systems & Products（Eugene Yan）
+    url: https://eugeneyan.com/writing/llm-patterns/
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: B
+    topics: [sysdesign.method, eval.llm-eval, rag.overview, infra.guardrails]
+    notes: 评测、RAG、微调、缓存、护栏、防御式 UX、用户反馈七类模式
+    status: candidate
+
+  - id: src.anthropic-swe-bench-sonnet
+    title: Raising the bar on SWE-bench Verified（Anthropic Engineering）
+    url: https://www.anthropic.com/engineering/swe-bench-sonnet
+    type: article
+    lang: en
+    license: none
+    reuse: link-only
+    trust: A
+    topics: [sysdesign.coding-agent, agent.harness]
+    notes: 极简 coding agent 脚手架（提示词 + Bash 工具 + 编辑工具）以及工具设计经验
+    status: candidate

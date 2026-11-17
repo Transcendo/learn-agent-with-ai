@@ -125,7 +125,9 @@ domains:
 
 ---
 
-## 5. 素材 Source — `sources/registry.yaml`
+## 5. 素材 Source — `sources/*.yaml`
+
+通用素材登记在 `sources/registry.yaml`。按领域新增的素材可以放在 `sources/<domain>.yaml`，格式同样是顶层 `sources:` 列表。所有文件中的 ID 必须全局唯一。
 
 | 字段 | 必填 | 说明 |
 |---|---|---|

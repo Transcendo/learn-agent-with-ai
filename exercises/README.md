@@ -1,12 +1,32 @@
 # exercises/ — 动手实验
 
-每个实验是一个目录 `exercises/<domain>/<slug>/`，结构与字段见 `docs/CONTENT_SPEC.md` §3，模板见 `templates/exercise/`。
+每个实验是一个目录 `exercises/<domain>/<slug>/`，结构与字段见 `docs/CONTENT_SPEC.md` §3，模板见 `templates/exercise/`。所有实验只依赖 Python 3.9+ 标准库。
 
-Agent 在学习模式第 5 步或编码面试中使用实验：把 `starter/` 复制到 `learner/workspace/<exercise-id>/`，在副本中引导作答，然后运行 `tests/` 判定结果。
+| ID | 内容 | 主题 | 难度 / 时长 |
+|---|---|---|---|
+| `ex.agent.mini-loop` | 针对脚本化的假模型实现最小 Agent 循环：工具调用、结果回填、并行调用、错误回填、步数上限 | agent.loop, agent.tool-use | 2 / 45 分钟 |
+| `ex.rag.naive-to-hybrid` | 在内置语料上实现 BM25、玩具版稠密检索和 RRF 融合，用 recall@k 对比三种方案 | rag.retrieval, rag.evaluation | 3 / 60 分钟 |
 
-## 规划中（P1）
+## 怎么做
 
-| ID | 内容 | 主题 |
-|---|---|---|
-| `ex.agent.mini-loop` | 用不到 100 行代码实现带两个工具的最小 Agent 循环（含步数上限和错误回填） | agent.loop, agent.tool-use |
-| `ex.rag.naive-to-hybrid` | 从朴素向量检索升级到混合检索 + 重排序，并用小评测集对比效果 | rag.retrieval, rag.rerank, rag.evaluation |
+**在 Claude Code 中**：`/learn agent.loop` 或 `/learn rag.retrieval`，学完后导师会询问是否做实验，并把起始代码复制到 `learner/workspace/<实验ID>/`。
+
+**自己动手**：
+
+```bash
+mkdir -p learner/workspace/ex.agent.mini-loop && cp -R exercises/agent/mini-loop/starter/. exercises/agent/mini-loop/tests learner/workspace/ex.agent.mini-loop/
+```
+
+```bash
+cd learner/workspace/ex.agent.mini-loop && python3 -m unittest discover -s tests -t .
+```
+
+`solution/` 是参考答案，建议做完再看。
+
+## 维护
+
+```bash
+python3 tools/lal.py verify-exercises
+```
+
+这条命令会检查每个实验：参考答案必须通过全部测试，起始代码必须不通过。CI 中也会运行。修改 `naive-to-hybrid/*/corpus.py` 后务必重新验证，有两条查询的区分优势很小。

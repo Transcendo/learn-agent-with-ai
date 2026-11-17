@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 工具单元测试
+        run: python3 -m unittest discover -s tools -p "test_*.py" -v
+      - name: 内容校验
+        run: python3 tools/lal.py lint
+      - name: 实验验证（参考答案通过、起始代码不通过）
+        run: python3 tools/lal.py verify-exercises
+      - name: 覆盖率报告
+        run: python3 tools/lal.py coverage --todo --limit 20

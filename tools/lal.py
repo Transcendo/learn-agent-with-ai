@@ -15,8 +15,9 @@
   rebuild    从 events.jsonl 全量重算派生状态
 
 维护者命令：
-  lint       校验全部内容（schema、ID、交叉引用、rubric 权重）
-  coverage   内容覆盖率与建设优先级
+  lint              校验全部内容（schema、ID、交叉引用、rubric 权重）
+  coverage          内容覆盖率与建设优先级
+  verify-exercises  验证实验：参考答案通过测试、起始代码不通过
 """
 from __future__ import annotations
 
@@ -402,11 +403,13 @@ class Repo:
                 if t["id"] in self.topics:
                     self.err("curriculum/taxonomy.yaml", f"主题 ID 重复：{t['id']}")
                 self.topics[t["id"]] = dict(t, domain=d["id"])
-        reg = self._safe(load_yaml, r / "sources/registry.yaml") or {}
-        for s in reg.get("sources") or []:
-            if s.get("id") in self.sources:
-                self.err("sources/registry.yaml", f"素材 ID 重复：{s.get('id')}")
-            self.sources[s.get("id")] = s
+        # 素材登记可以拆成多个文件：sources/registry.yaml（通用）+ sources/<domain>.yaml
+        for sp in sorted((r / "sources").glob("*.yaml")):
+            reg = self._safe(load_yaml, sp) or {}
+            for s in reg.get("sources") or []:
+                if s.get("id") in self.sources:
+                    self.err(self.rel(sp), f"素材 ID 重复：{s.get('id')}")
+                self.sources[s.get("id")] = dict(s, _file=self.rel(sp))
         for p in sorted((r / "curriculum/roles").glob("*.yaml")):
             d = self._safe(load_yaml, p)
             if d:
@@ -837,7 +840,11 @@ def cmd_pick(args):
     for qtype, k in shortage.items():
         # 设计题优先从 sysdesign.* 中补，其它类型从差距最大且题库为空的主题中补
         pool = [t for t in thin if t.startswith("sysdesign.")] if qtype == "design" else []
-        pool += [t for t in thin if t not in pool and t not in [a["topic"] for a in adhoc]]
+        pool += [t for t in thin if t not in pool]
+        # 题库都不为空时，退回到差距最大的主题；再不够就用范围内岗位要求的全部主题
+        pool += [t for t in gap_topics if t not in pool]
+        pool += [t for t in targets if in_focus(t) and t not in pool]
+        pool = [t for t in pool if t not in [a["topic"] for a in adhoc]]
         adhoc += [{"type": qtype, "topic": t, "title": repo.topic_title(t), "gap": round(gap(t), 2),
                    "note": (repo.notes.get(t) or {}).get("path")} for t in pool[:k]]
     result = {"role": role_id, "start_difficulty": start, "slots": slots, "selected": selected,
@@ -1053,7 +1060,7 @@ def lint(repo: Repo):
         if t.get("level") not in LEVELS:
             repo.err("curriculum/taxonomy.yaml", f"{tid} level 非法：{t.get('level')}")
     for sid, s in repo.sources.items():
-        w = f"sources/registry.yaml#{sid}"
+        w = f"{s.get('_file', 'sources')}#{sid}"
         _req(repo, w, s, ["id", "title", "url", "type", "lang", "license", "reuse", "trust", "status"])
         if s.get("reuse") == "adapt" and s.get("license") not in PERMISSIVE:
             repo.err(w, f"许可证 {s.get('license')} 不允许 reuse: adapt")
@@ -1186,6 +1193,38 @@ def cmd_lint(args):
     sys.exit(1 if repo.errors else 0)
 
 
+def cmd_verify_exercises(args):
+    """每个实验：solution/ + tests/ 必须通过；starter/ + tests/ 必须不通过。"""
+    import shlex
+    import subprocess
+    import tempfile
+    repo = Repo()
+    failures = 0
+    if not repo.exercises:
+        print("没有实验")
+    for eid, e in sorted(repo.exercises.items()):
+        base = repo.root / e["path"]
+        cmd = shlex.split(str(e["meta"].get("run") or ""))
+        for variant, expect_pass in (("solution", True), ("starter", False)):
+            src = base / variant
+            if not src.is_dir():
+                if variant == "solution":
+                    print(f"跳过  {eid}: 没有 solution/")
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                for p in src.iterdir():
+                    (shutil.copytree if p.is_dir() else shutil.copy)(p, Path(tmp) / p.name)
+                shutil.copytree(base / "tests", Path(tmp) / "tests")
+                r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=120)
+            ok = (r.returncode == 0) == expect_pass
+            failures += not ok
+            print(f"{'通过' if ok else '失败'}  {eid} [{variant}] 期望{'测试通过' if expect_pass else '测试失败'}，"
+                  f"实际返回码 {r.returncode}")
+            if not ok:
+                print((r.stdout + r.stderr)[-1500:])
+    sys.exit(1 if failures else 0)
+
+
 def cmd_coverage(args):
     repo = Repo()
     role_ids = [args.role] if args.role else list(repo.roles)
@@ -1282,6 +1321,7 @@ def main(argv=None):
     p.add_argument("--role")
     p.add_argument("--json", action="store_true")
     add("lint", cmd_lint, "校验全部内容")
+    add("verify-exercises", cmd_verify_exercises, "验证实验：参考答案通过测试、起始代码不通过")
     p = add("coverage", cmd_coverage, "内容覆盖率与建设优先级")
     p.add_argument("--role")
     p.add_argument("--todo", action="store_true", help="只列未完成的主题")
