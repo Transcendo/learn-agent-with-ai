@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.openai-cookbook
     path: examples/Search_reranking_with_cross-encoders.ipynb
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

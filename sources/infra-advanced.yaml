@@ -17,7 +17,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization, infra.quantization]
     notes: 推理瓶颈、蒸馏、量化、剪枝、稀疏化与架构优化的综述型博客（2023 年初）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-orca
     title: "Orca: A Distributed Serving System for Transformer-Based Generative Models (Yu et al., OSDI 2022)"
@@ -29,7 +30,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization, infra.serving]
     notes: 迭代级调度（iteration-level scheduling），即后来常说的连续批处理（continuous batching）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-speculative-decoding
     title: "Fast Inference from Transformers via Speculative Decoding (Leviathan et al., 2022)"
@@ -41,7 +43,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization]
     notes: 草稿模型提议 + 目标模型并行验证，接受 / 拒绝采样保证输出分布不变
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-speculative-sampling
     title: "Accelerating Large Language Model Decoding with Speculative Sampling (Chen et al., 2023)"
@@ -53,7 +56,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization]
     notes: 与 Leviathan 等人同期独立提出的投机采样
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-medusa
     title: "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads (Cai et al., 2024)"
@@ -65,7 +69,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization]
     notes: 不用独立草稿模型，在目标模型上加多个解码头并用树状注意力验证候选
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-eagle
     title: "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty (Li et al., 2024)"
@@ -77,7 +82,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization]
     notes: 在特征层做自回归草稿的投机解码方法
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-flashattention-2
     title: "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning (Dao, 2023)"
@@ -88,7 +94,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.inference-optimization, basics.attention]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-sglang
     title: "SGLang: Efficient Execution of Structured Language Model Programs (Zheng et al., 2023)"
@@ -100,7 +107,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization, infra.serving]
     notes: RadixAttention：用基数树在请求间自动复用 KV Cache 前缀
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-sarathi-serve
     title: "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve (Agrawal et al., 2024)"
@@ -112,7 +120,8 @@ sources:
     trust: A
     topics: [llm.inference-optimization, infra.serving]
     notes: 分块预填充（chunked prefill）与不阻塞解码的调度
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 推理服务 ----------
   - id: src.paper-distserve
@@ -125,7 +134,8 @@ sources:
     trust: A
     topics: [infra.serving, llm.inference-optimization]
     notes: 预填充与解码分离部署；以满足 TTFT / TPOT SLO 的 goodput 为优化目标
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-megatron-lm
     title: "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism (Shoeybi et al., 2019)"
@@ -137,7 +147,8 @@ sources:
     trust: A
     topics: [infra.serving]
     notes: 层内张量并行（tensor parallelism）的经典切分方式
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gpipe
     title: "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism (Huang et al., 2018)"
@@ -149,7 +160,8 @@ sources:
     trust: A
     topics: [infra.serving]
     notes: 流水线并行（pipeline parallelism）与 micro-batch 填充气泡
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-s-lora
     title: "S-LoRA: Serving Thousands of Concurrent LoRA Adapters (Sheng et al., 2023)"
@@ -160,7 +172,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.serving, llm.peft]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-punica
     title: "Punica: Multi-Tenant LoRA Serving (Chen et al., 2023)"
@@ -171,7 +184,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.serving, llm.peft]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.vllm
     title: vLLM（vllm-project/vllm）
@@ -183,7 +197,9 @@ sources:
     trust: A
     topics: [infra.serving, llm.inference-optimization]
     notes: 开源推理引擎，PagedAttention 的工程实现；功能迭代快，具体特性以官方文档为准
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 956def4013b0de4a83f2075b11287d35a3119870
 
   - id: src.sglang
     title: SGLang（sgl-project/sglang）
@@ -194,7 +210,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.serving, llm.inference-optimization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.tensorrt-llm
     title: TensorRT-LLM（NVIDIA/TensorRT-LLM）
@@ -206,7 +223,9 @@ sources:
     trust: A
     topics: [infra.serving, infra.quantization]
     notes: GitHub API 返回 NOASSERTION，未自行判断许可证，只链接
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 1330686747be4de721126c15f9891cdc9d6219be
 
   # ---------- 量化 ----------
   - id: src.paper-llm-int8
@@ -219,7 +238,8 @@ sources:
     trust: A
     topics: [infra.quantization]
     notes: 激活中的离群特征（outlier features）与混合精度分解
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gptq
     title: "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers (Frantar et al., 2022)"
@@ -230,7 +250,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.quantization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-awq
     title: "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration (Lin et al., 2023)"
@@ -241,7 +262,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.quantization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-smoothquant
     title: "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models (Xiao et al., 2022)"
@@ -252,7 +274,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.quantization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-fp8-formats
     title: "FP8 Formats for Deep Learning (Micikevicius et al., 2022)"
@@ -264,7 +287,8 @@ sources:
     trust: A
     topics: [infra.quantization]
     notes: E4M3 与 E5M2 两种 FP8 编码
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-kivi
     title: "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache (Liu et al., 2024)"
@@ -275,7 +299,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.quantization, llm.inference-optimization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llm-qat
     title: "LLM-QAT: Data-Free Quantization Aware Training for Large Language Models (Liu et al., 2023)"
@@ -286,7 +311,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.quantization]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.hf-transformers-quantization
     title: Quantization overview（Hugging Face Transformers 文档）
@@ -298,7 +324,8 @@ sources:
     trust: A
     topics: [infra.quantization]
     notes: 各量化方法的入口与对比；源码仓库 license 为 Apache-2.0，此处只链接文档
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 常见基准 ----------
   - id: src.paper-mmlu
@@ -310,7 +337,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-mmlu-pro
     title: "MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark (Wang et al., 2024)"
@@ -321,7 +349,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gpqa
     title: "GPQA: A Graduate-Level Google-Proof Q&A Benchmark (Rein et al., 2023)"
@@ -332,7 +361,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-hle
     title: "Humanity's Last Exam (Phan et al., 2025)"
@@ -343,7 +373,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gsm8k
     title: "Training Verifiers to Solve Math Word Problems (Cobbe et al., 2021)"
@@ -355,7 +386,8 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 提出 GSM8K 小学数学应用题数据集
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-math-dataset
     title: "Measuring Mathematical Problem Solving With the MATH Dataset (Hendrycks et al., 2021)"
@@ -366,7 +398,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-humaneval
     title: "Evaluating Large Language Models Trained on Code (Chen et al., 2021)"
@@ -378,7 +411,8 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 提出 HumanEval 与 pass@k 的无偏估计
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-livecodebench
     title: "LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code (Jain et al., 2024)"
@@ -390,7 +424,8 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 按题目发布时间持续收集新题，用时间窗口降低污染
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ruler
     title: "RULER: What's the Real Context Size of Your Long-Context Language Models? (Hsieh et al., 2024)"
@@ -401,7 +436,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks, llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-chatbot-arena
     title: "Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference (Chiang et al., 2024)"
@@ -412,7 +448,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-helm
     title: "Holistic Evaluation of Language Models (Liang et al., 2022)"
@@ -423,7 +460,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.benchmarks, eval.llm-eval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gsm1k
     title: "A Careful Examination of Large Language Model Performance on Grade School Arithmetic (Zhang et al., 2024)"
@@ -435,7 +473,8 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 新建与 GSM8K 同分布的 GSM1k，用新旧题目表现差异考察过拟合与污染
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rephrased-contamination
     title: "Rethinking Benchmark and Contamination for Language Models with Rephrased Samples (Yang et al., 2023)"
@@ -447,7 +486,8 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 改写后的测试题可以绕过 n-gram 去重式的污染检测
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.lm-evaluation-harness
     title: lm-evaluation-harness（EleutherAI/lm-evaluation-harness）
@@ -459,7 +499,9 @@ sources:
     trust: A
     topics: [eval.benchmarks]
     notes: 统一运行学术基准的开源框架；同一基准在不同提示与解析方式下分数会变化
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 3f99f338284b4797f9d46768fc399065da887815
 
   # ---------- 机器学习基本概念 ----------
   - id: src.sklearn-model-evaluation
@@ -472,7 +514,8 @@ sources:
     trust: A
     topics: [basics.ml-fundamentals]
     notes: 精确率、召回率、F1、ROC AUC、PR 曲线等指标定义；源码仓库 license 为 BSD-3-Clause
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.sklearn-cross-validation
     title: "Cross-validation: evaluating estimator performance（scikit-learn 文档）"
@@ -483,7 +526,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [basics.ml-fundamentals]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.sklearn-common-pitfalls
     title: "Common pitfalls and recommended practices（scikit-learn 文档）"
@@ -495,7 +539,8 @@ sources:
     trust: A
     topics: [basics.ml-fundamentals]
     notes: 预处理不一致、数据泄漏（data leakage）、随机性控制
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.google-ml-crash-course
     title: Machine Learning Crash Course（Google）
@@ -506,4 +551,5 @@ sources:
     reuse: link-only
     trust: A
     topics: [basics.ml-fundamentals]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

@@ -11,7 +11,7 @@ sources:
   - id: src.paper-mqa
   - id: src.paper-flashattention
   - id: src.paper-pagedattention
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

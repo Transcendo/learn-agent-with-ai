@@ -15,7 +15,8 @@ sources:
     trust: A
     topics: [agent.skills]
     notes: 规范页 https://agentskills.io/specification ；license 于 2026-11-17 通过 GitHub API 核实
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-agent-skills
     title: Equipping Agents for the Real World with Agent Skills（Anthropic Engineering，2025-10）
@@ -26,7 +27,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.skills]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 多智能体 ----------
   - id: src.anthropic-multi-agent-research
@@ -38,7 +40,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.multi-agent, sysdesign.deep-research]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.cognition-dont-build-multi-agents
     title: Don't Build Multi-Agents（Cognition，2025-06）
@@ -50,7 +53,8 @@ sources:
     trust: B
     topics: [agent.multi-agent, prompt.context-engineering]
     notes: 与 Anthropic 多智能体文章观点互补，适合讨论“何时不该用多智能体”
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-autogen
     title: "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation (Wu et al., 2023)"
@@ -61,7 +65,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.multi-agent, agent.frameworks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-metagpt
     title: "MetaGPT: Meta Programming for A Multi-Agent Collaborative Framework (Hong et al., 2023)"
@@ -72,7 +77,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.multi-agent]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-mas-failures
     title: "Why Do Multi-Agent LLM Systems Fail? (Cemri et al., 2025)"
@@ -83,7 +89,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.multi-agent, eval.agent-eval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- Harness ----------
   - id: src.anthropic-long-running-harness
@@ -95,7 +102,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.harness, sysdesign.coding-agent]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.claude-code-docs
     title: Claude Code 文档：How Claude Code Works
@@ -107,7 +115,8 @@ sources:
     trust: A
     topics: [agent.harness, agent.skills, sysdesign.coding-agent]
     notes: 同站点的 hooks、sub-agents、permissions、sandboxing 页面可作为 harness 机制的具体例子
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-swe-agent
     title: "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 2024)"
@@ -118,7 +127,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.harness, sysdesign.coding-agent]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 安全 ----------
   - id: src.anthropic-claude-code-sandboxing
@@ -130,7 +140,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.safety, agent.harness]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-indirect-prompt-injection
     title: "Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection (Greshake et al., 2023)"
@@ -141,7 +152,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [prompt.injection, agent.safety]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.simonw-lethal-trifecta
     title: The Lethal Trifecta for AI Agents（Simon Willison，2025-06）
@@ -152,7 +164,8 @@ sources:
     reuse: link-only
     trust: B
     topics: [agent.safety, prompt.injection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.owasp-llm-top10
     title: OWASP Top 10 for LLM Applications（2025 版）
@@ -164,7 +177,8 @@ sources:
     trust: A
     topics: [agent.safety, prompt.injection, infra.guardrails]
     notes: 与 Agent 最相关的条目是 LLM01 Prompt Injection、LLM02 Sensitive Information Disclosure、LLM06 Excessive Agency
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-camel-defeating-injection
     title: "Defeating Prompt Injections by Design (Debenedetti et al., 2025)"
@@ -175,7 +189,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.safety, prompt.injection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-injection-design-patterns
     title: "Design Patterns for Securing LLM Agents against Prompt Injections (Beurer-Kellner et al., 2025)"
@@ -186,4 +201,5 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.safety, prompt.injection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

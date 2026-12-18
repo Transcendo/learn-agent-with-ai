@@ -11,7 +11,7 @@ sources:
   - id: src.paper-graphrag
   - id: src.graphrag-docs
   - id: src.paper-lightrag
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

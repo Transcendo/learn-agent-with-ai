@@ -14,8 +14,8 @@ sources:
   - id: src.claude-code-docs
 related_questions: [q.agent.0053, q.agent.0054]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -102,6 +102,46 @@ flowchart LR
 - **安全**：skill 同时包含指令和代码。来源不明的 skill 可能夹带恶意指令、窃取数据，或在执行时访问外网。只安装可信来源的 skill，审计其中的脚本、依赖和联网行为，并在沙箱中运行。`allowed-tools` 这类预授权要谨慎使用（见 `agent.safety`）。
 - **局限**：skill 是否被用上取决于模型的判断，属于“软约束”。必须严格按步骤执行的流程，应该用代码编排（workflow）或 hooks 来保证，不要只依赖 skill。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：全量预载所有 Skill 正文 + shell=True 直接执行脚本
+def bad_build_prompt(skill_dirs):
+    return "\n".join(read_all_files(d) for d in skill_dirs)  # N 个 Skill 每轮重复计费且互相干扰
+
+def bad_run_script(script_path, user_arg):
+    return subprocess.check_output(f"python3 {script_path} {user_arg}", shell=True, text=True)
+
+# ✅ Production Pattern：元数据目录常驻 + 越界校验按需加载 + 无 Shell 安全执行
+def build_skill_index(skills: dict[str, SkillMeta]) -> str:
+    return "\n".join(f"- {k}: {v.description}" for k, v in sorted(skills.items()))  # ~100 tok/项
+
+def load_skill_file(skill_root: Path, skill_name: str, rel: str = "SKILL.md") -> str:
+    base = (skill_root / skill_name).resolve()
+    target = (base / rel).resolve()
+    target.relative_to(base)  # 阻断 ../../ 路径穿越，仅按需读取单一正文或 reference
+    return target.read_text(encoding="utf-8")[:20_000]  # 限制正文体量，防单次激活撑爆窗口
+
+def run_skill_script(script: Path, args: list[str], *, timeout_s: int = 15) -> str:
+    proc = subprocess.run(
+        ["python3", str(script), *args], shell=False, capture_output=True,
+        text=True, timeout=timeout_s, check=False,  # 禁止 shell=True，防命令注入与无限卡死
+    )
+    out = (proc.stdout + proc.stderr).strip()
+    return out[:4000] + ("\n[TRUNCATED]" if len(out) > 4000 else "")  # 仅受控输出进上下文
+```
+
+### 工程参考量级
+
+> 以下为结合开放规范体量建议（`src.agentskills-spec`）与常见生产场景的可推导参考量级：
+
+| 维度 | 典型工程量级 / 推导口径 | 工程决策含义 |
+|---|---|---|
+| 渐进式披露上下文节省 | 30 个 Skill、单篇正文均长 `2,500 tokens`：全量注入常驻 `~75k tokens`；渐进加载常驻目录 `30 × ~100 = ~3k tokens` + 激活 1–2 个正文 `~2.5k–5k tokens` | 仅在激活时付费，单会话固定前缀上下文开销可降低约 **10×** 量级 |
+| 常驻目录路由退化阈值 | 目录超过约 `50–100` 个 Skill（索引本身达 `5k–10k tokens`）且语义相近时 | 单纯把全部 `description` 塞给模型易出现误触发/漏触发，需按业务域分组或前置轻量检索筛选 |
+| 触发评测回归集规模 | 每个核心 Skill 维护 `10–20` 条正例（同义表达）+ `10–20` 条近义负例 | 每次改写 `description` 跑触发精确率/召回率回归，避免改好一个导致另一个误触发 |
+| 脚本执行预算 | 确定性解析/校验脚本耗时约 `10–500 ms`，建议硬超时 `10–30 s`、输出截断 `2k–4k chars` | 用毫秒级确定性代码替代模型多轮推理，源码不占上下文，仅受控输出回填 |
+
 ## 常见误区
 
 - **“skill 就是提示词模板”**：skill 还包括渐进加载机制、脚本和资源文件。
@@ -118,7 +158,11 @@ flowchart LR
 
 ## 动手
 
-暂无（建议：为自己常做的一项任务写一个 skill，包含一个脚本和一个 reference 文件；再写 5 条应触发和 5 条不应触发的提示，测试触发是否准确）
+**自检工程挑战（约 45 分钟，无需外部框架）**：为自己日常高频执行的一项流程（如 PR 审查清单、发版检查或日志诊断）手写一个完整 Skill 目录并验证触发质量：
+
+1. **搭建标准目录**：创建 `<skill-name>/SKILL.md`（正文严格控制在 200 行以内，YAML 头包含明确触发场景的 `description`）、至少 1 个确定性校验脚本 `scripts/check.py`（只向 stdout 输出精简 JSON 摘要）和 1 个按需读取的 `references/edge-cases.md`。
+2. **编写触发评测脚本**：准备 **10 条应触发**（涵盖口语/缩略词）和 **10 条不应触发**（含同领域近义干扰词）测试提示，仅把各 Skill 的 `name + description` 索引喂给模型做路由判断，统计 Precision / Recall 并迭代优化 `description` 直至两项均达标。
+3. **验证上下文收益**：对比“把所有文件拼接塞入 system prompt”与“三层渐进式披露”在 5 轮任务中的累计输入 token 估算值，并给脚本执行加上 `shell=False`、`timeout` 与 `relative_to` 越界单测。
 
 ## 参考来源
 

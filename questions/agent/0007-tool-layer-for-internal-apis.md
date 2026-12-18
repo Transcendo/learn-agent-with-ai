@@ -10,7 +10,7 @@ time_min: 12
 sources:
   - id: src.anthropic-writing-tools
   - id: src.anthropic-building-effective-agents
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

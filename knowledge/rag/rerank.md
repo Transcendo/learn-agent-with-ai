@@ -17,8 +17,8 @@ sources:
     path: capabilities/retrieval_augmented_generation/guide.ipynb
 related_questions: [q.rag.0010, q.rag.0011, q.rag.0012]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -95,6 +95,43 @@ def retrieve_and_rerank(query, n_recall=100, k_final=5, min_score=None):
 - **什么时候可以不用 rerank**：候选本来就很少、第一阶段已经足够准、延迟极其敏感。是否需要，要用评测数据回答。
 - **领域适配**：领域差异大时，可以用领域数据和难负例微调 reranker。它是否比换用更大的通用模型更划算，要靠评测来验证。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：200 条逐条串行推理 + 硬编码未标定阈值 + 无超时降级 + 原样塞入噪声块
+def rerank_bad(query, cands, model):
+    scored = [(c, model.predict([(query, c.text)])[0]) for c in cands[:200]]  # 隐患1：无批处理，延迟爆炸
+    return [c for c, s in sorted(scored, key=lambda x: -x[1]) if s > 0.5][:5] # 隐患2：logits 当概率用，且超时无回退
+
+# Production Pattern：候选上限 + 文本预算截断 + 批处理与超时回退 + 标定阈值 + 首尾重排抗中间遗忘
+def rerank_prod(query, cands, model, top_n=50, k_final=5, min_calibrated=-1.5, timeout_ms=200):
+    pool = dedupe_chunks(cands)[:top_n]
+    pairs = [(query, c.text[:1600]) for c in pool]          # 控制 token 长度防越界与长尾耗时
+    try:
+        scores = call_with_timeout(model.predict, pairs, batch_size=32, timeout_ms=timeout_ms)
+    except TimeoutError:                                    # 超时优雅降级回 Stage-1 混合检索序
+        return pool[:k_final]
+    kept = [(c, s) for c, s in sorted(zip(pool, scores), key=lambda x: -x[1]) if s >= min_calibrated]
+    top = [c for c, _ in kept[:k_final]]
+    if not top:
+        return []                                           # 全部低于标定阈值 → 交由上游触发拒答
+    # Lost in the Middle 缓解：最高相关放开头与结尾，次相关放中间（[0, 2, 4, ..., 3, 1]）
+    return top[0::2] + top[1::2][::-1]
+```
+
+### 工程参考量级
+
+以下为常见重排架构的计算复杂度、批处理延迟与成本量级估算（典型生产量级与可推导关系，非特定论文跑分）：
+
+| 方案 | 单次查询前向复杂度 / 调用数 | 典型 P95 延迟（`N=50`, 单块 ~400 tok） | 额外存储开销 | 工程适用边界 |
+|---|---|---|---|---|
+| **Bi-encoder（一阶段基线）** | `1` 次查询编码 + ANN | `5–25 ms` | 每块 `1` 个向量 | 千万–亿级全库召回；难以捕捉复杂否定与多条件约束 |
+| **ColBERT（延迟交互）** | `1` 次查询编码 + MaxSim | `20–80 ms` | 未压缩 `15–50×`；2/4-bit 残差压缩约 `4–8×` | 中大规模高精召回或轻量精排，需权衡存储与内存 |
+| **Cross-Encoder（GPU 批处理）** | `N` 对拼接推理（`batch_size=32`） | `N=20`: `25–60 ms`；`N=50`: `60–150 ms`；`N=100`: `120–300 ms` | `0`（不额外存索引） | 线上高性价比精排主力；纯 CPU 推理通常慢 `10–30×`（线上慎用） |
+| **LLM Listwise（滑窗，W=20, S=10）** | $\lceil \frac{N-W}{S}\rceil + 1$ 次串行调用（`N=50` 需 `4` 次） | `2,000–6,000 ms`（输入累计约 `25K–40K` tokens） | `0` | 离线数据标注/蒸馏教师模型，或低 QPS 复杂规则排序 |
+
+- **漏斗调参法则**：延迟随 `N` 近似线性增长，而 `Recall@N` 边际收益递减。先在同一评测集上测出 `Recall@20 / @50 / @100`，只有当扩大 `N` 带来的 `Recall@N` 增量能够显著转化为 `nDCG@5` 与端到端正确率提升时，才值得为线性增加的精排延迟买单。
+
 ## 常见误区
 
 - **rerank 能弥补召回不足**：它不会去找新的文档，召回率仍然决定上限。
@@ -113,7 +150,8 @@ def retrieve_and_rerank(query, n_recall=100, k_final=5, min_score=None):
 
 ## 动手
 
-仓库内暂无实验。可以在 `rag.retrieval` 的混合检索结果之上接入一个开源 cross-encoder，比较 rerank 前后的 MRR 和 nDCG@5，并记录 N 分别取 20、50、100 时的延迟。OpenAI Cookbook 的 “Search reranking with cross-encoders” 示例值得一看，但要注意它的“cross-encoder”其实是用 few-shot 提示加 Yes/No 的对数概率实现的 LLM pointwise 重排，而不是专门训练的 BERT 类交叉编码器。
+- **20 分钟漏斗拐点实验**：在 `ex.rag.naive-to-hybrid`（`exercises/rag/naive-to-hybrid/`）产出的混合检索候选列表之上，接入一个轻量开源 Cross-Encoder（或用本地脚本模拟延迟与分数分布），分别设置 `N = 20, 50, 100`，统计重排前后的 `MRR`、`nDCG@5` 与 P95 耗时，亲手画出“效果增益 vs 精排延迟”拐点曲线，并按上文 `rerank_prod` 加上 `timeout_ms` 降级回退和首尾重排逻辑。
+- **延伸阅读与辨析**：OpenAI Cookbook 的 `Search_reranking_with_cross-encoders.ipynb` 示例值得一看，但要注意它的“cross-encoder”其实是用 few-shot 提示加 Yes/No 对数概率实现的 LLM pointwise 重排，而不是专门训练的 BERT 类交叉编码器；可对比它与开源交叉编码器在延迟与成本上的量级差异。
 
 ## 参考来源
 

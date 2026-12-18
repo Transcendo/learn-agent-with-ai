@@ -11,7 +11,7 @@ sources:
   - id: src.paper-rm-overoptimization
   - id: src.lilianweng-reward-hacking
   - id: src.paper-rlhf-open-problems
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.llms-from-scratch
     path: ch07
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

@@ -10,7 +10,7 @@ time_min: 6
 sources:
   - id: src.otel-genai-semconv
   - id: src.aie-book
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

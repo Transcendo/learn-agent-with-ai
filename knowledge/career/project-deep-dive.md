@@ -8,7 +8,7 @@ interview_weight: high
 sources: []
 related_questions: [q.career.0001, q.career.0002, q.career.0003]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

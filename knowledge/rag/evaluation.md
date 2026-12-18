@@ -14,9 +14,9 @@ sources:
     path: examples/evaluation/Evaluate_RAG_with_LlamaIndex.ipynb
   - id: src.paper-rag-survey
 related_questions: [q.rag.0015, q.rag.0016, q.rag.0017]
-related_exercises: [ex.rag.naive-to-hybrid]
-status: draft
-updated: 2026-11-18
+related_exercises: [ex.rag.naive-to-hybrid, ex.rag.debug-recall-collapse]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -100,6 +100,48 @@ def mrr(runs):                                   # runs: [(retrieved_ids, releva
 - **组件指标和端到端指标都要看**：检索指标提升不一定带来端到端提升，反过来也一样。
 - **trace 是评测的基础设施**：每个样本都要能回放查询、改写结果、召回内容、提示词和答案（→ `infra.observability`）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：绑定脆性 chunk_id + 只算混合总均值 + 把无答案题塞进 Recall（或崩溃）
+def eval_rag_bad(pipeline, gold_cases):
+    hits = []
+    for c in gold_cases:
+        top5_ids = [x.chunk_id for x in pipeline.retrieve(c.query)[:5]]  # 隐患1：一改切分，标注全废
+        hits.append(len(set(top5_ids) & set(c.gold_chunk_ids)) / len(c.gold_chunk_ids))  # 隐患2：无答案题 ZeroDivisionError
+    return {"overall_recall": sum(hits) / len(hits)}                     # 隐患3：总均值掩盖表格/多轮切片崩塌
+
+# Production Pattern：原文证据锚点防切分失效 + 分切片统计 + 无答案拒答单独建账 + 门禁阻断
+def eval_rag_prod(pipeline, gold_cases, min_overall=0.85, min_slice=0.75):
+    by_slice, abstain_ok, abstain_n = defaultdict(list), 0, 0
+    for c in gold_cases:
+        out = pipeline.run(c.query, c.history)
+        if not c.evidence_specs:                                         # 无答案题单独算拒答准确率
+            abstain_n += 1; abstain_ok += int(out.abstained); continue
+        matched = sum(                                                   # 同一块命中 doc_id 且含全部原文锚点
+            any(h.doc_id == sp.doc_id and all(a in h.text for a in sp.must_contain) for h in out.top5)
+            for sp in c.evidence_specs
+        ) / len(c.evidence_specs)
+        by_slice[c.slice].append(matched)
+    slice_scores = {k: sum(v) / len(v) for k, v in by_slice.items()}
+    overall = sum(sum(v) for v in by_slice.values()) / sum(len(v) for v in by_slice.values())
+    gate_pass = overall >= min_overall and all(s >= min_slice for s in slice_scores.values())
+    return {"gate_pass": gate_pass, "overall_recall5": overall, "slices": slice_scores,
+            "abstention_acc": abstain_ok / abstain_n if abstain_n else None}
+```
+
+### 工程参考量级
+
+以下为 RAG 离线评测集分层体量、自动评委调用成本与典型生产门禁的参考量级与可推导公式（非特定论文跑分）：
+
+| 评测层级 / 维度 | 典型工程量级 / 推导公式 | 工程解读 |
+|---|---|---|
+| **PR 快速冒烟集** | `30–50` 条（95% CI 半宽最保守约 `±14–18 pp`） | 仅作大事故拦网，**必须按核心切片配齐**（正文、表格/代码、精确码、多轮、无答案），切忌只测单轮正文 |
+| **发版回归黄金集** | `150–300` 条（单切片 `≥ 30–50` 条；配对评测可分辨约 `7–10 pp`） | 每次重要切分/检索/提示词改动必跑，配合留出集防调参过拟合 |
+| **大版本架构选型留出集** | `500–1,000` 条（95% CI 半宽约 `±3–4 pp`，含 `10%–20%` 无答案与越权对抗题） | 评估更换 Embedding、引入 Rerank 或 GraphRAG 的真实净增益 |
+| **检索评测 vs 生成评委成本** | 检索指标（Recall/MRR/nDCG）：`0` LLM 调用、毫秒级；RAGAS 式多维评委：`3–5` 次 LLM 调用/样本 | `300` 条回归集跑一次完整生成评委需 `900–1,500` 次 LLM 调用（约 `2M–5M` tokens），因此 CI 中应**全量必跑检索指标、分层触发生成评委** |
+| **常见生产质量门禁参考** | 送精排前 `Recall@50 ≥ 0.90–0.95`；送生成 `Recall@5 ≥ 0.80–0.90`；忠实度 `≥ 0.90`（高合规 `≥ 0.95–0.98`）；评委与人工校准 $\kappa \ge 0.75$ | 检索召回决定系统上限，先守住 `Recall@k` 切片不退化，再用校准过的评委把关忠实度与无答案拒答率 |
+
 ## 常见误区
 
 - **只看端到端准确率，或只看检索指标**：前者无法定位问题，后者无法反映用户体验。
@@ -118,7 +160,9 @@ def mrr(runs):                                   # runs: [(retrieved_ids, releva
 
 ## 动手
 
-实验 `ex.rag.naive-to-hybrid` 中实现了 recall@k，并在 10 条带标注的查询上对比三种检索方案，可以作为检索评测的最小起点。Claude Cookbooks 的 RAG guide 对每一级改进都计算了 Precision、Recall、F1、MRR 和端到端准确率，可以照着它为自己的知识库实现一套评测脚本：先准备 20 到 30 条带证据标注的问题，计算 recall@k 和 MRR，再挑 10 条答案，人工对照评委给出的忠实度判断。
+- **检索指标基线实验 `ex.rag.naive-to-hybrid`**（`exercises/rag/naive-to-hybrid/`，约 60 分钟，纯 Python 标准库）：从零实现 `recall_at_k`（含空 `relevant` 保护），在 10 条带标注查询上对比 BM25、字符 n-gram 稠密检索与 RRF 混合检索，并用 `python3 compare.py -v` 逐题定位召回差异；可按进阶任务自行补齐 `MRR` 与 `nDCG@k`。
+- **生产切片评测与防退化实验 `ex.rag.debug-recall-collapse`**（`exercises/rag/debug-recall-collapse/`，约 60 分钟）：亲历“CI 冒烟测试只测单轮正文全绿、线上 `Recall@5` 却从 `0.85` 暴跌至 `0.42`”的事故现场；学习其用 `EvidenceSpec(doc_id, must_contain)` 摆脱脆性 `chunk_id` 的标注设计，并运行 `python3 demo.py -v` 查看 4 个切片的分维度指标与逐阶段诊断 trace。
+- **端到端与忠实度校准练习**：参考 Claude Cookbooks 的 RAG guide，为自己的知识库准备 20–30 条带原文证据标注的样本（含 3–5 条无答案题），先跑通 `Recall@5`、`MRR` 与无答案拒答率，再抽检 10–15 条答案做人工忠实度标注并核对 LLM 评委的一致率。
 
 ## 参考来源
 

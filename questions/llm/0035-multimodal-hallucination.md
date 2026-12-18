@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.paper-pope
   - id: src.paper-llava-15
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

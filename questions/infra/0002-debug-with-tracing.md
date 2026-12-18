@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.otel-genai-semconv
   - id: src.hamel-evals
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

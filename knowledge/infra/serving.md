@@ -18,10 +18,10 @@ sources:
   - id: src.paper-s-lora
   - id: src.paper-punica
   - id: src.huyenchip-genai-platform
-related_questions: [q.infra.0010, q.infra.0011, q.infra.0012]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.infra.0010, q.infra.0011, q.infra.0012, q.infra.0017]
+related_exercises: [ex.llm.kv-cache-budget]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR

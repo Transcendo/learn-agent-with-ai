@@ -21,7 +21,7 @@ sources:
     anchor: 06_Precognition_Thinking_Step_by_Step
 related_questions: [q.prompt.0004, q.prompt.0005]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

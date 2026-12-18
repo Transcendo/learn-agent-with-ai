@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.sklearn-model-evaluation
   - id: src.sklearn-common-pitfalls
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

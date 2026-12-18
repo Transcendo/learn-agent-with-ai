@@ -15,7 +15,7 @@ sources:
     path: observability/opentelemetry_tracing.ipynb
 related_questions: [q.infra.0001, q.infra.0002]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

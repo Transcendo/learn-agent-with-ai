@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.d2l-zh
   - id: src.paper-dropout
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

@@ -18,7 +18,7 @@ sources:
   - id: src.lilianweng-inference-optimization
 related_questions: [q.infra.0013, q.infra.0014, q.infra.0015]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

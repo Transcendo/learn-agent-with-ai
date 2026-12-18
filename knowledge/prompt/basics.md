@@ -15,7 +15,7 @@ sources:
   - id: src.paper-prompt-report
 related_questions: [q.prompt.0001, q.prompt.0002, q.prompt.0003]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

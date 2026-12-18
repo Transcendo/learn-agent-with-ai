@@ -13,10 +13,10 @@ sources:
   - id: src.paper-leiden
   - id: src.paper-lightrag
   - id: src.paper-hipporag
-related_questions: [q.rag.0020, q.rag.0021]
+related_questions: [q.rag.0020, q.rag.0021, q.sysdesign.0017]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -103,6 +103,42 @@ def global_search(question, reports, level, batch_tokens):
 - **评测方式**：全局性问题没有唯一标准答案。论文用 LLM 做两两对比，比较全面性（comprehensiveness）、多样性（diversity）等维度。实际项目中要同时检查答案是否忠实于原文，因为社区报告本身就是模型生成的摘要。
 - **混合路由**：按问题类型路由，事实型问题走向量检索，全局性问题走 global search，实体问题走 local search（→ `rag.query-transform`）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：全量查询走全局社区摘要缓存，无 ACL 隔离、无删文档脏标记、不回溯原文证据
+def graph_qa_bad(question, community_reports, llm):
+    # 隐患1：跨权限文档混入同一社区摘要；隐患2：已删文档残留摘要；隐患3：精准事实题被慢路由拖垮
+    batches = pack_reports(community_reports, max_tokens=6000)
+    points = [llm(f"提取与问题相关的要点：{b}\n问题：{question}") for b in batches]
+    return llm(f"综合以下要点作答：{points}\n问题：{question}")
+
+# Production Pattern：意图路由分流 + 按租户/密级隔离社区 + 脏标记降级实时子图 + 原文 Chunk 强溯源
+def graph_qa_prod(question, user, router, hybrid_idx, graph_store, llm):
+    if router.classify(question) == "local_fact":               # 85% 精准条款/错误码直走低延迟混合检索
+        return hybrid_rag_answer(question, user, hybrid_idx, llm)
+    comms = graph_store.get_communities(acl=user.groups, level=1)
+    fresh, dirty_ids = [c for c in comms if not c.dirty], [c.id for c in comms if c.dirty]
+    points = parallel_map(lambda b: map_extract(question, b, llm), pack_reports(fresh))
+    # 被删文档触发标脏且尚未重算完的社区：实时查带 ACL 的边与原始 TextUnit，严禁吐出旧缓存摘要
+    live_chunks = graph_store.fetch_acl_chunks(question, dirty_ids, acl=user.groups, top_k=8)
+    grounded_chunks = hybrid_idx.fetch_by_ids(collect_source_chunk_ids(points), acl=user.groups)
+    return synthesize_with_citations(question, points, grounded_chunks + live_chunks, llm)
+```
+
+### 工程参考量级
+
+以下为 GraphRAG 离线建图、增量维护与在线查询的典型成本和延迟估算公式（基于操作次数与 token 流转推导，非特定论文跑分）：
+
+| 阶段 / 模式 | 可推导公式 / 调用量 | 典型工程量级与算账示例 |
+|---|---|---|
+| **标准离线建图 Token 账本** | $T_{\text{index}} \approx N_{\text{tu}}\big((1+g)(L_{\text{tu}}+L_{\text{p}}+L_{\text{out}})+(\alpha+\beta)L_{\text{tu}}\big)$（$g$ 为 gleaning 轮数） | 通常为原始语料 token 数的 **`3–8×`**（多轮 gleaning 可达 `6–12×`）；`1M` tokens 试点语料消耗约 `4M–10M` tokens；若对 `5 亿` Chunk（每块 ~`1K` tokens）全量 LLM 抽图将达 `500B+` tokens，即便 `$0.2/1M` 小模型一次性也超 **`$100,000+`** |
+| **分层裁剪建图** | 仅对 `10%–15%` 高价值实体密集语料建图，且基础抽取用微调小模型/NER 替代大模型 | 可将全量建图成本压缩 `1–2` 个数量级，同时避免低价值噪声文本污染实体图 |
+| **增量删改（Edge Provenance）** | 每条边记录 `supporting_doc_ids`，删文档仅摘除对应支撑并标脏受波及社区 | 日增/删占全库 `1%–2%` 时，局部社区重算成本约为全图重建的 `1%–5%`，可支撑分钟级删除一致性 |
+| **Local Search（在线）** | `1` 次实体向量召回 + `1–2` 跳图扩展 + `1` 次 LLM 综合 | 延迟 `1–3 s`，成本接近普通 Hybrid RAG（`1–2×`） |
+| **Global Search（Map-Reduce）** | $\lceil R / B \rceil$ 次并行 Map + `1` 次 Reduce（$R$ 份社区报告，每批 $B$ 份） | 例：$R=100, B=5 \Rightarrow 21$ 次 LLM 调用，累计输入常达 `50K–200K` tokens，延迟 `3–12 s`，单次成本为普通 RAG 的 **`10–50×`** |
+| **DRIFT Search（折中）** | Top-K 社区初答 + `1–2` 轮局部子问题展开 | 延迟 `3–7 s`，单次 token 成本通常为 Global Search 的 `1/3–1/2` |
+
 ## 常见误区
 
 - **GraphRAG 全面优于向量 RAG**：它主要改善全局性和关系类问题；对简单事实问题，它更贵，也未必更准。
@@ -116,11 +152,13 @@ def global_search(question, reports, level, batch_tokens):
 - 高频问法：
   - “GraphRAG 是怎么工作的？local search 和 global search 有什么区别？”（→ `q.rag.0020`）
   - “业务方想把现有的向量 RAG 换成 GraphRAG，你怎么评估要不要换？”（→ `q.rag.0021`）
+  - “亿级文档实时增删且要求 5 分钟 ACL 生效，如何设计混合检索与 GraphRAG 协同路由、分层建图及局部删边方案？”（→ `q.sysdesign.0017`）
 - 回答框架：**向量 RAG 解决不了的问题类型 → 索引流水线（抽取、合并、社区检测、社区报告）→ 查询模式及适用问题 → 成本、更新、抽取误差 → 什么情况下值得用，怎么评测**。
 
 ## 动手
 
-仓库内暂无实验。可以用 microsoft/graphrag 在一小份语料（如几十篇同一主题的文章）上建索引，分别用 local、global 和普通向量检索回答同一组问题，对比答案和 token 消耗。
+- **30 分钟成本与切片收益对照实验**：准备 20–30 篇同一主题的文档（如架构变更日志或项目复盘文档）以及 10 条评测题（5 条单点事实题 + 5 条跨文档主题汇总/多跳关系题）：① 用 `microsoft/graphrag` 建索引，统计总输入/输出 token 与耗时，实测“原始语料 token → 建图总 token”的放大倍率；② 分别用普通向量检索、Local Search 与 Global Search 回答这 10 题，对比两类切片上的覆盖度、原文溯源准确度与单次查询 token 成本。
+- **增量删除与脏标记演练**：用 30 行 Python 模拟三元组边上的 `supporting_doc_ids` 与社区 `dirty` 状态机——删除 1 篇源文档后，验证仅被该文档支撑的边被原子清除、关联社区立即标脏并降级回查带 ACL 校验的原始文本单元（对照 `q.sysdesign.0017` 的 5 分钟删除一致性要求）。
 
 ## 参考来源
 

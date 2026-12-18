@@ -9,7 +9,7 @@ interview_weight: medium
 time_min: 6
 sources:
   - id: src.anthropic-building-effective-agents
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

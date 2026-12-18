@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.paper-g-eval
   - id: src.aie-book
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

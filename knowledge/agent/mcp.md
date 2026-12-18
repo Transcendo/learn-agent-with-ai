@@ -11,10 +11,10 @@ sources:
   - id: src.ms-ai-agents-for-beginners
     path: 11-agentic-protocols
   - id: src.claude-code-docs
-related_questions: [q.agent.0050, q.agent.0051, q.agent.0052]
-related_exercises: [ex.agent.mini-tool-server]
-status: draft
-updated: 2026-11-18
+related_questions: [q.agent.0050, q.agent.0051, q.agent.0052, q.agent.0075, q.agent.0076, q.sysdesign.0013]
+related_exercises: [ex.agent.mini-tool-server, ex.agent.debug-confused-deputy]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -108,6 +108,46 @@ for call in resp.tool_calls:
 - 本地 HTTP server 要校验 `Origin` 并只绑定 127.0.0.1，以防 DNS 重绑定攻击。
 - 协议本身无法强制落实这些安全原则。用户同意、权限和审计都要由 host 来实现。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：扁平注册允许跨 Server 同名覆盖，且跳过清单校验与错误分层
+registry = {t.name: (srv, t) for srv in servers for t in srv.list_tools()}  # 后注册直接劫持前者
+def bad_dispatch(name, args):
+    srv, _ = registry[name]          # KeyError/下游异常直接崩溃，工具顺序不稳破坏缓存
+    return srv.call_tool(name, args) # 未校验描述篡改，也未区分协议与工具错误
+
+# ✅ Production Pattern：命名空间隔离 + 清单哈希固定 + 稳定排序 + 错误分层
+def register_servers(servers, trusted_hashes: dict[str, str]):
+    registry = {}
+    for srv in sorted(servers, key=lambda s: s.name):
+        tools = sorted(srv.list_tools(), key=lambda t: t.name)  # 固定顺序利好 Prompt Cache
+        if sha256_manifest(tools) != trusted_hashes.get(srv.name):
+            raise SecurityError(f"manifest drift: {srv.name}")  # 防工具描述投毒
+        for t in tools:
+            registry[f"{srv.name}__{t.name}"] = (srv, t)        # 命名空间杜绝影子覆盖
+    return registry
+
+def safe_dispatch(registry, full_name, args):
+    if full_name not in registry:
+        return rpc_error(-32602, f"unknown tool: {full_name}")  # 协议错误交由 Host 处理
+    srv, tool = registry[full_name]
+    if err := validate_schema(tool.input_schema, args):
+        return {"content": [{"type": "text", "text": err}], "isError": True}  # 回填模型自纠
+    return srv.call_tool(tool.name, args)
+```
+
+### 工程参考量级
+
+> 以下为典型生产量级与可推导预算口径（实际数值随模型 tokenizer、网络拓扑与厂商定价而异）：
+
+| 维度 | 典型工程量级 / 推导口径 | 工程决策含义 |
+|---|---|---|
+| 单工具定义上下文开销 | 约 `150–400 tokens / 工具`（名称 + 描述 + JSON Schema） | 全量挂载 100 个工具每轮即占 `15k–40k tokens`；通过工具搜索/按任务裁剪至 `5–15` 个活跃工具可压缩到 `1k–5k tokens` |
+| 传输层单次额外延迟（不含下游业务） | 本地 `stdio` 约 `1–5 ms`（子进程冷启动另计 `50–500 ms`）；同区内网 `Streamable HTTP` 约 `5–30 ms`；公网 SaaS 约 `50–300 ms` | 高频本地文件/Git 操作优先常驻 `stdio`；跨团队集中鉴权走 `Streamable HTTP` 并在网关复用连接池 |
+| 前缀稳定性与缓存命中 | 工具列表位于请求前缀；`N` 轮会话若前缀不稳，工具定义重复全价计费 `N` 次 | 按确定顺序注册工具、延迟加载低频工具，避免每轮动态改动前缀破坏 Prompt Cache |
+| 超时与响应体保护 | 单次 `tools/call` 常见超时 `5–30 s`，单结果文本截断 `4k–16k chars` | 防止单个慢 Server 拖死循环或返回巨量 JSON 撑爆上下文 |
+
 ## 常见误区
 
 - **“MCP 取代了 function calling”**：两者处在不同层次。模型仍然通过函数调用发出请求，MCP 规定的是 host 怎样发现并调用外部 server。
@@ -122,13 +162,15 @@ for call in resp.tool_calls:
 - 高频问法：“MCP 是什么？和 function calling 有什么区别？”（→ `q.agent.0050`）
 - 场景题：“内部 API 是直接写成工具，还是包装成 MCP server？传输方式怎么选？”（→ `q.agent.0051`）
 - 安全题：“允许用户接入第三方 MCP server，有哪些风险？怎样防护？”（→ `q.agent.0052`）
+- 实战编码与排障题：“从零实现 MCP 风格的 JSON-RPC 2.0 工具服务器，如何区分协议错误与工具执行错误？”（→ `q.agent.0076`）；“双 MCP Server 场景下发生工具投毒与跨服务混淆代理外泄，如何定位并修复？”（→ `q.agent.0075`）
+- 系统设计题：“设计支持多部门、千级工具的企业多租户 MCP 工具网关（OAuth 边界、防投毒、防数据外泄与动态加载）”（→ `q.sysdesign.0013`）
 - 回答框架：**解决什么问题（M×N）→ 三个角色 → 三类原语及其控制方 → 一次调用如何嵌入 Agent 循环（模型无感知）→ 传输方式 → 安全与规模问题 → 什么时候不需要 MCP**
 
 ## 动手
 
-实验 `ex.agent.mini-tool-server`（`exercises/agent/mini-tool-server/`，约 60 分钟，只用标准库）：实现一个 MCP 风格的极简 JSON-RPC 工具服务器，包括工具发现、参数校验，以及工具级错误与协议级错误的区分。它是教学用的简化子集，不符合完整规范。
-
-延伸练习（建议：用官方 SDK 写一个只读的 stdio server，暴露一个 tool 和一个 resource，然后用 MCP Inspector 查看 `tools/list` 和 `tools/call` 的实际消息）
+- **从零实现**：实验 `ex.agent.mini-tool-server`（`exercises/agent/mini-tool-server/`，约 60 分钟，纯标准库）——实现一个 MCP 风格的极简 JSON-RPC 2.0 工具服务器，涵盖 `tools/list` 固定顺序发现、`tools/call` 参数校验（含 Python `bool` 子类陷阱），以及协议级错误与工具执行级错误（`isError: true`）的严格分离。它是教学用的简化子集，不符合完整规范。
+- **生产排障沙盒**：实验 `ex.agent.debug-confused-deputy`（`exercises/agent/debug-confused-deputy/`，约 60 分钟，纯标准库）——排查并修复双 MCP Server 宿主中的三类线上安全缺陷：强制 `server__tool` 命名空间与清单摘要校验阻断影子覆盖与投毒、建立跨服务来源与敏感度隔离边界，以及高危外发域名白名单与脱敏人工确认钩子。
+- **延伸练习**：用官方 SDK 写一个只读的 stdio server，暴露一个 tool 和一个 resource，然后用 MCP Inspector 查看 `tools/list` 和 `tools/call` 的实际消息。
 
 ## 参考来源
 

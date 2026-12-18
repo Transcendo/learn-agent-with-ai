@@ -12,7 +12,7 @@ sources:
   - id: src.paper-gptq
   - id: src.paper-awq
   - id: src.paper-smoothquant
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

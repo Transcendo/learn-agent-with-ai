@@ -13,7 +13,7 @@ sources:
   - id: src.thinking-machines-nondeterminism
 related_questions: [q.llm.0003, q.llm.0004]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

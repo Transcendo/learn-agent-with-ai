@@ -4,7 +4,7 @@ description: >
   负责大模型推理服务与平台：理解模型结构对推理成本的影响，掌握 KV Cache、批处理、投机解码、
   量化等推理优化方法，能设计高吞吐、低延迟、可观测、可控成本的推理与应用平台。
 
-interview_mix: {concept: 0.5, design: 0.3, project: 0.2}
+interview_mix: {concept: 0.4, design: 0.3, project: 0.2, coding: 0.1}
 
 requirements:
   - {topic: basics.attention, target: 3, weight: high}

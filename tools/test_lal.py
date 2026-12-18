@@ -369,6 +369,62 @@ stages:
         self.w(f"{base}/starter/mod.py", "def add(a, b):\n    return a + b\n")   # 起始代码不应直接通过
         self.assertEqual(self.run_cli("verify-exercises", check=False).returncode, 1)
 
+    def test_lint_check_stale_and_volatility(self):
+        # agent.loop 默认 medium(180天)，更新于 2026-11-17；把 today 设为 2027-06-01 应超期
+        r = self.run_cli("lint", "--check-stale", "--json", today="2027-06-01")
+        data = json.loads(r.stdout)
+        self.assertEqual(data["errors"], [])
+        self.assertEqual([s["topic"] for s in data["stale_notes"]], ["agent.loop"])
+        r2 = self.run_cli("lint", "--check-stale", "--fail-on-stale", today="2027-06-01", check=False)
+        self.assertEqual(r2.returncode, 1)
+        # 非法 volatility 应报错
+        p = self.root / "curriculum/taxonomy.yaml"
+        p.write_text(p.read_text(encoding="utf-8").replace("level: L1}", "level: L1, volatility: ultra}"), encoding="utf-8")
+        r3 = self.run_cli("lint", check=False)
+        self.assertEqual(r3.returncode, 1)
+        self.assertIn("volatility 非法", r3.stdout)
+
+    def test_pick_selects_coding_question_and_lint_checks_exercise(self):
+        self.onboard()
+        base = "exercises/agent/demo"
+        self.w(f"{base}/README.md", "---\nid: ex.agent.demo\ntitle: Demo\ntopics: [agent.loop]\ndifficulty: 2\n"
+               "run: \"python3 -m unittest discover -s tests -t .\"\nstatus: reviewed\nupdated: 2026-11-17\n---\n\n## 目标\n")
+        self.w(f"{base}/starter/m.py", "x = 1\n")
+        self.w(f"{base}/tests/t.py", "")
+        self.w("questions/agent/0002-code.md", "---\nid: q.agent.0002\ntitle: 写循环\ntopics: [agent.loop]\ntype: coding\n"
+               "difficulty: 3\nroles: [role.test]\nexercise: ex.agent.demo\ninterview_weight: high\nstatus: reviewed\n"
+               "updated: 2026-11-17\n---\n\n" + QUESTION_BODY.format(w1=6))
+        self.assertEqual(self.run_cli("lint").returncode, 0)
+        picked = json.loads(self.run_cli("pick", "--type", "coding", "-n", "1", "--json").stdout)
+        self.assertEqual([c["id"] for c in picked["selected"]], ["q.agent.0002"])
+        self.assertEqual(picked["selected"][0]["exercise"], "ex.agent.demo")
+        self.assertEqual(picked["coding_slots"], 0)
+        # 指向不存在的 exercise 应 lint 失败
+        q = self.root / "questions/agent/0002-code.md"
+        q.write_text(q.read_text(encoding="utf-8").replace("ex.agent.demo", "ex.agent.missing"), encoding="utf-8")
+        r = self.run_cli("lint", check=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("exercise 中的实验不存在", r.stdout)
+
+    def test_export_site_and_sync_sources(self):
+        out = self.root / "site/public/data/catalog.json"
+        self.run_cli("export-site", "--out", str(out))
+        data = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(data["schema_version"], 2)
+        self.assertEqual(data["stats"]["notes"], 1)
+        self.assertEqual(data["stats"]["questions"], 1)
+        self.assertEqual(len(data["taxonomy"][0]["topics"]), 3)
+        # sync-sources --check 显示 1 条被引用但仍为 candidate
+        chk1 = json.loads(self.run_cli("sync-sources", "--check", "--json").stdout)
+        self.assertEqual(chk1["referenced_still_candidate"], ["src.x"])
+        # sync-sources --init 批量升级为 ingested 并保持 lint 0 错误
+        res = json.loads(self.run_cli("sync-sources", "--init", "--json").stdout)
+        self.assertEqual(res["updated"], 1)
+        self.assertEqual(self.run_cli("lint").returncode, 0)
+        chk2 = json.loads(self.run_cli("sync-sources", "--check", "--json").stdout)
+        self.assertEqual(chk2["referenced_still_candidate"], [])
+        self.assertEqual(chk2["ingested_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ difficulty: 2
 time_min: 45
 language: python
 run: "python3 -m unittest discover -s tests -t ."
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

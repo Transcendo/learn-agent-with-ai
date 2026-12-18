@@ -1,0 +1,26 @@
+name: 内容事实纠错 / 过时反馈
+description: 反馈知识点、题目 Rubric、定量数据或实验中的事实错误与过时信息
+title: "[Content Fix] "
+labels: ["content-fix"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: 涉及文件路径或 ID
+      placeholder: 如 knowledge/agent/mcp.md 或 q.agent.0050
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: 具体问题说明
+      placeholder: 指出哪段描述有事实偏差、已过时或代码反模式存在漏洞
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可核实依据（官方文档、论文、版本发布日志或复现输出）
+      placeholder: 请附带权威链接或可复现输出
+    validations:
+      required: true

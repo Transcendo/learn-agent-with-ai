@@ -11,7 +11,7 @@ sources:
   - id: src.paper-generative-agents
   - id: src.paper-memgpt
   - id: src.paper-coala
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

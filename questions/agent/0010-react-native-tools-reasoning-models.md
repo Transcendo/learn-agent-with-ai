@@ -11,7 +11,7 @@ sources:
   - id: src.paper-react
   - id: src.paper-rewoo
   - id: src.anthropic-writing-tools
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

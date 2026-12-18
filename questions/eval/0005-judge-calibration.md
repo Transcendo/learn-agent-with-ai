@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.anthropic-agent-evals
   - id: src.eugeneyan-llm-evaluators
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

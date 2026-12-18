@@ -11,7 +11,7 @@ sources:
   - id: src.paper-ircot
   - id: src.paper-agentic-rag-survey
   - id: src.anthropic-building-effective-agents
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

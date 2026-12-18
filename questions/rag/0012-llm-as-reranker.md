@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.paper-rankgpt
   - id: src.paper-lost-in-the-middle
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

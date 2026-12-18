@@ -25,8 +25,8 @@ sources:
   - id: src.lm-evaluation-harness
 related_questions: [q.eval.0010, q.eval.0011]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -104,6 +104,52 @@ flowchart LR
 - 定期补充新题、淘汰已饱和的题，防止团队对固定题目“调参过拟合”；
 - 在相同设置下比较候选模型，同时记录成本和延迟（方法论见 `eval.llm-eval`）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：迷信单一公开总分，不查污染、不算置信区间、不看切片与成本
+def pick_model_bad(models, public_scores):
+    return max(models, key=lambda m: public_scores[m])       # 85.2% vs 84.0% 可能是噪声或污染
+
+# Production Pattern：先做 n-gram 污染筛查，再在同设置私有切片集上算无偏 pass@k 与配对 95% CI
+def ngrams(text: str, n: int = 8) -> set:
+    toks = re.findall(r"\w+", text.lower())
+    return {tuple(toks[i:i + n]) for i in range(max(0, len(toks) - n + 1))}
+
+def unbiased_pass_at_k(n: int, c: int, k: int) -> float:     # HumanEval 无偏组合估计，防小样本偏差
+    return 1.0 - math.comb(n - c, k) / math.comb(n, k)
+
+def compare_on_private_eval(cases, base_runs, cand_runs, train_ngrams, k=1):
+    clean = [c for c in cases if not (ngrams(c.prompt) & train_ngrams)]  # 拦截污染样本
+    deltas, by_slice = [], defaultdict(list)
+    for c in clean:
+        s_b = unbiased_pass_at_k(len(base_runs[c.id]), sum(base_runs[c.id]), k)
+        s_c = unbiased_pass_at_k(len(cand_runs[c.id]), sum(cand_runs[c.id]), k)
+        deltas.append(s_c - s_b)
+        by_slice[c.slice].append(s_c - s_b)
+    ci_lo, ci_hi = paired_bootstrap_ci(deltas, n_resamples=1000, alpha=0.05)
+    slice_ok = all(mean(v) >= -0.02 for v in by_slice.values())
+    return {"ship": ci_lo > 0 and slice_ok, "ci95": (ci_lo, ci_hi), "clean_n": len(clean)}
+```
+
+### 工程参考量级
+
+下表按二项分布正态近似给出**样本量 $N$ 与统计分辨力**的精确派生量级（双侧显著性 $\alpha = 0.05$，统计功效 $1 - \beta = 80\%$；`pp` 表示百分点）：
+
+| 题目样本量 $N$ | 95% CI 半宽（最保守 $p = 0.5$） | 95% CI 半宽（高分区 $p = 0.9$） | 非配对最小可检测差异 MDE（$p=0.5$） | 配对评测 MDE（同题相关 $\rho=0.5$） | 工程解读 |
+|---:|---:|---:|---:|---:|---|
+| **50** | ±13.9 pp | ±8.3 pp | 28.0 pp | 19.8 pp | 仅能抓出方向性大事故，切忌比较小幅涨跌 |
+| **100** | ±9.8 pp | ±5.9 pp | 19.8 pp | 14.0 pp | 常见冒烟集 / 子切片下限；+2–3pp 差距全在噪声内 |
+| **200** | ±6.9 pp | ±4.2 pp | 14.0 pp | 9.9 pp | 可分辨 ~10pp 级明显代差，适合初筛与切片监控 |
+| **400** | ±4.9 pp | ±2.9 pp | 9.9 pp | 7.0 pp | 发版回归集常见体量，可较稳检测 ~7pp 配对改进 |
+| **1,000** | ±3.1 pp | ±1.9 pp | 6.3 pp | 4.4 pp | 能分辨 ~4–5pp 级精细优化，适合旗舰选型私榜 |
+| **2,500** | ±2.0 pp | ±1.2 pp | 4.0 pp | 2.8 pp | 需分辨 2–3pp 榜单微差时的必要样本量级 |
+
+**派生公式与饱和陷阱**：
+- **95% 置信区间半宽**：$\text{HW}_{95\%} \approx 1.96 \sqrt{\frac{p(1-p)}{N}}$（最坏方差 $p = 0.5$ 时为 $\frac{0.98}{\sqrt{N}}$）。
+- **配对评测所需样本量反推**：$N_{\text{paired}} \approx 2(1-\rho)\,\frac{(z_{\alpha/2} + z_{\beta})^2 \, p(1-p)}{\Delta^2}$。同题正相关 $\rho = 0.5$ 时，配对比较可把样本量缩减至独立抽样的一半；且当目标检测差值 $\Delta$ 减半，所需样本量要扩大 **4 倍**。
+- **高分饱和与标注噪声冲突**：当公开基准分数进入 $p \ge 0.90$ 区间且题目自身存在 2%–5% 标注错误或歧义时，剩余有效提升空间与标注噪声、置信区间宽度处于同一量级，榜单前几名相差 1–2 个百分点通常不具备业务选型意义。
+
 ## 常见误区
 
 - **“榜单分数高就适合我的业务”**：任务分布、提示方式和评分标准都不同。
@@ -121,7 +167,8 @@ flowchart LR
 
 ## 动手
 
-暂无实验。可以用 lm-evaluation-harness 在一个小模型上跑同一个基准两次：一次零样本、一次少样本，对比分数差异，体会“评测设置”对结果的影响。
+- **设置敏感度对照**：用 `lm-evaluation-harness` 在一个小模型上跑同一个公开基准两次（一次零样本、一次少样本，或更换答案抽取正则），对比分数波动并记录完整评测设置，亲身验证“设置不同则数字不可直接比较”。
+- **私有切片集与置信区间练习**：基于上文 `### 生产代码对照` 中的 `ngrams` 与 `unbiased_pass_at_k`，选取 50–100 条分 3 个切片的业务或公开题目构建迷你私有集，用 Python 标准库 `random.choices` 对两版输出的配对差值做 1,000 次 Bootstrap 重采样估算 95% 置信区间，检验 2–3 个百分点的领先是否具有统计显著性。
 
 ## 参考来源
 

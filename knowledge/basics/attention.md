@@ -18,7 +18,7 @@ sources:
   - id: src.paper-lost-in-the-middle
 related_questions: [q.basics.0008, q.basics.0009, q.basics.0011]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

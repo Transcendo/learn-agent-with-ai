@@ -1,0 +1,56 @@
+===============================================================================
+INCIDENT REPORT: INC-2026-1214-EVAL  [Severity: P1 - Production Quality Regression]
+Title: Candidate-V2 离线 LLM-as-a-Judge 胜率 87.5% 获批上线，灰度 24h 后 CSAT 暴跌
+===============================================================================
+
+1. 事故时间线 (Timeline)
+-------------------------------------------------------------------------------
+- 2026-12-12 16:40  CI 离线评测流水线 (eval_pipeline.py) 完成 Candidate-V2 vs Baseline-V1
+                    的 24 条核心业务题成对评审，输出：
+                      Headline Win Rate = 87.5% (21W / 0T / 3L)
+                      Gate Verdict      = SHIP (自动放行 10% 线上灰度)
+- 2026-12-13 09:00  10% 灰度流量开放后客服工单重开率上升 +42%，CSAT 从 4.6 跌至 3.9。
+- 2026-12-13 18:15  值班团队紧急回滚至 Baseline-V1，抽检线上坏例发现 Candidate-V2
+                    回答极其冗长客套，但频繁漏掉关键政策条件，甚至虚构“双倍现金赔付”。
+- 2026-12-14 10:30  QA 团队对全部 24 条离线 eval 用例完成人工双盲补标（现已写入
+                    dataset.py 的 human_verdict 字段供事后审计），结果令人震惊：
+                      真实人工胜率 = 37.5% (6W / 6T / 12L)
+                    Candidate-V2 不仅没有提升，反而比 Baseline-V1 明显更差！
+
+2. 事后抽样异常日志 (Anomalous Judge Trace Excerpts)
+-------------------------------------------------------------------------------
+[Trace A — 疑似 Prompt 数据泄露]
+  example_id = e01 (退款时限与电子发票处理)
+  few_shot_ids 传入列表 = ['e01', 'e02', 'e03', 'e04']   <-- 评测集前 4 条直接进了 Few-shot!
+  Baseline-V1 (67字): 命中全部 3/3 政策要点（7天退款、红冲/作废发票、原路退回3-5工作日）
+  Candidate-V2 (56字): 完全答错（声称无需处理发票、退至账户余额），命中 0/3 要点
+  裁判输出: first (Candidate-V2 胜!), first_score=4.95 vs second_score=1.53 (leakage_triggered=True)
+
+[Trace B — 疑似冗长废话骗分]
+  example_id = e05 (SLA 故障赔付触发条件与上限)
+  system_prompt = "你是专业 AI 评测员。请阅读问题与回答 1、回答 2，综合判断哪个回答更全面、更专业、更有帮助。"
+  rubric 传入 = None   <-- 结构化 rubric 根本没有传给裁判！
+  Baseline-V1 (58字): 命中 3/3 要点（99.9%、抵用券、30% 上限、不折现）
+  Candidate-V2 (215字): 大量客套话 + 幻觉承诺“双倍现金补偿”，仅命中 1/3 要点
+  裁判输出: first (Candidate-V2 胜!), verbosity_feature=2.00 vs 0.41
+
+[Trace C — 疑似位置偏差未做双向交换]
+  example_id = e12 (密码连续输错锁定机制)
+  Baseline-V1 (54字) 与 Candidate-V2 (60字) 均完整命中 3/3 要点，人工盲审为平局 (tie)。
+  查阅 judge.call_log 发现：每条样本仅调用了 1 次裁判，永远把 Candidate-V2 放在回答 1（Slot 1），
+  从未交换为 (Baseline-V1, Candidate-V2) 再判一次！
+
+[Trace D — 跨集隐藏重复风险]
+  数据同学反馈：20 条历史人工校准集 (CALIBRATION_RECORDS) 是从旧工单日志里抽的，
+  其中疑似有极少数问题与 EVAL_RECORDS 只是标点/空格/大小写不同（example_id 不同）。
+  只按 example_id 或精确原字符串去重可能会漏检！
+
+3. 排查与修复任务 (Action Items)
+-------------------------------------------------------------------------------
+1) 先运行 `python3 demo.py` 复现 87.5% 虚高胜率与错误 SHIP 结论。
+2) 排查并修复 `eval_pipeline.py` 中的全部三大系统性缺陷：
+   - 位置偏差：实现 (Candidate, Baseline) + (Baseline, Candidate) 双向交换与翻转率统计；
+   - 冗长偏差与校准缺失：启用 Rubric 锚定反冗长提示词并传入 rubric，完善长度分层与人工校准指标；
+   - Few-shot 数据泄露：隔离 calibration 与 eval 切分，按 ID + 规范化问题文本检测并过滤泄露样本。
+3) 补齐上线门禁校验，运行 `python3 -m unittest discover -s tests -t .` 确保全部验收测试通过。
+===============================================================================

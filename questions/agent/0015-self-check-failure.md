@@ -11,7 +11,7 @@ sources:
   - id: src.paper-llm-cannot-self-correct
   - id: src.paper-critic
   - id: src.anthropic-building-effective-agents
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

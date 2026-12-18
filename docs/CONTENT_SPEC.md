@@ -7,7 +7,7 @@
 
 - **ID 一经发布不再修改**。需要重命名时保留旧 ID 于 `aliases`。
 - 主题 ID 必须先在 `curriculum/taxonomy.yaml` 登记。
-- `status`：`draft`（草稿，待审核）/ `reviewed`（已审核）/ `deprecated`（废弃，保留以兼容历史事件）。
+- `status`：`reviewed`（已通过事实核查与 CI 校验的正式内容）/ `draft`（仅限 C 级来源待复核的草稿）/ `deprecated`（废弃，保留以兼容历史事件）。
 - `level`：`L1` 入门（能说清是什么、为什么）/ `L2` 进阶（能说清原理与权衡，能动手实现）/ `L3` 深入（能做设计决策、排查问题、讲清前沿）。
 - 日期格式 `YYYY-MM-DD`，文件名一律使用小写 kebab-case。
 - 写作语言：中文为主，术语首次出现时附英文，如“检索增强生成（RAG）”。
@@ -69,6 +69,7 @@
 | `type` | ✓ | enum | `concept` 概念 / `scenario` 场景分析 / `design` 系统设计 / `coding` 编码 / `project` 项目深挖模板 |
 | `difficulty` | ✓ | 1–5 | 1 入门 · 3 中级岗位标准 · 5 资深/专家 |
 | `roles` | | string[] | 适用岗位 ID，空数组表示通用 |
+| `exercise` | | string | 可选，`coding` 题关联的实验 ID（须已在 `exercises/` 中存在） |
 | `interview_weight` | ✓ | high/medium/low | 高频程度 |
 | `time_min` | | int | 建议作答时长（分钟） |
 | `sources` | | object[] | 题目或答案要点的出处 |
@@ -80,7 +81,7 @@
 2. `## 考察意图` — 想考什么能力
 3. `## 参考答案要点` — 分点列出，供学习模式展示和评分参考
 4. `## 评分 Rubric` — 表格 `| # | 要点 | 权重 |`，**权重合计为 10**
-5. `## 追问链` — 至少 2 条，按深入程度排序
+5. `## 追问链` — 至少 2 条，按深入程度排序；高频核心题与新增题推荐采用三段式锚点（`**追问**` / `**深水区踩分点**` / `**伪回答警示**`）
 6. `## 常见错误 / 减分项` — 至少 1 条
 
 ---
@@ -107,8 +108,9 @@ domains:
   - id: agent
     title: 智能体
     topics:
-      - {id: agent.loop, title: Agent 循环, level: L1}
+      - {id: agent.loop, title: Agent 循环, level: L1, volatility: medium}
 ```
+- `volatility`（可选，建议必填）：内容保鲜波动等级，`high`（90 天）/ `medium`（180 天）/ `low`（365 天），供 `lal.py lint --check-stale` 巡检使用。
 
 ### 4.2 岗位 `roles/<slug>.yaml`
 | 字段 | 说明 |

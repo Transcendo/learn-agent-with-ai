@@ -11,10 +11,10 @@ sources:
   - id: src.anthropic-swe-bench-sonnet
   - id: src.paper-swe-agent
   - id: src.paper-swe-bench
-related_questions: [q.sysdesign.0008, q.sysdesign.0009]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.sysdesign.0008, q.sysdesign.0009, q.agent.0072, q.sysdesign.0016]
+related_exercises: [ex.agent.mini-harness, ex.agent.debug-runaway-loop]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -119,6 +119,51 @@ flowchart LR
 | diff 太大，难以审查 | 任务粒度太粗 | 拆分任务，限制改动范围 |
 | 被注入后外传代码或密钥 | 仓库或 issue 中藏有恶意指令 | 沙箱中不放凭证，限制网络出口，标记不可信内容 |
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：路径无穿越校验、盲目全局替换、轻信模型自称“已完成”且不查刷测试
+def apply_and_finish_bad(root: Path, rel_path: str, old: str, new: str, llm_reply: str) -> str:
+    p = root / rel_path                         # 未校验 ../ 或符号链接，可能改写工作区外文件
+    p.write_text(p.read_text().replace(old, new))  # 0 次匹配静默失效，多次匹配会误改无关函数
+    if "任务已完成" in llm_reply:               # 轻信模型口头宣告，跳过独立验证与测试篡改审计
+        return "DONE"
+    return "CONTINUE"
+
+# ✅ Production Pattern：防穿越 + 精确单次匹配 ACI + 防刷测试审计 + 独立验证闸门
+def edit_and_verify_prod(root: Path, rel_path: str, old: str, new: str, sandbox: Sandbox) -> str:
+    target = (root / rel_path).resolve()
+    if not target.is_relative_to(root.resolve()):               # 阻断 ../ 与符号链接逃逸
+        return f"ERROR: path escapes workspace: {rel_path}"
+    text = target.read_text(encoding="utf-8")
+    hits = text.count(old) if old else 0
+    if hits != 1:                                               # 拒绝 0 匹配与歧义多匹配，不脏写磁盘
+        return f"ERROR: expected 1 match for old_str, found {hits}; provide more context"
+    target.write_text(text.replace(old, new, 1), encoding="utf-8")
+    changed_tests = [f for f in sandbox.git_changed_files() if is_test_file(f)]
+    if changed_tests and not sandbox.allow_test_edits:          # 防刷测试：阻断擅自改删回归测试
+        return f"ERROR: unauthorized test file modification: {changed_tests}"
+    res = sandbox.run_hidden_and_regression_tests(timeout_s=120) # 完成状态由 harness 独立裁决
+    return "VERIFIED_PASS" if res.exit_code == 0 else f"TEST_FAILED:\n{head_tail_clip(res.output, 2000)}"
+```
+
+### 工程参考量级
+
+> 以下为 Coding Agent 生产平台在验证漏斗、沙箱池化与上下文预算方面的典型量级参考，具体取值需结合仓库规模与构建体系校准。
+
+- **分层验证漏斗耗时参考**（避免每次编辑都触发数十分钟全量 CI）：
+
+| 验证层级 | 触发时机 | 典型耗时量级 | 拦截的主要问题 |
+|---|---|---|---|
+| L0：AST / 语法 / 快速 Linter | 每次文件编辑后 Post-Tool Hook 自动触发 | 50–300 ms | 语法错、缩进错、未定义变量、无效导入 |
+| L1：类型检查 + 受影响单测 | 局部修改告一段落时由 Agent 触发 | 2–30 s | 签名不匹配、局部逻辑回归 |
+| L2：模块集成 / 隐藏验收测试 | Agent 声明完成时由验证闸门独立执行 | 30 s–5 min | 跨文件副作用、防刷测试核查 |
+| L3：全量 CI 回归 + 人工 PR 审查 | 提交 PR 后异步执行 | 10–40 min（异步） | 全局回归、架构一致性与代码可维护性 |
+
+- **沙箱启动与长任务控制量级**：
+  - **沙箱冷启动 vs 池化快照**：冷启（拉仓库 + 装依赖）通常耗 **30 s–5 min**；预构建镜像 + Copy-on-Write / microVM 快照池可将起沙箱时间压低至 **1–5 s** 级，支撑高并发异步任务。
+  - **输出截断与步数预算**：单次命令或测试日志建议头尾截断在 **2K–8K 字符**（完整日志落盘供按行分页查询），防止单步撑爆上下文；交互式任务常见步数上限 **15–30 步**，后台异步修 Issue 任务 **30–100+ 步**（需配合阈值压缩与检查点恢复，并绑定硬 Token/费用预算）。
+
 ## 常见误区
 
 - **认为“测试通过”就等于“任务完成”**：忽略了刷测试和代码质量问题。
@@ -129,7 +174,7 @@ flowchart LR
 
 ## 面试视角
 
-- 高频问法：“为公司研发团队设计一个 IDE / 终端里的 Coding Agent”（→ `q.sysdesign.0008`）；“设计一个自动处理 issue 并提交 PR 的后台 Coding Agent 平台”（→ `q.sysdesign.0009`）。
+- 高频问法：“为公司研发团队设计一个 IDE / 终端里的 Coding Agent”（→ `q.sysdesign.0008`）；“设计一个自动处理 issue 并提交 PR 的后台 Coding Agent 平台”（→ `q.sysdesign.0009`）；“实战编码：实现精确字符串替换编辑、声明式权限钩子与保配对历史压缩的 Coding Agent Harness”（→ `q.agent.0072`）；“设计支持 500 并发长程任务的云端 Coding Agent 沙箱池化快照、断点恢复与防刷测试平台”（→ `q.sysdesign.0016`）。
 - 回答框架：**形态和自主程度澄清 → 选择 agent 还是流水线 → 架构图（工具层、权限、沙箱、验证闸门、审查）→ 深挖工具接口和上下文获取 → 基于历史 PR 的评测 → 安全与失败模式**
 - 和 `agent.harness` 的关系：harness 侧重循环和工具本身的设计，这里侧重把它作为一个完整产品来设计，包括入口、隔离、评测和上线。
 
@@ -143,7 +188,8 @@ flowchart LR
 
 ## 动手
 
-暂无（相关实验见 `agent.loop` 中计划的最小 agent 循环；可以在其基础上加入字符串替换编辑工具和“只有测试通过才能结束”的验证闸门）
+- **实验 `ex.agent.mini-harness`**（`exercises/agent/mini-harness/`，约 60 分钟）：用纯 Python 标准库从零实现最小 Coding Agent Harness——包含防路径穿越的带行号读文件与精确单次字符串替换 ACI 工具、`deny > ask > allow` 声明式权限钩子、不拆散 `assistant(tool_calls)` 与 `tool` 配对的结构化历史压缩与完整主循环；运行 `python3 -m unittest discover -s tests -t .`（20 个测试）与 `python3 demo.py` 验收。
+- **实验 `ex.agent.debug-runaway-loop`**（`exercises/agent/debug-runaway-loop/`，约 55 分钟）：生产排障沙盒，复现并修复线上 Agent 步数耗尽、Token 预算烧穿与系统提示被超长日志冲垮三类 P1 事故——依次补齐工具异常回填、规范化连续同参死循环熔断、Token 硬预算闸门、输出头尾截断与锁定 `system` 提示的上下文裁剪（16 个验收测试）。
 
 ## 参考来源
 

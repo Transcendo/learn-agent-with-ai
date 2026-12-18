@@ -15,10 +15,10 @@ sources:
   - id: src.outlines
   - id: src.paper-format-restrictions
   - id: src.dottxt-say-what-you-mean
-related_questions: [q.prompt.0006, q.prompt.0007, q.prompt.0008]
-related_exercises: []
-status: draft
-updated: 2026-11-17
+related_questions: [q.prompt.0006, q.prompt.0007, q.prompt.0008, q.prompt.0014]
+related_exercises: [ex.prompt.schema-repair-loop]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -102,6 +102,51 @@ flowchart LR
 
 **评测指标**：解析成功率、schema 通过率、字段级准确率（按字段分别统计）、重试率，以及因为重试带来的额外延迟。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：忽视 stop_reason 直接 json.loads，截断和拒答盲目重试，缺跨字段业务校验
+def extract_bad(llm, prompt: str) -> dict:
+    for _ in range(5):
+        try:
+            return json.loads(llm(prompt, max_tokens=256)["content"])  # 忽略 refusal/截断与业务错误
+        except json.JSONDecodeError:
+            prompt += "\n格式不对，请重新输出合法 JSON"                # 无字段路径，截断后原样重试必空转
+    raise RuntimeError("failed")
+
+# ✅ Production Pattern：优先级分型（拒答快退 / 截断扩预算 / 路径级定向回填）+ 业务校验 + 兜底
+def extract_prod(llm, messages: list, schema: dict, biz_check, max_retries: int = 2) -> Result:
+    budget = 256
+    for attempt in range(max_retries + 1):
+        resp = llm(messages, max_tokens=budget)
+        if resp["stop_reason"] == "refusal":                          # 1. 安全拒答：立即快退，不盲目重试
+            return Result(ok=False, status="refusal")
+        if resp["stop_reason"] == "max_tokens":                       # 2. 截断：翻倍预算（设上限）再试
+            budget = min(budget * 2, 1024)
+            messages.append({"role": "user", "content": f"上次被截断，已扩容至 {budget} tokens，请输出完整 JSON"})
+            continue
+        errs, data = parse_and_validate(resp["content"], schema, biz_check)  # 3. 防 bool==int + 跨字段校验
+        if not errs: return Result(ok=True, status="ok", data=data)
+        if attempt < max_retries:                                     # 4. JSONPath 精准回填，一轮修齐
+            messages.append({"role": "user", "content": "请修复：\n" + "\n".join(f"- {e.path}: {e.message}" for e in errs)})
+    return Result(ok=False, status="fallback", data=safe_default())   # 5. 重试耗尽走可控兜底
+```
+
+### 工程参考量级
+
+> 以下公式与参考表用于评估结构化输出方案的解码开销、重试尾延迟放大倍数与 Schema 复杂度边界。
+
+- **重试期望开销与尾延迟公式**：设首通率为 `p`、带定向反馈修复的次轮通过率为 `q`，最大重试 `R` 次（常见 `R = 1–2`），则平均调用次数为 `1 + (1 - p) + (1 - p)(1 - q) + ...`。若首通率 `p = 0.80`，尽管均值仅增加 ~0.25 次调用，但 **P95 延迟会直接放大至 2×–3×**；若遇到 `max_tokens` 截断却不扩预算，失败样本将吃满全部重试配额并拉爆 P99。
+- **不同约束机制的工程开销对照**：
+
+| 约束方式 | 语法/Schema 违规率 | 首次 Schema 编译开销 | 单步解码额外开销 | 不可省略的程序侧防线 |
+|---|---|---|---|---|
+| 提示词 + Few-shot | 较高（依赖模型与长度） | 0 ms | 0 | 清洗解析 + 严格 Schema + 业务规则 + 重试上限 |
+| JSON Mode | 中（语法稳，字段名/类型仍漂移） | 0 ms | 极低 | `stop_reason` + 严格 Schema + 业务规则 |
+| 约束解码（FSM / CFG 掩码） | 极低（受限于支持的 Schema 子集） | 首次冷启动百毫秒–数秒（之后缓存） | 亚毫秒级（预建词表状态索引） | `stop_reason`（截断/拒答）+ 跨字段业务不变量 + 幻觉值校验 |
+
+- **Schema 复杂度经验边界**：单次结构化抽取建议控制在 **≤ 3 层嵌套、≤ 15–20 个字段**，且 `max_tokens` 扩容上限通常不超过初始预算的 **4×**；字段过多或需复杂推演时，拆成“自由思考 → 结构化投影”两步法或分块抽取，可显著降低截断与字段编造风险。
+
 ## 常见误区
 
 - **把 JSON 模式等同于 schema 保证**：JSON 模式只保证语法合法，字段名和类型仍可能出错。
@@ -117,11 +162,13 @@ flowchart LR
   - “怎么让 LLM 稳定输出 JSON？有哪些方法，可靠性分别如何？”（→ `q.prompt.0006`）
   - “约束解码的原理是什么？它能保证什么、不能保证什么？”（→ `q.prompt.0007`）
   - “设计一个从合同中抽取字段的管线，schema、校验和失败处理怎么做？”（→ `q.prompt.0008`）
+  - “实战编码：如何实现避开 Python `bool/int` 陷阱的严格 Schema 校验器，以及按 `refusal → max_tokens → syntax → schema/business` 分型的定向修复循环？”（→ `q.prompt.0014`）
 - 回答框架：**为什么需要 → 方法谱系与各自保证 → 约束解码原理（logits 屏蔽）→ 格式 ≠ 语义 → schema 设计（可空、枚举、字段顺序）→ 校验、重试与兜底 → 评测指标**
 
 ## 动手
 
-暂无（可以自行尝试：用 Pydantic 定义一个含枚举和可空字段的 schema，分别用“纯提示词”和“原生结构化输出”各跑 50 次，统计解析成功率和字段准确率）
+- **实验 `ex.prompt.schema-repair-loop`**（`exercises/prompt/schema-repair-loop/`，约 50 分钟）：用纯 Python 标准库从零实现严格 JSON Schema 子集校验器（处理 Python `bool` 继承 `int` 陷阱与跨字段业务校验）、4 类异常（`REFUSAL` / `TRUNCATED` / `SYNTAX_ERROR` / `SCHEMA_OR_SEMANTIC_ERROR`）优先级分型，以及含截断自动扩预算、字段路径定向错误回填与兜底路径的完整修复循环；运行 `python3 -m unittest discover -s tests -t .`（21 个测试）与 `python3 demo.py` 验收。
+- **延伸练习**：用 Pydantic 定义一个含枚举和可空字段的 schema，分别用“纯提示词”和“原生结构化输出”在真实 API 上各跑 50 次，统计解析成功率、重试率与字段级准确率。
 
 ## 参考来源
 

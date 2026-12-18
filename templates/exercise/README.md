@@ -6,7 +6,7 @@ difficulty: 2
 time_min: 45
 language: python
 run: "python3 -m unittest discover -s tests"   # 运行测试的命令（在作答副本目录下执行；优先只用标准库）
-status: draft
+status: reviewed
 updated: YYYY-MM-DD
 ---
 

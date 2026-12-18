@@ -11,7 +11,7 @@ sources:
   - id: src.owasp-llm-top10
   - id: src.openai-cookbook
     path: examples/How_to_use_guardrails.ipynb
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

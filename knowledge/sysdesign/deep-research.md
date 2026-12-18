@@ -15,10 +15,10 @@ sources:
   - id: src.paper-factscore
   - id: src.paper-browsecomp
   - id: src.paper-gaia
-related_questions: [q.sysdesign.0011, q.sysdesign.0012]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.sysdesign.0011, q.sysdesign.0012, q.agent.0073, q.rag.0022]
+related_exercises: [ex.agent.subagent-handoff, ex.rag.agentic-multihop]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -115,6 +115,50 @@ flowchart TB
 - **成本与质量的取舍**：token 投入和研究质量强相关，但不是越多越好。用评测找到每类问题的合理预算。
 - **调试靠完整 trace**：用户反馈“明显的信息没找到”时，要能看出是查询写得差、来源选错了，还是工具失败。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：无预算与跳数限制、子代理原始网页直塞主上下文、写完报告不核验引用
+def research_bad(question: str) -> str:
+    raw_pages = []
+    for subq in llm.plan(question):                       # 无数量/跳数/重复查询保护，易爆炸空转
+        raw_pages.append(fetch_raw_html(web_search(subq))) # 数万 token 原始网页直接污染主上下文
+    return llm.write_report(question, raw_pages)           # 无证据 ID，引用极易编造或张冠李戴
+
+# ✅ Production Pattern：分级预算 + 只读隔离探索子代理 + 证据去重池 + 停滞熔断 + 引用核验
+def research_prod(question: str, budget: ResearchBudget) -> Report:
+    evidence_pool: dict[str, EvidenceItem] = {}
+    seen_queries: set[str] = set()
+    for _hop in range(1, budget.max_hops + 1):
+        subtasks = lead_agent.plan_next(question, summarize_pool(evidence_pool), max_workers=budget.max_workers)
+        fresh = [t for t in subtasks if norm(t.query) not in seen_queries]
+        if not fresh:                                     # 重复查询停滞，立即收敛不烧预算
+            break
+        seen_queries.update(norm(t.query) for t in fresh)
+        reports = run_isolated_readonly_workers(fresh, max_chars_each=1200) # 独立窗口吸收噪声，仅回传紧凑结论
+        added = merge_dedupe_evidence(evidence_pool, reports, max_items=budget.max_evidence)
+        if lead_agent.is_sufficient(question, evidence_pool) or added == 0:
+            break                                         # 证据已足或本跳无新增证据即停止
+    draft = writer_agent.compose_by_outline(question, evidence_pool)
+    verified = citation_verifier.audit(draft, evidence_pool)  # 核验每条论断均指向真实且支持的证据 ID
+    return verified.with_unresolved_gaps(question, evidence_pool)
+```
+
+### 工程参考量级
+
+> 以下公式与参考区间用于 Deep Research 的并发编排、预算分级与子代理回传裁剪设计。
+
+- **多 Agent 成本与墙钟耗时公式**：若主代理分 `H` 轮、每轮并行派发 `W` 个平均消耗 `T_worker` tokens 的子代理，则总 token 消耗约为 `T_total ≈ T_lead + H × W × T_worker`，而并行时的端到端墙钟耗时约为 `Σ_h (t_lead + max_i t_worker,i) + t_write + t_cite`。多 Agent 本质是用更高的总 token 投入（Anthropic 报告其多智能体研究系统约达普通对话的 **15×**）换取广度覆盖与并行墙钟压缩，因此必须按问题复杂度分级派发。
+- **按复杂度分级投入参考量级**：
+
+| 问题复杂度 | 推荐模式 | 典型并行度 × 跳数 | 典型端到端耗时 | 关键控制阀 |
+|---|---|---|---|---|
+| 单点事实核查 | 单 Agent / 单跳搜索 | 1 × (1–2 跳) | 5–20 s | 首跳充分即提前收敛，不派子代理 |
+| 2–3 跳桥接或对比 | Agentic 多跳检索 | 1–2 × (2–3 跳) | 15–60 s | 证据去重池 + 重复查询/最大跳数熔断拒答 |
+| 开放广度深度研究 | Orchestrator-Worker 多 Agent | 3–8 并行 × (2–4 轮) | 2–15 min（后台流式进度） | 全局 Token 预算 + 持久化断点续跑 + 专用引用核验 |
+
+- **子代理上下文隔离压缩量级**：单个只读探索子代理吸收的原始网页与检索片段通常达 **2K–20K tokens**，回传主代理的结构化摘要应约束在 **200–600 tokens**（压缩比约 **5×–20×**），大段摘录按 ID 写入外部证据库（Pass-by-Reference），避免主代理上下文快速腐化；冷启动离线评测集用 **20–30 个**代表性研究问题即可稳定捕捉迭代差异。
+
 ## 常见误区
 
 - **上来就设计十几个专职 agent**：没有说明为什么单 agent 不够，也没考虑子 agent 之间的协调成本。
@@ -125,7 +169,7 @@ flowchart TB
 
 ## 面试视角
 
-- 高频问法：“设计一个 Deep Research 产品，输入研究问题，输出带引用的报告”（→ `q.sysdesign.0011`）；“为投研团队设计一个同时查内部资料和公开信息的研究助手，怎么控制成本、怎么评测”（→ `q.sysdesign.0012`）。
+- 高频问法：“设计一个 Deep Research 产品，输入研究问题，输出带引用的报告”（→ `q.sysdesign.0011`）；“为投研团队设计一个同时查内部资料和公开信息的研究助手，怎么控制成本、怎么评测”（→ `q.sysdesign.0012`）；“实战编码：实现主从 Agent 上下文隔离派发、只读工具剥离与结构化摘要渐进裁剪”（→ `q.agent.0073`）；“实战编码：实现子查询拆解、证据充分性自评与重复查询/最大跳数熔断的 Agentic 多跳检索闭环”（→ `q.rag.0022`）。
 - 回答框架：**澄清（信息源、时效、预算、输出）→ 单 agent 与多 agent 的选型理由 → 架构图 → 深挖规划派发、来源质量、引用核验中的一两项 → 分项评测 → 风险与失败模式**。
 
 | 维度 | 初级回答 | 资深回答 |
@@ -139,7 +183,8 @@ flowchart TB
 
 ## 动手
 
-暂无（建议练习：在 `agent.loop` 的最小循环上加入搜索和抓取工具，以及一个按 id 管理来源的证据库，用 5 个研究问题对比“单次搜索总结”和“多轮 agent”的引用准确性与 token 消耗）
+- **实验 `ex.agent.subagent-handoff`**（`exercises/agent/subagent-handoff/`，约 60 分钟）：用纯 Python 标准库实现 Orchestrator-Subagent 只读上下文隔离与结构化 JSON 摘要回传（含写工具双层剥离、步数耗尽 `partial` 优雅降级、保合法 JSON 渐进裁剪与并发派发），在模拟仓库上量化对比单 Agent 与主从模式的主上下文峰值节省率与噪声污染率（19 个验收测试）。
+- **实验 `ex.rag.agentic-multihop`**（`exercises/rag/agentic-multihop/`，约 60 分钟）：在 18 篇企业文档上从零实现 Agentic 多跳检索闭环（初始子查询拆解、跨跳证据池去重合并、零证据保护自评、提前收敛以及最大跳数/重复查询停滞熔断拒答），对比单跳检索与多跳闭环在 2 跳/3 跳桥接与断链不可答场景上的轨迹表现（22 个验收测试）。
 
 ## 参考来源
 

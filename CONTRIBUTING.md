@@ -23,7 +23,7 @@ python3 tools/lal.py coverage --todo --limit 20
 /ingest --plan
 ```
 
-`--plan` 会根据覆盖率和学习者反馈的缺口，推荐最值得补的主题和素材。Agent 会先给出收录计划，确认后再起草，所有新内容都是 `status: draft`。
+`--plan` 会根据覆盖率和学习者反馈的缺口，推荐最值得补的主题和素材。Agent 会先给出收录计划，确认后再起草，并通过 `lal.py lint` 校验与 A/B 级信源核对。
 
 **方式二：手写**
 
@@ -39,7 +39,7 @@ python3 tools/lal.py coverage --todo --limit 20
 - **准确优先**：不编造数据、基准结果和引文；不确定的内容宁可不写。
 - **用自己的话**：不复制外部素材原文。
 - **题目**：rubric 权重合计为 10，追问链至少 2 条，常见错误至少 1 条。参考要点要具体到面试官能据此打分。
-- **审核**：新内容一律 `status: draft`。由另一位贡献者核对事实后改为 `reviewed`。
+- **准入与勘误**：以 `lal.py lint` 0 错误、A/B 级可追溯信源、实验 `verify-exercises` 全部通过作为准入标准（`status: reviewed`）；发现事实偏差或过时内容欢迎直接提 `content-fix` Issue 或 PR 勘误。
 
 ## 提交前检查
 

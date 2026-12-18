@@ -17,8 +17,8 @@ sources:
   - id: src.lilianweng-agent
 related_questions: [q.agent.0008, q.agent.0009, q.agent.0010]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -105,6 +105,47 @@ raise StepLimitExceeded()
 - **显式推理的取舍**：对非推理模型，要求先简要说明理由再调用工具，可能有助于选对工具，也便于调试；对推理模型，可以依赖其内部推理，避免冗余输出。无论哪种，推理文本都**不一定忠实反映模型真正的决策依据**，排查问题时要结合实际调用记录。
 - **延迟**：ReAct 本质上是串行的。互不依赖的调用可以使用并行工具调用，或改用基于依赖图的规划（见 `agent.planning`）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：无 stop 任由模型编造 Observation + 脆弱正则崩盘 + 无去重和截断
+def react_bad(llm, tools, question):
+    prompt = f"Question: {question}\n"
+    while True:
+        out = llm(prompt); prompt += out               # 坑1：未设 stop，模型会自己往下编 Observation
+        tool, arg = re.search(r"Action:\s*(\w+)\[(.*)\]", out).groups()  # 坑2：格式稍偏直接崩
+        if tool == "finish": return arg
+        prompt += f"\nObservation: {tools[tool](arg)}\n"  # 坑3：无限循环、无截断、未知工具 KeyError
+
+# Production Pattern：强 stop 截断 + 解析失败回填自纠 + 重复动作检测 + 观察头尾截断
+def react_prod(llm, tools, question, max_steps=8, max_obs_chars=1500):
+    prompt, seen = BASE_PROMPT + f"Question: {question}\n", set()
+    for step in range(1, max_steps + 1):
+        out = llm(prompt, stop=["\nObservation", "\nObservation:"])  # 强制停在动作输出后
+        prompt += out.rstrip() + "\n"
+        parsed = parse_action_safe(out)                # 安全解析，失败返回 None 而不抛异常
+        if not parsed:
+            prompt += f"Observation {step}: 格式错误，请按 Action: tool[arg] 输出。\n"; continue
+        tool, arg = parsed
+        if tool == "finish": return arg
+        if (tool, arg) in seen:
+            prompt += f"Observation {step}: 重复调用同一参数，请换策略或 finish。\n"; continue
+        seen.add((tool, arg))
+        prompt += f"Observation {step}: {truncate_head_tail(exec_tool_safe(tools, tool, arg), max_obs_chars)}\n"
+    raise StepLimitExceeded(max_steps)
+```
+
+### 工程参考量级
+
+以下为 ReAct 串行推理-行动循环的典型生产量级与可推导开销（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 工程含义 |
+|---|---|---|
+| 串行端到端延迟 | $L_{\text{total}} \approx \sum_{k=1}^{N}(L_{\text{LLM},k} + L_{\text{tool},k})$ | 例：单步模型生成 `1–2.5 s` + 工具查询 `0.2–0.8 s`，串行 6 步即需 `7–20 s`；独立查询应改并行工具调用 |
+| 显式 Thought 输出预算 | 非推理模型每步建议 `30–100` tokens | 输出端按单 token 延迟线性计费耗时：每多写 `200` tokens 约多花 `2–5 s`，过长推理得不偿失 |
+| 文本正则 vs 原生调用开销 | 文本解析常需额外预留 `1–2` 步格式自纠余量 | 原生 Function Calling（配合严格 Schema）可将语法级解析失败压到接近零，但语义错参仍需回填纠偏 |
+| 与批量规划（ReWOO）调用对比 | $k$ 个独立查证：ReAct 需 $k+1$ 次模型调用 vs 批量规划仅 `2` 次 | 当步骤间依赖弱且 $k \ge 3$ 时，原生并行工具调用或规划-批量执行可显著压低延迟与重复前缀成本 |
+
 ## 常见误区
 
 - 把 ReAct 当成某个框架或某个厂商 API 的功能。它是一种提示与交互范式。
@@ -122,7 +163,7 @@ raise StepLimitExceeded()
 
 ## 动手
 
-暂无（建议练习：用文本补全接口和两个模拟工具实现上面的伪代码，再改写成原生工具调用版本，对比两版代码的差异）
+**15 分钟最小验证（本机纯 Python）**：用纯 Python 写一个 50 行以内的离线对比脚本，准备 `get_tracking` 和 `get_forecast` 两个内存字典工具，并构造一个脚本化 Mock 模型依次模拟三类典型异常：① 未截断时一口气自编 `Observation`；② 输出漏掉右括号导致格式解析失败；③ 重复查询同一订单号。分别跑「朴素正则循环」与上面「Production Pattern」两版代码，确认防护版能安全拦截全部三类故障并按步数收敛；随后再把 `Action: tool[arg]` 改成结构化 `tool_calls` 字典，直观对比解析复杂度。
 
 ## 参考来源
 

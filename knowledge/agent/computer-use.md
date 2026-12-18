@@ -20,8 +20,8 @@ sources:
   - id: src.paper-indirect-prompt-injection
 related_questions: [q.agent.0070, q.agent.0071]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -127,6 +127,42 @@ def computer_use(task, max_steps=50):
 - **WebVoyager**：在真实在线网站上端到端评测。真实网站会变化，结果难以复现。
 - 自己的业务要建**可重置的测试环境**和**按最终状态判定的检查器**，同时统计步数、耗时、人工介入次数和误操作次数。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：坐标未换算 + 截屏全量堆积 + 仅靠提示词防付款与盲信“已完成”
+def bad_step(env, history, act):
+    env.click(act.x, act.y)                  # 缩放图坐标直接点真实高分屏，必然偏位
+    history.append(env.screenshot())         # 20 步堆 20 张大图，迅速打爆上下文与账单
+    return act.done                          # 无执行层人工确认，也不核验环境真实状态
+
+# ✅ Production Pattern：比例换算 + 执行层高危确认 + 稳定等待 + 截图滑动窗
+def safe_step(env, history: list[dict], act, *, model_wh, screen_wh, keep_imgs: int = 3):
+    if is_irreversible(act, env.current_url()):  # 付款/提交/删除在执行器硬拦截，不依赖提示词
+        if not ask_human_confirm(act, env.current_url()):
+            return "REJECTED_BY_HUMAN"
+    if act.kind == "click":
+        sx = max(0, min(screen_wh[0] - 1, round(act.x * screen_wh[0] / model_wh[0])))
+        sy = max(0, min(screen_wh[1] - 1, round(act.y * screen_wh[1] / model_wh[1])))
+        env.click(sx, sy)
+    wait_page_stable(env, timeout_s=5.0)     # 等页面渲染与网络空闲，减少时序错位
+    obs = env.screenshot_resized(model_wh)
+    history.append({"role": "user", "image": obs, "text": f"url={env.current_url()}"})
+    prune_old_images(history, keep_last=keep_imgs)  # 仅留最近 K 张截图，旧步保留文本记录
+    return "OK"
+```
+
+### 工程参考量级
+
+> 以下为常见多模态视觉编码与 GUI 执行循环的可推导量级与经验范围（具体数值因模型视觉切块方案与页面复杂度而异）：
+
+| 维度 | 典型工程量级 / 推导口径 | 工程决策含义 |
+|---|---|---|
+| 视觉上下文与裁剪 | 单张 `1024×768–1280×800` 截图约 `1,000–1,600` 视觉 tokens；30 步不裁剪峰值即达 `30k–48k` 视觉 tokens，仅保留最近 `2–4` 张可压在 `2k–6k` | 必须对历史图片做滑动保留、旧步转文字摘要，否则视觉 token 迅速吞噬窗口与预算 |
+| 单步延迟 vs API | 一次 GUI 步（稳定等待 `0.5–2 s` + 截屏 + 视觉推理 `2–8 s` + 执行）典型 `3–10 s/步`；15–30 步端到端耗时约 `1–5 min`（对比单次 API 调用 `50–300 ms`） | 凡有稳定接口的环节一律走 API/CLI；仅把无 API 的最后一公里留给 GUI |
+| 复合可靠性推导 | 独立近似下，单步成功率 `p = 0.95` 时连续 20 步零失误率仅 `0.95^20 ≈ 35.8%` | 通过高层元素动作与批量步骤减少总步数、并在关键节点加环境状态断言是核心提效杠杆 |
+| 审计轨迹存储 | 压缩后单张截图约 `50–300 KB`，30 步回放轨迹约 `1.5–9 MB` | 线上审计需规划对象存储 TTL 与敏感字段/密码框自动打码 |
+
 ## 常见误区
 
 - **有 API 也用 GUI**：更慢、更贵、更不稳定。
@@ -144,7 +180,11 @@ def computer_use(task, max_steps=50):
 
 ## 动手
 
-仓库内暂无实验。可以参考 claude-quickstarts 中的 `computer-use-demo`（容器化的参考环境），或用 browser-use 在本地测试网页上完成一个多步表单任务，记录失败步骤属于观察、grounding 还是时序问题。
+**自检工程挑战（约 60 分钟，离线可控环境）**：在本地搭建一个单文件多步 HTML 报销表单，亲手测出 GUI Agent 的典型失效模式并补齐安全闸门：
+
+1. **构造离线测试页**：在本地 HTML 中包含 3 步表单、1 个延迟 1.5 秒才可点击的异步按钮、1 段藏在备注栏里的间接提示注入诱饵（试图诱使点击“删除草稿”或跳转外链），以及最终“确认提交”按钮。
+2. **搭建受控执行循环**：参考 `claude-quickstarts` 中的 `computer-use-demo`（容器化桌面参考环境）或 `browser-use` / Playwright 驱动该页面，在执行器中实现：截图缩放后的坐标比例换算、仅保留最近 `K=3` 张截图的裁剪逻辑，以及针对“提交/外链跳转”的执行层人工确认。
+3. **归因与对照**：连续运行 5 次，将每次失败严格归类为“观察 / grounding / 时序 / 注入”四类并写出对应修复；最后记录整条 GUI 流程的步数、总耗时与视觉 token，与直接表单 POST API 做定量对比。
 
 ## 参考来源
 

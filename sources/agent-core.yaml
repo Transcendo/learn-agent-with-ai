@@ -14,7 +14,8 @@ sources:
     trust: A
     topics: [agent.tool-use, agent.mcp]
     notes: 工具选择与合并、命名空间、返回高信号内容、token 效率、工具描述的提示工程、评测驱动迭代
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 工具调用 ----------
   - id: src.paper-toolformer
@@ -26,7 +27,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.tool-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 规划 ----------
   - id: src.paper-plan-and-solve
@@ -38,7 +40,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.planning, prompt.cot]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rewoo
     title: "ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models (Xu et al., 2023)"
@@ -49,7 +52,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.planning, agent.react]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llmcompiler
     title: An LLM Compiler for Parallel Function Calling (Kim et al., 2023)
@@ -60,7 +64,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.planning, agent.tool-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-tree-of-thoughts
     title: "Tree of Thoughts: Deliberate Problem Solving with Large Language Models (Yao et al., 2023)"
@@ -71,7 +76,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.planning, prompt.cot]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 反思 ----------
   - id: src.paper-self-refine
@@ -83,7 +89,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.reflection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-critic
     title: "CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing (Gou et al., 2023)"
@@ -94,7 +101,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.reflection, agent.tool-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llm-cannot-self-correct
     title: Large Language Models Cannot Self-Correct Reasoning Yet (Huang et al., 2023)
@@ -105,7 +113,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.reflection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 记忆 ----------
   - id: src.paper-coala
@@ -117,7 +126,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.memory, agent.overview]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-generative-agents
     title: "Generative Agents: Interactive Simulacra of Human Behavior (Park et al., 2023)"
@@ -128,7 +138,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.memory, agent.reflection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-memgpt
     title: "MemGPT: Towards LLMs as Operating Systems (Packer et al., 2023)"
@@ -139,7 +150,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.memory]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 框架 ----------
   - id: src.ms-agent-framework
@@ -152,4 +164,6 @@ sources:
     trust: A
     topics: [agent.frameworks]
     notes: 2026-11-18 核实：AutoGen 仓库 README 已声明归档、不再维护，建议新用户改用 Microsoft Agent Framework，并提供迁移指南
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: d345519ff78b8b4e16bad56ee0f35b1b45dc7add

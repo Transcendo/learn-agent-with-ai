@@ -25,7 +25,7 @@ sources:
   - id: src.hf-blog-rlhf
 related_questions: [q.llm.0023, q.llm.0024, q.llm.0025, q.llm.0026]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

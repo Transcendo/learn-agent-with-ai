@@ -8,7 +8,7 @@ roles: [role.agent-engineer, role.ai-infra-engineer, role.llm-algo-engineer, rol
 interview_weight: medium
 time_min: 8
 sources: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

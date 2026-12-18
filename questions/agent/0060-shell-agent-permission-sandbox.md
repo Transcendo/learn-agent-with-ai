@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.anthropic-claude-code-sandboxing
   - id: src.owasp-llm-top10
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.agentskills-spec
   - id: src.anthropic-agent-skills
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

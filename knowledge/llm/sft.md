@@ -16,7 +16,7 @@ sources:
     path: ch07
 related_questions: [q.llm.0005, q.llm.0006, q.llm.0013]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

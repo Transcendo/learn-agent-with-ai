@@ -1,0 +1,53 @@
+================================================================================
+[P1 FINOPS + LATENCY INCIDENT] INC-2026-1218-CACHE
+Service      : coding-agent-prod (Prefix-KV Automatic Caching enabled)
+Release      : prompt-builder v2.14.0 (deployed 2026-12-18T08:15:00Z)
+SLO Breached : prompt_cache_hit_rate < 80% (actual: 0.0%)
+               input_cost_per_session > $0.055 (actual: $0.1937, 4.7x baseline)
+               turn12_ttft_p95 > 400ms (actual: 1225.1ms, 4.6x baseline)
+================================================================================
+
+[08:15:02Z] DEPLOY v2.14.0 changelog ("context enrichment release"):
+  - feat(prompt): inject live session telemetry header into system prompt
+  - feat(tools): dynamically prioritize frequently used tools + show usage count
+  - feat(history): prepend turn RAG snippets & add "[Message i of N]" progress tags
+
+[09:04:10Z] SAMPLE SESSION BILLING & LATENCY TRACE (session_id=sess_bg_prod_91a4)
+--------------------------------------------------------------------------------
+turn | req_id      | input_tok | cache_read | hit_% | ttft_ms | turn_usd | cum_usd
+--------------------------------------------------------------------------------
+   1 | req_bg_8f01 |     3,103 |          0 |  0.0% |   576.5 |  $0.0093 | $0.0093
+   2 | req_bg_8f02 |     3,700 |          0 |  0.0% |   672.0 |  $0.0111 | $0.0204
+   3 | req_bg_8f03 |     4,152 |          0 |  0.0% |   744.3 |  $0.0125 | $0.0329
+   4 | req_bg_8f04 |     4,478 |          0 |  0.0% |   796.5 |  $0.0134 | $0.0463
+   5 | req_bg_8f05 |     4,960 |          0 |  0.0% |   873.6 |  $0.0149 | $0.0612
+   6 | req_bg_8f06 |     5,335 |          0 |  0.0% |   933.6 |  $0.0160 | $0.0772
+   7 | req_bg_8f07 |     5,727 |          0 |  0.0% |   996.3 |  $0.0172 | $0.0944
+   8 | req_bg_8f08 |     5,989 |          0 |  0.0% |  1038.2 |  $0.0180 | $0.1123
+   9 | req_bg_8f09 |     6,382 |          0 |  0.0% |  1101.1 |  $0.0191 | $0.1315
+  10 | req_bg_8f10 |     6,678 |          0 |  0.0% |  1148.5 |  $0.0200 | $0.1515
+  11 | req_bg_8f11 |     6,908 |          0 |  0.0% |  1185.3 |  $0.0207 | $0.1722
+  12 | req_bg_8f12 |     7,157 |          0 |  0.0% |  1225.1 |  $0.0215 | $0.1937
+--------------------------------------------------------------------------------
+TOTAL (12 turns): 64,569 input tokens | 0 cached (0.0%) | $0.1937 input cost
+                  Projected monthly overrun @ 150k sessions/mo: +$22,965 / month
+
+[09:05:18Z] SERVING ENGINE KV-PREFIX DIFF SAMPLE (Turn 1 vs Turn 2)
+  wire_order      : SYSTEM -> TOOLS -> MESSAGES
+  matched_tokens  : 3 / 3700 (below block_size=16 and min_cache_tokens=64 -> 0 cached)
+  first_diff_tok  : 3 (section: SYSTEM)
+  turn_1_prefix   : <|system|> turn = 1 | request_id = req_bg_8f01 | current_time = ...
+  turn_2_prefix   : <|system|> turn = 2 | request_id = req_bg_8f02 | current_time = ...
+
+[09:07:45Z] ON-CALL SRE NOTES
+  1. Engine KV cache TTL (300s) is NOT expiring — entire 12-turn session completes
+     in 214 seconds, and cache pods show healthy memory headroom.
+  2. This is a pure client-side prompt prefix-thrashing regression in
+     `prompt_builder.py` (v2.14.0).
+  3. WARNING: Because KV prefix matching stops at the FIRST diverging token,
+     fixing the mismatch in SYSTEM may immediately unmask downstream mismatches
+     in TOOLS and MESSAGES! Run `python3 demo.py --diffs` after each fix until
+     overall cache hit rate >= 80% and Turn-12 TTFT drops below 400ms.
+  4. DO NOT roll back features by deleting timestamps, request IDs, tool schemas,
+     RAG snippets, or history — downstream auditors require all semantic fields
+     to remain present in the rendered prompt.

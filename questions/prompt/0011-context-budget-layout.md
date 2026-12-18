@@ -11,7 +11,7 @@ sources:
   - id: src.paper-lost-in-the-middle
   - id: src.chroma-context-rot
   - id: src.anthropic-context-engineering
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

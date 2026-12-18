@@ -1,0 +1,78 @@
+name: Weekly Core Health
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 运行内容校验与保鲜期审计
+        id: stale
+        run: |
+          python3 tools/lal.py lint --check-stale --json > /tmp/stale.json
+          python3 tools/lal.py sync-sources --check --check-remote --json > /tmp/sources.json || true
+          python3 - <<'PY'
+          import json, os
+          stale = json.load(open("/tmp/stale.json"))
+          src = json.load(open("/tmp/sources.json")) if open("/tmp/sources.json").read().strip() else {}
+          lines = ["## Weekly Core Health Report", ""]
+          stale_notes = stale.get("stale_notes", [])
+          lines.append(f"- 超出保鲜期主题：{len(stale_notes)} 篇")
+          for item in stale_notes[:20]:
+              lines.append(f"  - `{item['topic']}` ({item['volatility']}, {item['age_days']}d > {item['max_days']}d, updated {item['updated']})")
+          drifted = src.get("drifted_repos", [])
+          dead = src.get("dead_urls", [])
+          lines.append(f"- 上游 GitHub 有更新的已收录信源：{len(drifted)} 条")
+          for item in drifted[:20]:
+              lines.append(f"  - `{item['id']}` ({item['url']}): `{item['pinned_ref'][:8]}` -> `{item['remote_head'][:8]}`")
+          lines.append(f"- URL / 许可证异常：{len(dead)} 条")
+          for item in dead[:20]:
+              lines.append(f"  - `{item['id']}`: {item['reason']}")
+          open("/tmp/health-report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+          has_findings = bool(stale_notes or drifted or dead)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"has_findings={'true' if has_findings else 'false'}\n")
+          PY
+        env:
+          PYTHONUTF8: "1"
+      - name: 有发现时创建或更新 core-refresh Issue
+        if: steps.stale.outputs.has_findings == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("/tmp/health-report.md", "utf8");
+            const title = "Weekly Core Health: 保鲜期与上游信源巡检";
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: "core-refresh"
+            });
+            if (issues.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issues[0].number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ["core-refresh"]
+              });
+            }

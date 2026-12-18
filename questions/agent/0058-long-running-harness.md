@@ -10,7 +10,7 @@ time_min: 12
 sources:
   - id: src.anthropic-long-running-harness
   - id: src.anthropic-context-engineering
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

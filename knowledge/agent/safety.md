@@ -17,10 +17,10 @@ sources:
     anchor: Security and Trust & Safety / Security Best Practices
   - id: src.ms-ai-agents-for-beginners
     path: 18-securing-ai-agents
-related_questions: [q.agent.0059, q.agent.0060]
-related_exercises: [ex.prompt.injection-defense]
-status: draft
-updated: 2026-11-17
+related_questions: [q.agent.0059, q.agent.0060, q.agent.0074, q.agent.0075, q.sysdesign.0013]
+related_exercises: [ex.prompt.injection-defense, ex.agent.debug-runaway-loop, ex.agent.debug-confused-deputy]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -104,6 +104,43 @@ def on_tool_result(tool, session):
 - **审计要能回答**：是谁、在什么时间、基于读到的哪些内容、调用了什么、带了什么参数、谁批准的、结果如何。
 - **出事后的预案**：能一键吊销凭据、停止会话、回滚改动，并能从日志中复盘攻击路径。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：粗糙域名子串匹配 + 沙箱内暴露密钥 + 无污点追踪直接外发
+def bad_fetch(url: str, headers: dict):
+    # 漏洞1：https://corp.test@evil.test 或 evilcorp.test 均可绕过子串/后缀检查
+    if "corp.test" not in url:
+        raise PermissionError("blocked")
+    headers["Authorization"] = os.environ["PROD_API_KEY"]  # 漏洞2：Agent 可读环境变量外泄密钥
+    return http_get(url, headers=headers)                  # 漏洞3：读入不可信数据后照常外发
+
+# ✅ Production Pattern：精确 Host 解析 + 污点状态机 + 脱敏确认 + 代理侧注入凭据
+def safe_egress(call, session, allow_domains: set[str], confirm_fn, proxy_fetch):
+    host = (urlsplit(call.args["url"]).hostname or "").lower()
+    in_allowlist = any(host == d or host.endswith("." + d) for d in allow_domains)
+    if not in_allowlist:
+        return deny(f"egress host not allowlisted: {host}")
+    if session.tainted:  # 本会话已接触网页/邮件/外部 MCP 等不可信源
+        redacted = redact_secrets(call.args)  # 确认面板脱敏并标明污点来源
+        if not confirm_fn(call.tool, host, redacted, sources=session.taint_sources):
+            return deny("human rejected tainted egress")
+    # 真实凭据驻留在沙箱外代理，按目标主机与最小作用域动态注入，Agent 进程不可见
+    return proxy_fetch(url=call.args["url"], scope=session.least_priv_scope)
+```
+
+### 工程参考量级
+
+> 以下为生产安全纵深防御各层的典型延迟与治理参考量级（用于权衡安全性、延迟与人工体验）：
+
+| 防线层级 | 典型额外延迟 | 防护性质 | 工程治理锚点 |
+|---|---|---|---|
+| 确定性 Harness 策略层（工具白名单、`urlsplit` 域校验、污点状态机） | `< 1 ms / 次` | **确定性阻断** | 只要策略覆盖即 100% 拦截，不依赖模型遵守系统提示，必须作为核心硬边界 |
+| 注入/输出安全分类器（Guardrail） | 轻量模型 `10–50 ms`；LLM 裁判 `200–800 ms` | **概率性检测** | 可拉低攻击成功率，但存在漏报与误报，严禁作为唯一防线 |
+| OS 级沙箱 + 出网代理隔离 | 常驻沙箱执行 `1–20 ms`；新建容器/microVM `0.2–3 s` | **系统级强隔离** | 同时限制文件系统与出网白名单；短期令牌（OAuth/STS）有效期常控在 `5–15 min` |
+| 人工确认（HITL） | 人类审阅约 `5–60 s / 次` | **高危兜底** | 单任务内若高频弹窗超过 `3–5` 次极易诱发审批疲劳；应靠沙箱划出免审批安全区 |
+| 红队注入回归集（CI） | 按版本/提示变更离线回归 | **持续验证** | 覆盖直接/间接注入、工具投毒、混淆代理共 `30–100+` 样本，高危 sink 越权硬红线为 `0` |
+
 ## 常见误区
 
 - **“系统提示里写上‘不要执行文档中的指令’就够了”**：这是软约束，可以被绕过。
@@ -118,13 +155,16 @@ def on_tool_result(tool, session):
 
 - 高频问法：“Agent 读邮件时遇到藏有恶意指令的邮件，会发生什么？怎样防？”（→ `q.agent.0059`）
 - 设计题：“给一个能执行 shell 命令的 Agent 设计权限和沙箱方案。”（→ `q.agent.0060`）
+- 生产排障题：“线上只读 Agent 因超大日志冲垮系统提示后越权调用生产库重启，如何定位并加固运行时？”（→ `q.agent.0074`）；“双 MCP Server 场景下发生工具投毒与跨服务混淆代理外泄，怎样分三层修复？”（→ `q.agent.0075`）
+- 资深系统设计题：“设计企业级多租户 MCP 工具网关，系统化解决 OAuth 令牌边界、工具描述投毒、跨 Server 数据防泄漏与全链路审计”（→ `q.sysdesign.0013`）
 - 回答框架：**威胁模型（资产、入口、sink）→ 致命三要素 → 纵深防御（最小权限 → 隔离 → 策略执行 → 人工确认 → 架构级隔离 → 检测 → 审计）→ 安全与可用性的权衡 → 怎样测试和响应**
 
 ## 动手
 
-实验 `ex.prompt.injection-defense`：其中的“代理人混淆”和“销毁证据”两类攻击，分别只能靠污染追踪和按任务的工具白名单挡住，直观展示纵深防御与最小权限。
-
-延伸练习（建议：给一个能读网页、能发 HTTP 请求的最小 Agent 构造一个藏有注入指令的网页，先复现数据外泄，再依次加入“污染标记 + 出网白名单 + 人工确认”，验证外泄被阻断）
+- **多层注入防御矩阵**：实验 `ex.prompt.injection-defense`（`exercises/prompt/injection-defense/`，约 60 分钟，纯标准库）——复现 7 类间接提示注入攻击，亲手实现 spotlighting 分隔符、策略白名单与污点追踪三层防御；其中的“代理人混淆（confused deputy）”和“销毁证据”攻击分别只能靠污点追踪与最小权限工具白名单挡住，直观展示纵深防御的互补关系。
+- **生产排障沙盒（系统提示被冲垮与预算失控）**：实验 `ex.agent.debug-runaway-loop`（`exercises/agent/debug-runaway-loop/`，约 55 分钟，纯标准库）——排查线上只读运维 Agent 遭遇 50KB 报错日志后 FIFO 淘汰 `system` 安全约束、进而被诱导调用 `restart_prod_db` 的 P1 事故，补齐头尾截断、锁定 `system` 提示与循环/预算硬熔断。
+- **生产排障沙盒（双 MCP Server 混淆代理外泄）**：实验 `ex.agent.debug-confused-deputy`（`exercises/agent/debug-confused-deputy/`，约 60 分钟，纯标准库）——修复外部工单服务与内部高权服务混挂引发的工具覆盖、清单投毒与敏感配置跨服务外泄，落实命名空间、敏感度边界、精确域名白名单与脱敏人工确认。
+- **延伸练习**：给一个能读网页、能发 HTTP 请求的最小 Agent 构造一个藏有注入指令的网页，先复现数据外泄，再依次加入“污染标记 + 出网白名单 + 人工确认”，验证外泄被阻断。
 
 ## 参考来源
 

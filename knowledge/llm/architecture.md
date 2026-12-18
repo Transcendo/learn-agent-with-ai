@@ -25,7 +25,7 @@ sources:
   - id: src.raschka-llm-architecture-comparison
 related_questions: [q.llm.0020, q.llm.0021, q.llm.0022]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

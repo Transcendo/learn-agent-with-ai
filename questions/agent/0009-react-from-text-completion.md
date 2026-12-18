@@ -12,7 +12,7 @@ sources:
   - id: src.hello-agents
     path: docs/chapter4
     anchor: 4.2 ReAct
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

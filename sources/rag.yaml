@@ -13,7 +13,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.overview]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rag-survey
     title: "Retrieval-Augmented Generation for Large Language Models: A Survey (Gao et al., 2023)"
@@ -25,7 +26,8 @@ sources:
     trust: A
     topics: [rag.*]
     notes: Naive / Advanced / Modular RAG 的划分来源
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ft-vs-rag
     title: "Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs (Ovadia et al., 2023)"
@@ -36,7 +38,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.overview, llm.sft]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # 注：Lost in the Middle（src.paper-lost-in-the-middle）已登记在 sources/prompt.yaml，此处直接引用。
 
@@ -50,7 +53,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.retrieval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.wiki-okapi-bm25
     title: Okapi BM25（Wikipedia）
@@ -62,7 +66,8 @@ sources:
     trust: B
     topics: [rag.retrieval]
     notes: BM25 公式与参数含义的通用参考
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rrf
     title: "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods (Cormack et al., SIGIR 2009)"
@@ -73,7 +78,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.retrieval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-hnsw
     title: "Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs (Malkov & Yashunin, 2016)"
@@ -84,7 +90,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.retrieval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-faiss
     title: "The Faiss library (Douze et al., 2024)"
@@ -96,7 +103,8 @@ sources:
     trust: A
     topics: [rag.retrieval]
     notes: 向量索引（IVF、PQ、HNSW 等）与召回-速度-内存权衡的系统性介绍
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-beir
     title: "BEIR: A Heterogenous Benchmark for Zero-shot Evaluation of Information Retrieval Models (Thakur et al., 2021)"
@@ -107,7 +115,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.retrieval, rag.rerank]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 重排序 ----------
   - id: src.paper-monobert
@@ -119,7 +128,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.rerank]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-colbert
     title: "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT (Khattab & Zaharia, 2020)"
@@ -130,7 +140,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.rerank, rag.retrieval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rankgpt
     title: "Is ChatGPT Good at Search? Investigating Large Language Models as Re-Ranking Agents (Sun et al., 2023)"
@@ -141,7 +152,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.rerank]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 切分 ----------
   - id: src.anthropic-contextual-retrieval
@@ -154,7 +166,8 @@ sources:
     trust: A
     topics: [rag.chunking, rag.retrieval, rag.rerank]
     notes: 旧链接 /news/contextual-retrieval 与 /engineering/contextual-retrieval 均重定向到此
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-late-chunking
     title: "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models (Günther et al., 2024)"
@@ -165,7 +178,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.chunking]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-dense-x-retrieval
     title: "Dense X Retrieval: What Retrieval Granularity Should We Use? (Chen et al., 2023)"
@@ -176,7 +190,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.chunking]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-raptor
     title: "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval (Sarthi et al., 2024)"
@@ -187,7 +202,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.chunking]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 查询改写 ----------
   - id: src.paper-hyde
@@ -199,7 +215,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.query-transform]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-query2doc
     title: "Query2doc: Query Expansion with Large Language Models (Wang et al., 2023)"
@@ -210,7 +227,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.query-transform]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rewrite-retrieve-read
     title: "Query Rewriting for Retrieval-Augmented Large Language Models (Ma et al., 2023)"
@@ -221,7 +239,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.query-transform]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-step-back
     title: "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models (Zheng et al., 2023)"
@@ -232,7 +251,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.query-transform]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 评测 ----------
   - id: src.paper-ragas
@@ -244,7 +264,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.evaluation]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ares
     title: "ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems (Saad-Falcon et al., 2023)"
@@ -255,7 +276,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.evaluation]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- Agentic RAG ----------
   - id: src.paper-self-rag
@@ -267,7 +289,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-crag
     title: "Corrective Retrieval Augmented Generation (Yan et al., 2024)"
@@ -278,7 +301,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-flare
     title: "Active Retrieval Augmented Generation (FLARE, Jiang et al., 2023)"
@@ -289,7 +313,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ircot
     title: "Interleaving Retrieval with Chain-of-Thought Reasoning for Knowledge-Intensive Multi-Step Questions (IRCoT, Trivedi et al., 2022)"
@@ -300,7 +325,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-adaptive-rag
     title: "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity (Jeong et al., 2024)"
@@ -311,7 +337,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-agentic-rag-survey
     title: "Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG (Singh et al., 2025)"
@@ -322,4 +349,5 @@ sources:
     reuse: link-only
     trust: B
     topics: [rag.agentic-rag]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

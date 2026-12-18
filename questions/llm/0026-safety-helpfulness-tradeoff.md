@@ -11,7 +11,7 @@ sources:
   - id: src.paper-hh-rlhf
   - id: src.paper-constitutional-ai
   - id: src.paper-rlaif
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

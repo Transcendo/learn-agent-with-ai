@@ -17,7 +17,7 @@ sources:
   - id: src.hf-peft
 related_questions: [q.llm.0007, q.llm.0008, q.llm.0012]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

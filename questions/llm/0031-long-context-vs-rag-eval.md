@@ -12,7 +12,7 @@ sources:
   - id: src.paper-ruler
   - id: src.paper-retrieval-meets-long-context
   - id: src.needle-in-a-haystack
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

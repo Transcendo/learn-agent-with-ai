@@ -18,8 +18,8 @@ sources:
     path: docs/chapter8
 related_questions: [q.agent.0016, q.agent.0017, q.agent.0018]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -108,6 +108,44 @@ def retrieval_score(mem, query_vec, now, w=(1.0, 1.0, 1.0)):
 | 记忆投毒 | 网页、文档中的注入内容一旦写入长期记忆，会持续影响后续会话：写入前检查来源，读回时当作数据而不是指令（见 `prompt.injection`） |
 | 评测 | 构造跨会话测试：能不能记住、能不能正确更新、会不会误召回无关记忆、会不会泄露给其他用户 |
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：无租户隔离 + 盲目追加制造冲突 + 外部内容直接落库引发持久化投毒
+def save_memory_bad(vectordb, text):
+    vectordb.insert({"text": text, "vec": embed(text)})    # 坑1：跨用户串库；坑2：新旧事实并存；坑3：可投毒
+
+def recall_bad(vectordb, query):
+    return "\n".join(h["text"] for h in vectordb.search(embed(query), top_k=20))  # 坑4：无隔离且噪声塞爆上下文
+
+# Production Pattern：来源信任校验 + 写前查重消冲突 + 租户硬过滤 + 数据围栏召回
+def save_memory_prod(store, tenant_id, user_id, cand, source_trust):
+    if source_trust == "untrusted_external": return "SKIP_UNTRUSTED"   # 阻断外部网页/邮件持久注入
+    scope = {"tenant_id": tenant_id, "user_id": user_id, "active": True}
+    near = store.search(embed(cand.text), filters=scope, top_k=3)
+    op, old_id = decide_memory_op(cand, near)                          # ADD / UPDATE / NOOP
+    if op == "UPDATE" and old_id:
+        store.mark_superseded(old_id, replaced_by=cand.id)             # 软失效旧事实，保留审计轨迹
+    if op in ("ADD", "UPDATE"):
+        store.upsert({**scope, "id": cand.id, "text": cand.text, "ts": now_iso(), "ttl_days": 90})
+    return op
+
+def recall_prod(store, tenant_id, user_id, query, top_k=5):
+    hits = store.search(embed(query), filters={"tenant_id": tenant_id, "user_id": user_id, "active": True}, top_k=top_k)
+    return "<user_memory_data>\n" + "\n".join(f"- [{h['ts']}] {h['text']}" for h in hits) + "\n</user_memory_data>"
+```
+
+### 工程参考量级
+
+以下为短期上下文治理与长期记忆存储的典型生产量级及可推导估算（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 工程含义 |
+|---|---|---|
+| 短期上下文压缩触发水位 | 有效工作区达标称窗口 `50%–70%`（或绝对值 `30K–80K` tokens） | 宁可提前做一次结构化 compaction，也不要撑满窗口承受 context rot 与逐轮膨胀成本 |
+| 长期记忆单次检索延迟与配额 | 检索延迟 `10–80 ms`；每轮注入 `3–8` 条（约 `300–1,000` tokens） | 检索耗时远小于推理，但注入条数过多会引入过时噪声，反而稀释当前任务指令权重 |
+| 向量记忆存储容量推导 | 单条（文本 + 元数据 + `1536` 维 `float32` 向量）约 `7–8 KB` | 例：10 万用户 × 每人 200 条 = 2,000 万条，裸向量内存约 `120 GB`（可通过量化或磁盘索引降本） |
+| 写入频率与生命周期（TTL） | 建议会话结束 / 显式触发异步抽取；任务笔记 TTL `1–7` 天，情景衰减半衰期 `14–30` 天 | 每轮同步调 LLM 抽取记忆会额外增加一倍调用量与延迟；用户语义档案需支持写前覆盖与合规一键删除 |
+
 ## 常见误区
 
 - 把记忆等同于“接一个向量数据库”，不考虑写入策略、更新和遗忘。
@@ -125,7 +163,7 @@ def retrieval_score(mem, query_vec, now, w=(1.0, 1.0, 1.0)):
 
 ## 动手
 
-暂无（建议练习：给一个多轮对话 Agent 加上“抽取用户偏好 → 写入 → 下次会话检索”的最小长期记忆，并写 5 条跨会话测试用例）
+**15 分钟最小验证（本机纯 Python）**：仅用 Python 标准库（`sqlite3` + 简单关键词/词袋余弦打分）编写一个 60 行以内的带租户隔离长期记忆原型，并写 5 条自动化断言测试验证关键边界：① 跨会话召回稳定偏好（如“代码默认使用 Python 3.11”）；② 冲突更新（先存“常驻上海”，再存“已搬到北京”，断言旧记录被标记为 `superseded`，新查询只召回最新有效事实）；③ 多租户隔离（`user_a` 的记忆绝不会在 `user_b` 查询中返回）；④ 投毒拦截（来源为 `untrusted_external` 的外部文本拒绝自动写入）；⑤ 召回上限不超过 `top_k=3` 且包裹在 `<user_memory_data>` 数据围栏内。
 
 ## 参考来源
 

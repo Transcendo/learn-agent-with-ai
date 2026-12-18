@@ -12,7 +12,7 @@ sources:
   - id: src.paper-position-interpolation
   - id: src.paper-yarn
   - id: src.paper-alibi
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

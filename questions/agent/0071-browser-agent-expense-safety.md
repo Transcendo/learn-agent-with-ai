@@ -12,7 +12,7 @@ sources:
   - id: src.paper-indirect-prompt-injection
   - id: src.paper-webarena
   - id: src.paper-osworld
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

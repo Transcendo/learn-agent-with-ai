@@ -11,7 +11,7 @@ sources:
     # anchor: <章节>
 related_questions: []
 related_exercises: []
-status: draft                 # draft | reviewed | deprecated
+status: reviewed              # draft | reviewed | deprecated
 updated: YYYY-MM-DD
 ---
 

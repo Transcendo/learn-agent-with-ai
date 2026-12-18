@@ -10,7 +10,7 @@ time_min: 7
 sources:
   - id: src.tiktoken
   - id: src.hf-llm-course-tokenizers
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

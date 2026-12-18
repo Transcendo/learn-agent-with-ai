@@ -11,10 +11,10 @@ sources:
     path: capabilities/retrieval_augmented_generation/guide.ipynb
   - id: src.rag-techniques
   - id: src.aie-book
-related_questions: [q.sysdesign.0004, q.sysdesign.0005, q.sysdesign.0010]
+related_questions: [q.sysdesign.0004, q.sysdesign.0005, q.sysdesign.0010, q.sysdesign.0017]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -116,6 +116,52 @@ flowchart TB
 
 **成本与延迟**：重排和查询改写都会增加延迟。可以用小模型完成改写，限制重排候选数量，对高频问题做缓存（缓存同样要按权限隔离），并采用流式输出。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：先召回再后置过滤（Top-K 易滤空）+ 靠提示词管权限 + 跨用户共享缓存
+def answer_bad(user: User, query: str) -> str:
+    if hit := global_cache.get(query):                  # 致命漏洞：B 用户直接命中 A 用户的机密答案
+        return hit
+    docs = vector_db.search(query, top_k=5)             # 纯向量检索漏专有名词，且先查后滤
+    allowed = [d for d in docs if user.can_read(d.acl)] # 高敏文档占满 top-5，滤完直接为空
+    return llm.generate(f"只用授权内容回答：{allowed}\nQ:{query}")  # 无引用校验与拒答门禁
+
+# ✅ Production Pattern：ACL 前置下推 + 混合检索 RRF + 权限隔离缓存 + 程序侧引用核验
+def answer_prod(user: User, query: str) -> Answer:
+    acl_sig = hash_sorted_groups(user.group_ids)        # 权限快照纳入缓存键，杜绝跨权限串话
+    if hit := cache.get((acl_sig, normalize(query))):
+        return hit
+    acl_filter = {"acl_groups": {"in": user.group_ids}, "is_deleted": False}
+    bm25_hits = search_idx.bm25(query, filt=acl_filter, top_k=50)
+    vec_hits = search_idx.ann(embed(query), filt=acl_filter, top_k=50)
+    fused = rrf_fuse(bm25_hits, vec_hits, k=60)[:30]    # 两路召回按排名融合，避免分数量纲失衡
+    top_chunks = reranker.score(query, fused)[:6]       # 仅对 Top-30 做交叉编码器重排控延迟
+    if not top_chunks or top_chunks[0].score < MIN_GROUNDING_SCORE:
+        return Answer.abstain("未在授权知识库中找到充分证据", links=top_chunks[:3])
+    draft = llm.generate_with_citations(query, top_chunks)
+    if not cited_ids(draft).issubset({c.chunk_id for c in top_chunks}):
+        return Answer.fallback_links("引用核验未通过，请直接查阅原文", links=top_chunks[:3])
+    return cache.set((acl_sig, normalize(query)), draft, ttl_s=300)
+```
+
+### 工程参考量级
+
+> 以下为企业级 RAG 生产系统的典型延迟漏斗与容量估算公式，具体指标需在自有语料与索引引擎上压测校准。
+
+- **在线检索-重排-生成漏斗参考量级**：
+
+| 阶段 | 典型候选规模 | 典型 P95 延迟量级 | 关键控制点 |
+|---|---|---|---|
+| 身份/用户组解析 + 多轮改写 | 1 条独立查询 | 20–150 ms（规则/小模型） | 用户组缓存短 TTL，防止离职/撤权滞后 |
+| 并行混合召回（BM25 + ANN + 前置 ACL） | 各 Top 50–100 → 融合 Top 30–50 | 30–120 ms | 过滤选择率极低时监控 HNSW 召回退化 |
+| Cross-Encoder 重排 | 30–50 进 → Top 5–8 出 | 50–250 ms | 延迟随 `候选数 × 片段长` 近似线性增长 |
+| 证据生成（流式首字 TTFT） | 3K–8K 输入 tokens | 400–1,200 ms | 静态指令前置以提高 Prompt Cache 命中 |
+| 程序侧引用与拒答校验 | 1 次确定性检查 | < 5 ms | 零模型调用开销，校验失败立即降级为文档链接 |
+
+- **亿级分块索引内存估算公式**：原始 FP32 向量体积 `M_fp32 = N_chunks × dim × 4 Bytes`。例如 `5 × 10^8` 个 `1024` 维 chunk，纯原始向量即占 `~1.86 TiB`；叠加 HNSW 图边结构通常需 **1.5×–2.5×** 内存，因此亿级场景往往结合分片、冷热分层与 SQ8/BQ 向量量化（压缩 **4×–32×**）再由精排补回精度。
+- **删除与权限撤销同步 SLA**：企业合规通常要求文档删除与 ACL 撤销在 **≤ 5 分钟**内对在线检索生效；应采用逻辑墓碑（tombstone）与解耦的权限倒排表，避免一次权限变更触发全量向量重建。
+
 ## 常见误区
 
 - **把 RAG 等同于“切块 + 向量库 + 大模型”**：忽略了解析、增量同步、删除同步和元数据，而这些往往才是效果的瓶颈。
@@ -126,7 +172,7 @@ flowchart TB
 
 ## 面试视角
 
-- 高频问法：“为一家 2 万人的公司设计内部知识库问答”（→ `q.sysdesign.0004`）；“在强合规、数据不能出内网的条件下设计制度问答”（→ `q.sysdesign.0005`）。
+- 高频问法：“为一家 2 万人的公司设计内部知识库问答”（→ `q.sysdesign.0004`）；“在强合规、数据不能出内网的条件下设计制度问答”（→ `q.sysdesign.0005`）；“用产品文档问答降低客服进线量”（→ `q.sysdesign.0010`）；“设计亿级文档增量更新、5 分钟内生效删除与 ACL 撤销的混合检索与 GraphRAG 协同问答系统”（→ `q.sysdesign.0017`）。
 - 回答框架：**数据源与权限澄清 → 说明为什么选 RAG → 离线和在线两条链路 → 深挖权限隔离和混合检索 → 分层评测和泄露测试 → 失败模式和成本**
 
 | 维度 | 初级回答 | 资深回答 |

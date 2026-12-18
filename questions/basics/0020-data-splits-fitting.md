@@ -11,7 +11,7 @@ sources:
   - id: src.d2l-zh
   - id: src.sklearn-cross-validation
   - id: src.google-ml-crash-course
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

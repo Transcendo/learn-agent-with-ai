@@ -10,7 +10,7 @@ time_min: 5
 sources:
   - id: src.d2l-zh
   - id: src.micrograd
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

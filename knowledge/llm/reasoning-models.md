@@ -19,10 +19,10 @@ sources:
   - id: src.lilianweng-why-we-think
   - id: src.lilianweng-reward-hacking
   - id: src.claude-docs-extended-thinking
-related_questions: [q.llm.0027, q.llm.0028, q.llm.0029]
+related_questions: [q.llm.0027, q.llm.0028, q.llm.0029, q.sysdesign.0014]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR

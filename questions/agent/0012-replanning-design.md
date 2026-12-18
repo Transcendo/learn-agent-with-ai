@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.lilianweng-agent
   - id: src.anthropic-context-engineering
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

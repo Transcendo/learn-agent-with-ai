@@ -12,7 +12,7 @@ sources:
   - id: src.paper-seeact
   - id: src.paper-set-of-mark
   - id: src.paper-osworld
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

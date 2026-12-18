@@ -12,10 +12,10 @@ sources:
   - id: src.paper-step-back
   - id: src.rag-techniques
     path: all_rag_techniques/query_transformations.ipynb
-related_questions: [q.rag.0013, q.rag.0014]
-related_exercises: []
-status: draft
-updated: 2026-11-17
+related_questions: [q.rag.0013, q.rag.0014, q.rag.0022, q.rag.0023]
+related_exercises: [ex.rag.agentic-multihop, ex.rag.debug-recall-collapse]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -84,6 +84,42 @@ def transformed_retrieve(question, history, k=5):
   - 单独抽查改写质量：是否丢失约束、是否加入了臆测。
 - **可观测性**：记录每次改写的输入、输出和各路命中结果，这是排查“为什么搜偏了”的关键证据。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：盲拼上一条助手长回复 + 覆盖原查询（话题切换污染、助手旁引劫持主语、精确码漂移）
+def rewrite_and_search_bad(query, history, retriever):
+    prefix = history[-1]["content"][:80] if history else ""    # 隐患1：拼入冗长 assistant 套话或其他实体
+    rewritten = f"{prefix} {query}".strip()                    # 隐患2：新独立话题也被强行污染
+    return retriever.search(rewritten, top_k=5)                # 隐患3：丢弃原查询，改写跑偏无兜底
+
+# Production Pattern：独立/新话题直通 + user 优先回溯实体 + 多查询并行且始终保留原查询一路 RRF 兜底
+def rewrite_and_search_prod(query, history, retriever, llm, known_entities):
+    q = query.strip()
+    if not history or (has_entity(q, known_entities) and not has_coref(q)):
+        standalone = q                                         # 独立问题 / 显式话题切换：零改写零污染
+    else:
+        active = last_entity_user_first(history[-6:], known_entities)  # 优先查最近 user 轮，防助手劫持
+        standalone = resolve_coref_or_llm(q, history[-6:], active, llm)
+    variants = list(dict.fromkeys([q, standalone] + expand_bounded(standalone, llm, max_n=2)))
+    rankings = parallel_map(lambda v: retriever.search(v, top_n=40), variants)  # 原查询永留一路
+    return rrf_fuse(rankings, k=60)[:5]
+```
+
+### 工程参考量级
+
+以下为不同查询改写与扩展策略的额外延迟、检索负载放大与成本量级估算（典型生产量级与推导公式，非特定论文跑分）：
+
+| 策略 | 额外 LLM 延迟 | 检索 QPS 放大倍率 | 进入重排的候选变化 | 工程权衡与适用场景 |
+|---|---|---|---|---|
+| **规则指代消解 / 规范化** | `0 ms`（`< 5 ms` CPU） | `1×` | 不变 | 零 LLM 成本，适合结构清晰的多轮实体补全与缩写展开 |
+| **小模型独立问题改写** | `150–400 ms`（输出 `20–50` tok） | `1×`（双路留原查询为 `2×` 并行） | `1–2×` 经 RRF 截回 `top_n` | 多轮对话主力方案；前置轻量门控跳过首轮与独立问题可省 `50%–70%` 改写开销 |
+| **Multi-Query（`M=2–4` 路）** | `200–500 ms` | $(M+1)\times$（含原查询） | 最多膨胀至 $(M+1) \cdot N_{\text{each}}$，需 RRF 先截断 | 提升口语化查询召回；并行检索不增单次延迟，但底层检索集群 QPS 负载线性放大 |
+| **HyDE（假设文档 `100–250` tok）** | `400–1,200 ms`（长输出 TPOT 主导） | `1–2×` | 不变 | 适合抽象概念与长陈述文档对齐；专有名词、错误码及私有新领域慎用 |
+| **子问题分解（`D` 条子查询）** | `200–500 ms`（并行拆解） | 并行型 `D×`；串行多跳 $H \times (T_{\text{LLM}}+T_{\text{ret}})$ | 合并去重后按证据上限截断 | 对比型复合问题（`D=2–3`）可 1 跳并行完成；链式依赖问题进入 Agentic 多跳闭环 |
+
+- **历史滑窗控制**：多轮改写通常只注入最近 `3–6` 轮对话（`6–12` 条消息），且优先保留 `user` 轮原文与精简实体列表；把全部历史或超长助手回复喂给改写器既拖慢 TTFT，又会显著提高旧话题串味概率。
+
 ## 常见误区
 
 - **改写总是有益的**：对精确的关键词查询（例如错误码）做改写，反而可能引入噪声。
@@ -97,11 +133,15 @@ def transformed_retrieve(question, history, k=5):
 - 高频问法：
   - “有哪些查询改写和扩展方法？HyDE 的原理和局限是什么？”（→ `q.rag.0013`）
   - “多轮对话中追问检索不到内容，怎么设计改写？”（→ `q.rag.0014`）
+  - “多跳复合问题如何做子查询拆解、规范化去重与基于缺失桥接实体的下一跳改写？”（→ `q.rag.0022`）
+  - “多轮对话追问丢失原实体且话题切换被旧助手回复污染，如何定位并修复改写器？”（→ `q.rag.0023`）
 - 回答框架：**为什么原始问题不适合检索 → 技术谱系（改写、扩展、分解、抽象、假设文档、结构化） → 讲清一种代表方法的机制（如 HyDE） → 风险与边界（漂移、延迟、成本） → 保留原查询并融合 → 用评测证明收益**。
 
 ## 动手
 
-仓库内暂无实验。可以参考 RAG_Techniques 的 `query_transformations` 和 `HyDe_Hypothetical_Document_Embedding` 两个 notebook，在同一组问题上比较“原查询”“独立问题改写”“多查询 + RRF”“HyDE”四种方案的 recall@k。
+- **生产故障排障沙盒 `ex.rag.debug-recall-collapse`**（`exercises/rag/debug-recall-collapse/`，约 60 分钟，对应实战编码题 `q.rag.0023`）：修复 `pipeline.py` 中的 `rewrite_query` 缺陷——解决盲拼上一轮助手回复导致的“多轮指代实体被劫持”和“显式话题切换被旧话题污染”两大线上故障，运行 `python3 -m unittest tests.test_recall_collapse.TestMultiTurnQueryRewrite` 验证 `multi_turn_coref` 切片从 `0.33` 恢复至 `1.00`。
+- **多跳实现实验 `ex.rag.agentic-multihop`**（`exercises/rag/agentic-multihop/`，约 60 分钟，对应实战编码题 `q.rag.0022`）：实现 `decompose_query`（复合问题拆解、规范化保序去重、子查询上限与空输出兜底）以及基于证据自评的桥接改写循环，运行 `python3 -m unittest tests.test_agentic_rag.TestDecomposeQuery` 与 `python3 demo.py` 观察单跳 vs 复合拆解 vs 桥接改写的轨迹对比。
+- **延伸对比实验**：参考 RAG_Techniques 的 `query_transformations` 和 `HyDe_Hypothetical_Document_Embedding` 两个 notebook，在同一组问题上比较“原查询”“独立问题改写”“多查询 + RRF”“HyDE”四种方案的 `recall@k` 与延迟增量。
 
 ## 参考来源
 

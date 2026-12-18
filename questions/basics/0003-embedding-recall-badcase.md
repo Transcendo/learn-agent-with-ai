@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.paper-sbert
   - id: src.paper-mteb
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

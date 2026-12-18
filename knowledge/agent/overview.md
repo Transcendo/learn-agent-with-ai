@@ -15,8 +15,8 @@ sources:
     path: docs/chapter1
 related_questions: [q.agent.0002, q.agent.0003, q.agent.0004]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -122,6 +122,39 @@ def handle_ticket_agent(t):
 - **框架**：框架能帮助快速起步，但会把底层提示和响应藏起来，增加调试难度。建议先直接调用 API 理解循环本身，再决定是否引入框架（见 `agent.frameworks`）。
 - **自主性越高，越需要配套措施**：沙箱测试、步数和预算上限、权限控制（见 `agent.safety`）以及可观测性。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：步骤可枚举且带资金副作用的工单，直接交给无约束 Agent
+def handle_refund_bad(ticket):
+    # 风险：模型可能跳过金额风控直接打款、重试导致重复退款，或在异常工单上空转烧预算
+    return agent_loop(goal=ticket.text, tools=[lookup_order, search_policy, issue_refund])
+
+# Production Pattern：Workflow 确定性主干 + 策略门禁 + 有界只读子 Agent
+def handle_refund_prod(ticket, budget=Budget(max_steps=4, max_tokens=6000)):
+    intent = llm_classify_strict(ticket.text, enum=["refund", "inquiry", "other"])
+    if intent != "refund":
+        return kb_qa_workflow(ticket.text)                # 固定路径不引入 Agent 循环
+    order = lookup_order(ticket.order_id)                 # 确定性代码查单，不靠模型猜状态
+    if order.status != "delivered" or order.amount > AUTO_REFUND_LIMIT:
+        # 仅将开放式证据核查交给只读、有预算上限的子 Agent，写操作走人工审批
+        brief = readonly_agent(ticket.text, tools=[search_policy, get_logistics], budget=budget)
+        return escalate_to_human(ticket.id, order=order, evidence=brief)
+    return issue_refund(order.id, idempotency_key=f"refund:{ticket.id}")
+```
+
+### 工程参考量级
+
+以下为选型与容量估算的典型生产工程量级及可推导关系（非特定论文跑分）：
+
+| 架构形态 | 典型 LLM 调用次数 | 端到端延迟量级 | 相对单次调用的成本倍率 | 可靠性与工程边界估算 |
+|---|---|---|---|---|
+| 单次 / 增强型 LLM（RAG） | `1` 次 | `0.8–3 s` | `1×` | 链路最短，作为一切任务的默认基线 |
+| 固定 Workflow（链式 / 路由 / 并行） | `2–5` 次 | `2–8 s`（并行按最慢分支计） | `2–5×` | 独立串行 $n$ 步成功率近似 $p^n$（如 $0.95^5 \approx 0.77$），步骤间加代码校验门禁可局部重试 |
+| 有界自主 Agent（客服排查 / 轻量编码） | `3–15` 步 | `10–60 s`（含工具 I/O） | 未命中缓存约 `5–30×` | 历史逐轮回传使累计输入近似 $N S_0 + \frac{N(N-1)}{2}\Delta$；命中前缀缓存后输入侧单价可显著下降 |
+
+- **选型红线**：如果固定 Workflow 在离线评测集上已经达到业务准确率目标，强行升级成自主 Agent 通常会让 P99 尾延迟与排查成本上升 `3–10×`，应优先保持 Workflow，仅把路径不可预知的局部环节封装为有界子 Agent。
+
 ## 常见误区
 
 - 把“调用了 LLM”“用了工具”“用了某个 Agent 框架”当成 Agent 的定义。
@@ -140,7 +173,7 @@ def handle_ticket_agent(t):
 
 ## 动手
 
-暂无（建议练习：把同一个“工单处理”需求分别实现成 workflow 和 agent，在同一批样例上比较成功率、平均步数和成本）
+**15 分钟最小验证（本机纯 Python）**：构造 10 条模拟电商工单（6 条常规退款/物流查询 + 4 条缺少订单号或涉及特殊赔付政策的异常工单），分别用「固定路由 Workflow（分类 → 查单/查政策 → 生成回复）」和「最多 6 步的受限 Agent 循环」跑完同一批样例（可用确定性脚本回复或本地小模型）。统计并对比两者的任务成功率、平均 LLM 调用次数、累计输入 token 与异常工单处理结果，直观确认“固定主干用 Workflow 控成本与稳定性、开放式异常再交有界 Agent”的选型边界。
 
 ## 参考来源
 

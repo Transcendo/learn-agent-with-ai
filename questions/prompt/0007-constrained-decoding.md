@@ -12,7 +12,7 @@ sources:
   - id: src.outlines
   - id: src.paper-format-restrictions
   - id: src.dottxt-say-what-you-mean
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

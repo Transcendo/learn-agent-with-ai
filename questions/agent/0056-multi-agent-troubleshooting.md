@@ -10,7 +10,7 @@ time_min: 12
 sources:
   - id: src.anthropic-multi-agent-research
   - id: src.paper-mas-failures
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

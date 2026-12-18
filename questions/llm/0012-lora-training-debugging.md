@@ -11,7 +11,7 @@ sources:
   - id: src.paper-lora
   - id: src.paper-qlora
   - id: src.hf-peft
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

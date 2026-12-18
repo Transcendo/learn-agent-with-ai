@@ -10,7 +10,7 @@ time_min: 7
 sources:
   - id: src.paper-transformer
   - id: src.paper-gqa
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

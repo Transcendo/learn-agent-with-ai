@@ -17,10 +17,10 @@ sources:
     path: 08-multi-agent
   - id: src.claude-cookbooks
     path: patterns/agents/orchestrator_workers.ipynb
-related_questions: [q.agent.0055, q.agent.0056]
-related_exercises: []
-status: draft
-updated: 2026-11-17
+related_questions: [q.agent.0055, q.agent.0056, q.agent.0073]
+related_exercises: [ex.agent.subagent-handoff]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -103,6 +103,39 @@ flowchart TD
 
 **实用折中**：主 Agent 保持单线程，负责所有关键决策；子 Agent 只作为一种“工具”，用于需要大量阅读、产出可以压缩的子任务。许多 coding agent 用子 Agent 做代码库检索，就是这种思路。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：共享父历史 + 透传写工具 + 无深度/预算/回传裁剪
+def bad_delegate(parent_msgs, all_tools, subtask):
+    # 把完整父历史和写工具直接交给子 Agent：并行写必冲突，且允许无限递归派发
+    sub_msgs = list(parent_msgs) + [{"role": "user", "content": subtask}]
+    raw_trace = run_loop(sub_msgs, tools=all_tools)   # 数万字原始日志原样灌回父上下文
+    parent_msgs.append({"role": "tool", "content": str(raw_trace)})
+
+# ✅ Production Pattern：只读边界 + 全新隔离窗口 + 深度/预算门禁 + 有界结构化回传
+def safe_delegate(brief: dict, all_tools: dict, budget: SharedBudget, *, depth: int = 0) -> str:
+    if depth >= MAX_DELEGATION_DEPTH or not budget.try_reserve(brief["max_tokens"]):
+        return json.dumps({"status": "partial", "summary": "delegation cap reached"})
+    ro_tools = {k: v for k, v in all_tools.items() if v.read_only}  # 写操作收归单线程主 Agent
+    isolated_msgs = [{"role": "system", "content": SUBAGENT_SYS},
+                     {"role": "user", "content": json.dumps(brief, ensure_ascii=False)}]
+    report = run_subagent_loop(isolated_msgs, tools=ro_tools, max_steps=brief["max_steps"])
+    budget.commit(report.used_tokens)
+    return format_bounded_json(report, max_chars=1200)  # 原始噪声随子窗口销毁，仅回传合法紧凑 JSON
+```
+
+### 工程参考量级
+
+> 以下包含已发布系统的观测参考（标注出处）与可推导的上下文/延迟估算口径，用于判断是否值得引入多智能体：
+
+| 维度 | 典型工程量级 / 推导口径 | 工程决策含义 |
+|---|---|---|
+| Token 成本倍率 | Anthropic 研究系统观测（`src.anthropic-multi-agent-research`）：普通对话 `1×`、单 Agent 约 `4×`、多智能体约 `15×` | 仅高价值、可并行、单窗口装不下的任务值得付出数倍成本；简单任务严禁拆多 Agent |
+| 单上下文二次方膨胀 vs 隔离压缩 | `K` 步单 Agent 每步读入 `Δ` tokens 噪声，累计输入近似 `O(K² · Δ / 2)`；子 Agent 按 `5%–15%` 压缩比回传摘要，主上下文峰值可大幅收敛 | 当探索产生大量一次性噪声（日志、检索页）时，上下文隔离同时带来质量与主窗口成本收益 |
+| 并发扇出与延迟 | 同步并行 `M` 个子 Agent 墙钟耗时约 `max(T_1..T_M) + T_synthesize`；常规扇出 `2–5` 个（重度调研一般 `≤ 10` 个） | 慢子 Agent 会形成长尾木桶效应，必须设单子 Agent 步数/超时上限与 `partial` 降级 |
+| 委派深度与回传预算 | 生产常见委派深度限制 `max_depth = 1–2`；单份结构化回传摘要控制在 `300–1,500 tokens` | 禁止无上限递归派生；大块产出改写共享文件/存储并只回传路径引用（pass-by-reference） |
+
 ## 常见误区
 
 - **“Agent 越多越强”**：角色越多，协调成本和失败点也越多。很多场景下，单 Agent 加上好的上下文管理就足够了。
@@ -115,11 +148,13 @@ flowchart TD
 
 - 高频问法：“什么时候该用多智能体，什么时候不该？”（→ `q.agent.0055`）
 - 排障题：“多 Agent 系统出现重复劳动、结论矛盾、成本暴涨，怎样排查和改进？”（→ `q.agent.0056`）
+- 实战编码题：“实现主从 Agent 上下文隔离派发与结构化摘要回传，并量化对比单 Agent 的上下文污染率与峰值节省”（→ `q.agent.0073`）
 - 回答框架：**单 Agent 的瓶颈 → 多 Agent 的收益（上下文隔离、并行、专精）→ 主要拓扑 → 代价（成本、协调、隐含决策冲突）→ 适用与不适用的条件 → 委派说明、预算、trace 和评测的具体做法**
 
 ## 动手
 
-暂无（建议：用主管-执行者模式实现一个“对比调研”Agent，再与单 Agent 版本比较答案质量、token 和耗时）
+- **核心机制从零实现**：实验 `ex.agent.subagent-handoff`（`exercises/agent/subagent-handoff/`，约 60 分钟，纯标准库）——从零实现主从 Agent 上下文隔离派发框架：双层只读工具权限边界、全新独立上下文窗口、步数耗尽 `status="partial"` 优雅降级、保持合法 JSON 的渐进裁剪回传契约，以及串行/并行派发，并在模拟排障仓库上量化对比单 Agent 与主从模式的峰值上下文节省率与噪声隔离率。
+- **延伸练习**：在真实模型 API 上用主管-执行者模式实现一个“对比调研”Agent，分别用简单事实题与多维度调研题对比单 Agent 与多 Agent 的答案质量、总 token 消耗和端到端耗时。
 
 ## 参考来源
 

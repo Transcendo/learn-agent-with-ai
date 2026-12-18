@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.anthropic-building-effective-agents
   - id: src.paper-llmcompiler
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

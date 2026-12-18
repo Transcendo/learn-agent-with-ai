@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.owasp-llm-top10
   - id: src.paper-llama-guard
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

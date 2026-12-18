@@ -13,7 +13,9 @@ sources:
     reuse: link-only
     trust: B
     topics: [agent.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 8e7cfaac1449512e12d85d8bf10271bfa39a8b9e
 
   - id: src.ms-ai-agents-for-beginners
     title: AI Agents for Beginners（Microsoft，18 课）
@@ -24,7 +26,8 @@ sources:
     reuse: adapt
     trust: B
     topics: [agent.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.hf-agents-course
     title: Hugging Face Agents Course
@@ -35,7 +38,8 @@ sources:
     reuse: adapt
     trust: B
     topics: [agent.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.genai-agents
     title: GenAI_Agents：50+ Agent 技术教程与实现（NirDiamant）
@@ -92,7 +96,9 @@ sources:
     reuse: link-only
     trust: B
     topics: [basics.attention, basics.transformer, llm.pretraining, llm.sft]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 5c086406c49b09a1186f2a68c6db92d343b038ef
 
   - id: src.nanogpt
     title: nanoGPT（karpathy）
@@ -103,7 +109,9 @@ sources:
     reuse: adapt
     trust: B
     topics: [basics.transformer, llm.pretraining]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 3adf61e154c3fe3fca428ad6bc3818b27a3b8291
 
   - id: src.ms-genai-for-beginners
     title: Generative AI for Beginners（Microsoft，21 课）
@@ -114,7 +122,8 @@ sources:
     reuse: adapt
     trust: B
     topics: [prompt.*, rag.*, llm.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 提示词 / RAG ----------
   - id: src.prompt-engineering-guide
@@ -126,7 +135,9 @@ sources:
     reuse: adapt
     trust: B
     topics: [prompt.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 57673726396dd94acb23bdb1e67f27c78ee85a8e
 
   - id: src.rag-techniques
     title: RAG_Techniques（NirDiamant）
@@ -137,7 +148,9 @@ sources:
     reuse: link-only
     trust: C
     topics: [rag.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 2fd7bd0ffe5b8520cfd1a6ee75fcb86fc41bf8c6
 
   # ---------- 面试笔记（主要用作高频考点信号） ----------
   - id: src.llm-interview-note
@@ -173,7 +186,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [prompt.*, agent.tool-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.claude-cookbooks
     title: Claude Cookbooks（Anthropic）
@@ -184,7 +198,9 @@ sources:
     reuse: adapt
     trust: A
     topics: [agent.*, rag.*, prompt.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 6456e20168a6041444f863c702f8b742497b27a1
 
   - id: src.openai-cookbook
     title: OpenAI Cookbook
@@ -195,7 +211,9 @@ sources:
     reuse: adapt
     trust: A
     topics: [agent.*, rag.*, prompt.*, eval.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: e072c7cf5ba84d0a63ca509ecb797e194715c4e9
 
   - id: src.mcp-spec
     title: Model Context Protocol 规范与文档
@@ -207,7 +225,8 @@ sources:
     trust: A
     topics: [agent.mcp]
     notes: 文档站点 https://modelcontextprotocol.io
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-building-effective-agents
     title: Building Effective Agents（Anthropic Engineering）
@@ -218,7 +237,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.overview, agent.loop, agent.planning, sysdesign.method]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-context-engineering
     title: Effective Context Engineering for AI Agents（Anthropic Engineering）
@@ -229,7 +249,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [prompt.context-engineering, agent.memory]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 博客与论文 ----------
   - id: src.lilianweng-agent
@@ -241,7 +262,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.overview, agent.planning, agent.memory, agent.tool-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-react
     title: "ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)"
@@ -252,7 +274,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.react]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-reflexion
     title: "Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al., 2023)"
@@ -263,7 +286,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.reflection]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.awesome-llm
     title: Awesome-LLM（Hannibal046，论文与资源索引）
@@ -286,4 +310,6 @@ sources:
     reuse: link-only
     trust: B
     topics: [eval.*, infra.*, sysdesign.*]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: f375e0065ef19e4f411b809a2f9a2d65582db287

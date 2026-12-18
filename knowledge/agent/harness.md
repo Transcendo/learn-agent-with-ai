@@ -11,10 +11,10 @@ sources:
   - id: src.paper-swe-agent
   - id: src.anthropic-context-engineering
   - id: src.anthropic-claude-code-sandboxing
-related_questions: [q.agent.0057, q.agent.0058]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.agent.0057, q.agent.0058, q.agent.0072, q.sysdesign.0016]
+related_exercises: [ex.agent.mini-harness]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -102,6 +102,47 @@ def run(task):
 | 工具数量与准确性 | 工具越多，选错的概率和上下文开销越大。核心工具保持精简，MCP 工具和 skill 按需加载 |
 | 自建与复用 | 自建 harness 可控性最高，但权限、沙箱、压缩、恢复都要自己实现；也可以基于现成的 Agent SDK 或 CLI 做二次开发（见 `agent.frameworks`） |
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：startswith 路径绕过 + 盲目全量替换 + 切片拆散 tool 配对
+def bad_edit(root: Path, rel: str, old: str, new: str):
+    p = (root / rel).resolve()
+    assert str(p).startswith(str(root.resolve()))  # 漏洞：/tmp/ws_secret 绕过 /tmp/ws
+    p.write_text(p.read_text().replace(old, new))  # 多处匹配静默改坏无关代码
+def bad_compact(messages: list[dict], keep_recent: int = 4):
+    return messages[-keep_recent:]  # 丢弃 system/目标，且拆散 assistant(tool_calls) 与 tool 报 400
+
+# ✅ Production Pattern：relative_to 防穿越 + 唯一精确替换 + 保配对结构化压缩
+def safe_edit(root: Path, rel: str, old: str, new: str) -> str:
+    target = (root / rel).resolve()
+    target.relative_to(root.resolve())  # 越界或 symlink 逃逸直接抛 ValueError
+    text = target.read_text()
+    if not old or (cnt := text.count(old)) != 1:
+        return f"ERROR: expected 1 match, found {cnt}; provide more context"
+    target.write_text(text.replace(old, new, 1))
+    return f"OK: updated {rel}"
+
+def safe_compact(messages: list[dict], keep_recent: int = 4, summarize=default_summarize):
+    head = [m for m in messages[:2] if m["role"] in ("system", "user")]  # 锁定规则与目标
+    body = messages[len(head):]
+    cut = max(0, len(body) - keep_recent)
+    while cut > 0 and body[cut]["role"] == "tool":  # 切点前移，绝不拆散 tool 配对
+        cut -= 1
+    return head + ([{"role": "user", "content": summarize(body[:cut])}] if cut else []) + body[cut:]
+```
+
+### 工程参考量级
+
+> 以下为生产级 Coding Agent Harness 常见工程量级与容量规划参考（随仓库规模、语言工具链与基础设施形态变化）：
+
+| 维度 | 典型工程量级 / 推导口径 | 工程决策含义 |
+|---|---|---|
+| 上下文压缩高水位 | 有效上下文窗口的 **60%–80%** 触发一次结构化压缩（如 200k 窗口设在 `100k–150k tokens`） | 预留 `20%–40%` 余量防单次大文件溢出；**禁止每步滑动淘汰头部**，以保住周期内的 Prompt Cache 前缀命中 |
+| 分层验证闭环耗时 | Tier 1 编辑后同步 Hook（AST/Lint/Typecheck）：`50 ms–3 s`；Tier 2 受影响单测：`5–60 s`；Tier 3 提交前全量回归/E2E：`5–40 min` | 把最便宜的确定性反馈放到每次编辑之后，把耗时测试移到子任务收尾或异步 CI |
+| 沙箱冷启动 vs 快照恢复 | 裸容器现装依赖编译：`1–15 min`；预热池 / CoW 磁盘快照 / microVM 快照恢复：`0.5–5 s` | 高并发云端 Coding Agent 必须做依赖层快照池化，否则冷启动会吞掉大部分墙钟时间 |
+| 长程断点与外置状态 | `50–150` 步任务常跨 `2–5` 次压缩；按“每完成 1 个子任务即落盘进度文件 + 1 次 git commit”设置检查点 | 遭遇宿主机抢占或进程崩溃时回退损失收敛到分钟级单子任务，避免从头返工 |
+
 ## 常见误区
 
 - **“harness 就是一个调 API 的 while 循环”**：真正的难点在上下文、权限、恢复和验证。
@@ -115,11 +156,14 @@ def run(task):
 
 - 高频问法：“一个 coding agent 的 harness 由哪些部分组成？各自解决什么问题？”（→ `q.agent.0057`）
 - 设计 / 场景题：“让 Agent 连续工作几个小时完成一个大任务，上下文会多次溢出，你怎样设计 harness？”（→ `q.agent.0058`）
+- 实战编码题：“用纯标准库实现 Coding Agent Harness 的精确单次编辑、严格优先级权限策略与保配对历史压缩”（→ `q.agent.0072`）
+- 资深系统设计题：“设计支持高并发的云端 Coding Agent 沙箱池化快照、长程断点恢复与防刷测试（Reward Hacking）执行底座”（→ `q.sysdesign.0016`）
 - 回答框架：**模型与 harness 的分工 → 组件清单（上下文、工具/ACI、权限与沙箱、上下文管理、子 Agent、hooks、恢复、可观测）→ 讲深两到三个组件的取舍 → 长任务的外部状态 → 怎样验证 → 怎样评测（见 `eval.agent-eval`、`sysdesign.coding-agent`）**
 
 ## 动手
 
-暂无（建议：在最小 Agent 循环上依次加入“读文件带行号 + 字符串替换编辑”工具、deny 规则、超过阈值后自动摘要压缩，比较加入前后完成同一个小重构任务的步数和成功率）
+- **核心机制从零实现**：实验 `ex.agent.mini-harness`（`exercises/agent/mini-harness/`，约 60 分钟，纯标准库）——从零实现最小 Coding Agent Harness：带 1-based 行号与截断的读文件工具、防路径穿越与拒绝多处歧义匹配的 `edit_file_exact`、严格按 `deny > ask > allow` 裁决且默认拒绝的 `PermissionPolicy`，以及绝不拆散 `assistant(tool_calls)` / `tool` 配对的结构化历史压缩 `compact_history`。
+- **延伸练习**：在 `ex.agent.mini-harness` 基础上追加 `post_tool` Hook（每次编辑后自动跑 `py_compile`）和编辑前文件快照栈 `rollback(step)`，对比加入验证闭环前后完成同一重构任务的步数与成功率。
 
 ## 参考来源
 

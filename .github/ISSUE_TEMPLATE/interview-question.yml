@@ -1,0 +1,46 @@
+name: 真实面试真题投稿
+description: 投稿一道脱敏后的真实 AI / Agent / LLM 面试题（含追问方向）
+title: "[Interview Q] "
+labels: ["interview-question"]
+body:
+  - type: dropdown
+    id: role
+    attributes:
+      label: 目标岗位
+      options:
+        - Agent 工程师 (role.agent-engineer)
+        - 大模型应用工程师 (role.llm-app-engineer)
+        - 大模型算法工程师 (role.llm-algo-engineer)
+        - AI Infra 工程师 (role.ai-infra-engineer)
+    validations:
+      required: true
+  - type: dropdown
+    id: qtype
+    attributes:
+      label: 题型
+      options:
+        - concept
+        - scenario
+        - design
+        - coding
+        - project
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: 面试官原话（请脱敏，不含公司内部机密）
+      placeholder: 请尽量还原面试官的原始问法与上下文约束
+    validations:
+      required: true
+  - type: textarea
+    id: followups
+    attributes:
+      label: 面试官实际追问链
+      placeholder: 1. 追问一...\n2. 追问二...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 你认为最关键的踩分点或踩坑点（可选）

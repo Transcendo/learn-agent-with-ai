@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.paper-graphrag
   - id: src.graphrag-docs
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

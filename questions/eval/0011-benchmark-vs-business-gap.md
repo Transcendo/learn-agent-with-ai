@@ -12,7 +12,7 @@ sources:
   - id: src.paper-rephrased-contamination
   - id: src.paper-livecodebench
   - id: src.paper-mmlu-pro
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

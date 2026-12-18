@@ -17,7 +17,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     notes: 实体图 + 社区摘要 + map-reduce 回答全局性问题；以全面性、多样性等维度与向量 RAG 对比
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.graphrag-docs
     title: GraphRAG 官方文档（Microsoft）
@@ -29,7 +30,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     notes: 索引数据流（TextUnit、实体关系抽取与摘要、层次化 Leiden 社区、社区报告）、Local / Global / DRIFT / Basic 查询模式、FastGraphRAG
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.microsoft-graphrag
     title: microsoft/graphrag（GraphRAG 参考实现）
@@ -41,7 +43,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     pinned_ref: 34b2b67ae4601ad0b47bcd179fbe3f2a23aa0857
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-leiden
     title: "From Louvain to Leiden: Guaranteeing Well-Connected Communities (Traag et al., 2018)"
@@ -53,7 +56,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     notes: GraphRAG 社区检测所用的 Leiden 算法
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-lightrag
     title: "LightRAG: Simple and Fast Retrieval-Augmented Generation (Guo et al., 2024)"
@@ -65,7 +69,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     notes: 图结构与向量结合的双层检索，支持增量更新
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-hipporag
     title: "HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models (Gutiérrez et al., 2024)"
@@ -77,7 +82,8 @@ sources:
     trust: A
     topics: [rag.graph-rag]
     notes: 知识图谱 + Personalized PageRank 做单步多跳检索
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- Computer Use / 浏览器 Agent ----------
   - id: src.claude-docs-computer-use
@@ -90,7 +96,8 @@ sources:
     trust: A
     topics: [agent.computer-use]
     notes: 截图 + 鼠标键盘动作的 agent 循环、坐标缩放、虚拟机隔离与人工确认等安全建议；工具版本与动作列表随时间变化
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-developing-computer-use
     title: Developing a Computer Use Model（Anthropic，2024-10）
@@ -101,7 +108,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.computer-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.claude-quickstarts
     title: anthropics/claude-quickstarts（含 computer-use-demo 参考环境）
@@ -114,7 +122,8 @@ sources:
     topics: [agent.computer-use]
     pinned_ref: 4a4224bdf0e9cfb3332167b69c90457403813625
     notes: 原仓库名 anthropic-quickstarts，已重定向
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.browser-use
     title: browser-use/browser-use（开源浏览器 Agent 库）
@@ -126,7 +135,8 @@ sources:
     trust: B
     topics: [agent.computer-use]
     pinned_ref: 4b5b1b0aa0ab45a1d6a2a31984d37d3e748c0134
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-webarena
     title: "WebArena: A Realistic Web Environment for Building Autonomous Agents (Zhou et al., 2023)"
@@ -138,7 +148,8 @@ sources:
     trust: A
     topics: [agent.computer-use, eval.agent-eval]
     notes: 自托管的可复现网站环境，按功能正确性判定任务完成
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-osworld
     title: "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments (Xie et al., 2024)"
@@ -150,7 +161,8 @@ sources:
     trust: A
     topics: [agent.computer-use, eval.agent-eval]
     notes: 真实操作系统环境，每个任务有初始状态配置和基于执行结果的评测脚本
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-mind2web
     title: "Mind2Web: Towards a Generalist Agent for the Web (Deng et al., 2023)"
@@ -161,7 +173,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.computer-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-seeact
     title: "GPT-4V(ision) is a Generalist Web Agent, if Grounded (Zheng et al., 2024)"
@@ -173,7 +186,8 @@ sources:
     trust: A
     topics: [agent.computer-use]
     notes: SeeAct；指出 grounding（把计划落到具体元素上）是主要瓶颈，结合 HTML 结构与视觉的策略效果最好
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-set-of-mark
     title: "Set-of-Mark Prompting Unleashes Extraordinary Visual Grounding in GPT-4V (Yang et al., 2023)"
@@ -184,7 +198,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.computer-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-webvoyager
     title: "WebVoyager: Building an End-to-End Web Agent with Large Multimodal Models (He et al., 2024)"
@@ -195,7 +210,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [agent.computer-use]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- Deep Research ----------
   - id: src.paper-storm
@@ -208,7 +224,8 @@ sources:
     trust: A
     topics: [sysdesign.deep-research]
     notes: 多视角提问 + 模拟专家对话 + 先列提纲再写作
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.storm
     title: stanford-oval/storm（STORM 参考实现）
@@ -232,7 +249,8 @@ sources:
     trust: B
     topics: [sysdesign.deep-research]
     pinned_ref: 1b7d2e80db9faa586165c60e09096dbbfd483a64
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-deep-research-agents-survey
     title: "Deep Research Agents: A Systematic Examination And Roadmap (Huang et al., 2025)"
@@ -244,7 +262,8 @@ sources:
     trust: A
     topics: [sysdesign.deep-research]
     notes: API 检索与浏览器探索对比；静态与动态 workflow、单智能体与多智能体的分类；现有基准的局限
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-gaia
     title: "GAIA: A Benchmark for General AI Assistants (Mialon et al., 2023)"
@@ -255,7 +274,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [sysdesign.deep-research, eval.agent-eval]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-browsecomp
     title: "BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents (Wei et al., 2025)"
@@ -267,7 +287,8 @@ sources:
     trust: A
     topics: [sysdesign.deep-research, agent.computer-use]
     notes: 难找、相互缠绕的信息检索问题，答案简短便于自动核对
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-factscore
     title: "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation (Min et al., 2023)"
@@ -279,7 +300,8 @@ sources:
     trust: A
     topics: [sysdesign.deep-research, eval.llm-eval]
     notes: 把长文本拆成原子事实，统计被可靠知识源支持的比例
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-alce
     title: "Enabling Large Language Models to Generate Text with Citations (ALCE, Gao et al., 2023)"
@@ -291,4 +313,5 @@ sources:
     trust: A
     topics: [sysdesign.deep-research, rag.evaluation]
     notes: 引用质量的自动评测（引用召回与引用精确度）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

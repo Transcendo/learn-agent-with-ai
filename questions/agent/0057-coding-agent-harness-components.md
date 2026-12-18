@@ -11,7 +11,7 @@ sources:
   - id: src.claude-code-docs
   - id: src.paper-swe-agent
   - id: src.anthropic-context-engineering
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

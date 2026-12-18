@@ -16,7 +16,8 @@ sources:
     trust: B
     topics: [eval.llm-eval, infra.observability]
     notes: 分层评测（断言单测 → 人工与模型评测 → A/B）、先看数据与 trace 的实践经验
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.claude-docs-eval
     title: Define success criteria and build evaluations（Claude 文档）
@@ -27,7 +28,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.llm-eval, eval.llm-as-judge]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-agent-evals
     title: Demystifying evals for AI agents（Anthropic Engineering）
@@ -39,7 +41,8 @@ sources:
     trust: A
     topics: [eval.agent-eval, eval.llm-eval, eval.llm-as-judge]
     notes: task / trial / grader / transcript / outcome 术语，三类评分器，pass@k 与 pass^k，评测环境隔离
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- LLM-as-a-Judge ----------
   - id: src.paper-mt-bench-judge
@@ -52,7 +55,8 @@ sources:
     trust: A
     topics: [eval.llm-as-judge, eval.benchmarks]
     notes: 系统讨论位置偏差、冗长偏差、自我增强偏差与判分能力局限，以及与人类偏好的一致性
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-g-eval
     title: "G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment (Liu et al., 2023)"
@@ -63,7 +67,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.llm-as-judge]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llm-not-fair-evaluators
     title: "Large Language Models are not Fair Evaluators (Wang et al., 2023)"
@@ -75,7 +80,8 @@ sources:
     trust: A
     topics: [eval.llm-as-judge]
     notes: 位置偏差及其校准方法
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llm-self-preference
     title: "LLM Evaluators Recognize and Favor Their Own Generations (Panickssery et al., 2024)"
@@ -87,7 +93,8 @@ sources:
     trust: A
     topics: [eval.llm-as-judge]
     notes: 自我偏好偏差
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.eugeneyan-llm-evaluators
     title: Evaluating the Effectiveness of LLM-Evaluators (aka LLM-as-Judge)（Eugene Yan）
@@ -99,7 +106,8 @@ sources:
     trust: B
     topics: [eval.llm-as-judge]
     notes: LLM 评估器相关研究的综述与实践建议
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- Agent 评测与环境基准 ----------
   - id: src.paper-swe-bench
@@ -111,7 +119,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.agent-eval, eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-tau-bench
     title: "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (Yao et al., 2024)"
@@ -123,7 +132,8 @@ sources:
     trust: A
     topics: [eval.agent-eval, eval.benchmarks]
     notes: 模拟用户 + 领域 API + 策略文档；以数据库最终状态判定成功；提出 pass^k 可靠性指标
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-agentbench
     title: "AgentBench: Evaluating LLMs as Agents (Liu et al., 2023)"
@@ -134,7 +144,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [eval.agent-eval, eval.benchmarks]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 可观测性 ----------
   - id: src.otel-genai-semconv
@@ -147,7 +158,8 @@ sources:
     trust: A
     topics: [infra.observability]
     notes: 2026 年起从 open-telemetry/semantic-conventions 迁出；规范仍处于 Development 状态，属性命名可能变化
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 成本与延迟 ----------
   - id: src.claude-docs-prompt-caching
@@ -159,7 +171,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.cost-latency]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-frugalgpt
     title: "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance (Chen et al., 2023)"
@@ -171,7 +184,8 @@ sources:
     trust: A
     topics: [infra.cost-latency]
     notes: LLM 级联（cascade）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-routellm
     title: "RouteLLM: Learning to Route LLMs with Preference Data (Ong et al., 2024)"
@@ -183,7 +197,8 @@ sources:
     trust: A
     topics: [infra.cost-latency]
     notes: 用偏好数据训练强/弱模型路由器
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 护栏 ----------
   - id: src.paper-llama-guard
@@ -195,4 +210,5 @@ sources:
     reuse: link-only
     trust: A
     topics: [infra.guardrails]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

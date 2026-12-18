@@ -11,7 +11,7 @@ sources:
   - id: src.paper-rewrite-retrieve-read
   - id: src.rag-techniques
     path: all_rag_techniques/query_transformations.ipynb
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

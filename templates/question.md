@@ -5,10 +5,11 @@ topics: [<主主题 ID>]         # 第一个为主主题
 type: concept                 # concept | scenario | design | coding | project
 difficulty: 3                 # 1 入门 · 3 中级岗位标准 · 5 资深/专家
 roles: []                     # 空 = 通用
+exercise:                     # 可选，coding 题关联的实验 ID（如 ex.agent.mini-harness），非 coding 题可删
 interview_weight: medium      # high | medium | low
 time_min: 5
 sources: []
-status: draft
+status: reviewed
 updated: YYYY-MM-DD
 ---
 
@@ -34,8 +35,12 @@ updated: YYYY-MM-DD
 
 ## 追问链
 
-1. ……
-2. ……
+1. **追问**：……
+   - **深水区踩分点**：……
+   - **伪回答警示**：……
+2. **追问**：……
+   - **深水区踩分点**：……
+   - **伪回答警示**：……
 
 ## 常见错误 / 减分项
 

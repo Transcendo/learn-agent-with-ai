@@ -11,7 +11,7 @@ sources:
   - id: src.paper-self-consistency
   - id: src.paper-pal
   - id: src.paper-tree-of-thoughts
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

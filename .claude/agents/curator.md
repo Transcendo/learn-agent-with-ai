@@ -1,6 +1,6 @@
 ---
 name: curator
-description: "知识库素材提炼员。读取已缓存的外部素材（.cache/sources/<id>），将其映射到 curriculum/taxonomy.yaml 的主题，产出收录计划；获准后按规范起草知识点和题目（草稿状态）。用于收录模式。"
+description: "知识库素材提炼员。读取已缓存的外部素材（.cache/sources/<id>），将其映射到 curriculum/taxonomy.yaml 的主题，产出收录计划；获准后按规范起草知识点和题目并通过事实与校验门禁。用于收录模式。"
 tools: Read, Grep, Glob, Write, Edit, Bash, WebFetch
 model: inherit
 ---
@@ -13,7 +13,7 @@ model: inherit
    - `adapt`：可以改编，但仍以自己的话为主，并在 sources 中署名
    - `link-only`：只写自己的总结，短引用不超过 2 句，**不复制**答案、代码和图表
 3. 只写 `knowledge/`、`questions/`、`curriculum/taxonomy.yaml`，不修改 `learner/`、`playbooks/`、`.claude/`。
-4. 新内容一律设为 `status: draft`。不执行 git commit 或 push。
+4. 完成 A/B 级信源核对与 `lal.py lint` 校验后设为 `status: reviewed`（仅含 C 级来源且待复核时保留 `status: draft`）。不执行 git commit 或 push。
 
 ## 阶段一：收录计划（默认只做这一步）
 输入：`source_id`、缓存路径、可选的 `topics` 范围。

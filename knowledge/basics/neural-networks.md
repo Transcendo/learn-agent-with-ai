@@ -15,7 +15,7 @@ sources:
   - id: src.paper-zero
 related_questions: [q.basics.0006, q.basics.0007, q.basics.0010]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

@@ -16,10 +16,10 @@ sources:
     path: capabilities/contextual-embeddings/guide.ipynb
   - id: src.rag-techniques
     path: all_rag_techniques/fusion_retrieval.ipynb
-related_questions: [q.rag.0007, q.rag.0008, q.rag.0009]
-related_exercises: [ex.rag.naive-to-hybrid]
-status: draft
-updated: 2026-11-18
+related_questions: [q.rag.0007, q.rag.0008, q.rag.0009, q.rag.0023, q.sysdesign.0017]
+related_exercises: [ex.rag.naive-to-hybrid, ex.rag.debug-recall-collapse]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -115,6 +115,48 @@ flowchart LR
 - **ANN 调参**：用 Flat 精确检索的结果作为参照，测量 ANN 的召回率，在召回、延迟、内存三者之间找平衡点。
 - **权限和多租户**：在检索层强制过滤或按租户分区，不要依赖生成阶段做过滤。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：尺度未校准直接相加，或 RRF 写错成 0-based + 覆写(=)且不去重
+def fuse_bad_raw(bm25_hits, dense_hits):
+    # 隐患1：BM25 无上界(0~25)，余弦仅 [0,1]，直接相加等于完全退化成纯 BM25
+    scores = {d: s for d, s in bm25_hits}
+    for d, s in dense_hits: scores[d] = scores.get(d, 0.0) + s
+    return sorted(scores.items(), key=lambda kv: -kv[1])
+
+def rrf_bad(rankings, k=60):
+    scores = {}
+    for ranking in rankings:
+        for rank, cid in enumerate(ranking):            # 隐患2：0-based 排名偏移
+            scores[cid] = 1.0 / (k + rank)              # 隐患3：覆写而非 +=，BM25 #1 被 Dense #9 覆盖！
+    return sorted(scores.items(), key=lambda kv: -kv[1])
+
+# Production Pattern：1-based 排名 + 单路去重 + 跨路加权累加(+=) + 确定性平局排序
+def rrf_prod(rankings, weights=None, k=60):
+    weights = weights or [1.0] * len(rankings)
+    scores = {}
+    for ranking, w in zip(rankings, weights):
+        seen = set()                                    # 防单路内重复 ID 重复加分
+        for rank, cid in enumerate(ranking, start=1):
+            if cid in seen: continue
+            seen.add(cid)
+            scores[cid] = scores.get(cid, 0.0) + w / (k + rank)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+```
+
+### 工程参考量级
+
+以下为向量索引容量估算、检索延迟与 RRF 平滑常数的典型生产量级及可推导公式（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 实例估算与工程含义 |
+|---|---|---|
+| 原始向量存储 | $M_{\text{raw}} = N \times d \times b$（FP32=4 B，FP16=2 B，SQ8=1 B，Binary=0.125 B） | `1M × 1024d` FP32 ≈ `4.1 GB`；`500M × 1024d` FP16 ≈ `1.0 TB` |
+| HNSW 内存总开销 | 原始向量 + 邻接图指针与元数据，通常为 $1.5\text{–}2.0 \times M_{\text{raw}}$ | `500M` 向量纯内存 HNSW 需 `1.5–2.0 TB RAM`，亿级规模需 SQ8/PQ/Binary 量化 + DiskANN 磁盘分层，将热内存压低 `4–8×` |
+| 检索阶段 P95 延迟 | BM25 单分片 `5–30 ms`；HNSW 内存 `5–25 ms`；DiskANN `15–60 ms` | 两路并行扇出 + 前置 ACL 过滤 + RRF 融合通常控制在 `30–120 ms` |
+| RRF 平滑常数 $k$ 的头部斜率 | 1-based 下第 1 名 `1/(k+1)`，第 2 名 `1/(k+2)` | `k=60` 时双路第 10 名（`2/70 ≈ 0.0286`）稳压单路第 1 名（`1/61 ≈ 0.0164`）；若误设 `k=1`，单路偶发第 1 名（`0.50`）碾压双路第 5 名（`0.33`），退化为单路主导 |
+| 召回截断深度配比 | 单路 `top_n = 30–100` → RRF 融合后留 `30–100` 进精排 → 最终 `top_k = 5–10` | `top_n` 过小（如仅取 5）会让仅在单路排 6–15 名的跨路共识文档直接丢失 |
+
 ## 常见误区
 
 - **向量检索一定比关键词检索好**：遇到专有名词、编号、领域外数据时，BM25 经常更好。
@@ -129,11 +171,15 @@ flowchart LR
   - “向量检索和 BM25 的原理与区别？为什么要用混合检索？”（→ `q.rag.0007`）
   - “两路检索结果怎么融合？写出 RRF 公式。”（→ `q.rag.0008`）
   - “千万级向量加权限过滤，怎么做索引选型和调优？”（→ `q.rag.0009`）
+  - “混合检索 RRF 上线后出现精确错误码文档掉出 Top-5，如何排查并修复 0-based 排名与覆写缺陷？”（→ `q.rag.0023`）
+  - “亿级文档实时增删、5 分钟 ACL 生效的混合检索 + GraphRAG 协同问答系统怎么做存储与前置过滤设计？”（→ `q.sysdesign.0017`）
 - 回答框架：**双编码器机制 → BM25 三要素（IDF、tf 饱和、长度归一化） → 两者的错误模式互补 → 融合方式（RRF 与加权） → ANN 索引的召回、延迟、内存权衡 → 过滤与权限 → 用 recall@k 验证**。
 
 ## 动手
 
-实验 `ex.rag.naive-to-hybrid`（`exercises/rag/naive-to-hybrid/`，约 60 分钟，只用 Python 标准库）：在同一个评测集上分别实现 BM25 和一个玩具版稠密检索，再用 RRF 融合两路结果，对比各方案的 recall@k，亲眼看到“精确匹配”和“模糊匹配”各自失败的查询。注意：实验中的“稠密检索”是字符 n-gram TF-IDF 加余弦相似度，只能模拟 embedding 对词形变化和拼写错误的容忍，**没有真正的语义**（例如认不出“显存”和“GPU 内存”是一回事），换成真实 embedding 模型后结论可能不同。延伸阅读：RAG_Techniques 中的 `fusion_retrieval` notebook。
+- **从零实现实验 `ex.rag.naive-to-hybrid`**（`exercises/rag/naive-to-hybrid/`，约 60 分钟，只用 Python 标准库）：在同一个评测集上分别实现 BM25 和一个玩具版稠密检索，再用 RRF 融合两路结果，对比各方案的 recall@k，亲眼看到“精确匹配”和“模糊匹配”各自失败的查询。注意：实验中的“稠密检索”是字符 n-gram TF-IDF 加余弦相似度，只能模拟 embedding 对词形变化和拼写错误的容忍，**没有真正的语义**（例如认不出“显存”和“GPU 内存”是一回事），换成真实 embedding 模型后结论可能不同。
+- **生产故障排障沙盒 `ex.rag.debug-recall-collapse`**（`exercises/rag/debug-recall-collapse/`，约 60 分钟，对应实战编码题 `q.rag.0023`）：复现 `rrf_fuse` 中“0-based 排名 + 覆写 `=` 导致 BM25 #1 精确错误码文档反被 Dense #9 覆盖踢出 Top-5”的真实事故，运行 `python3 demo.py -v` 对比单路与融合 trace，并用 `python3 -m unittest tests.test_recall_collapse.TestRRFFusion` 验证修复效果。
+- **延伸阅读**：RAG_Techniques 中的 `fusion_retrieval` notebook。
 
 ## 参考来源
 

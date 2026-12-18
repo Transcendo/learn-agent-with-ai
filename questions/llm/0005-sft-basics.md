@@ -10,7 +10,7 @@ time_min: 6
 sources:
   - id: src.paper-instructgpt
   - id: src.paper-lima
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

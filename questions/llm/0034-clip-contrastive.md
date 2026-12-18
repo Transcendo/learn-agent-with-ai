@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.paper-clip
   - id: src.paper-siglip
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

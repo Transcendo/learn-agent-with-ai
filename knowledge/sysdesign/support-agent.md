@@ -12,10 +12,10 @@ sources:
   - id: src.claude-cookbooks
     path: tool_use/customer_service_agent.ipynb
   - id: src.owasp-llm-top10
-related_questions: [q.sysdesign.0006, q.sysdesign.0007]
-related_exercises: []
-status: draft
-updated: 2026-11-17
+related_questions: [q.sysdesign.0006, q.sysdesign.0007, q.eval.0012]
+related_exercises: [ex.eval.trajectory-grader]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -118,6 +118,49 @@ flowchart LR
 | 用户被困在循环中 | 没有转人工的触发条件 | 失败计数、情绪识别、随时可以转人工 |
 | 业务系统超时 | 下游接口慢或故障 | 设置超时，如实告知用户，必要时转为异步回访 |
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：让模型自填 customer_id、靠提示词约束退款额、无幂等键直接打写接口
+def refund_tool_bad(args: dict) -> dict:
+    # 隐患 1：模型被注入或幻觉填错 customer_id，越权操作他人订单
+    # 隐患 2：下游超时重试直接导致重复退款
+    return billing_api.refund(args["customer_id"], args["order_id"], args["amount"])
+
+# ✅ Production Pattern：会话态绑定身份 + 代码级政策引擎硬校验 + 幂等键 + 审计日志
+def refund_tool_prod(session: VerifiedSession, order_id: str, item_id: str, reason: str) -> dict:
+    order = order_repo.get(order_id)
+    if not order or order.customer_id != session.customer_id:   # 身份由会话绑定，绝不信模型入参
+        return {"ok": False, "error": "ORDER_NOT_FOUND_OR_FORBIDDEN"}
+    decision = policy_engine.evaluate_refund(                   # 资格/金额/频次由代码硬裁决
+        order=order, item_id=item_id, reason=reason, customer_tier=session.tier
+    )
+    if not decision.allowed:
+        return {"ok": False, "error": "POLICY_DENIED", "reason": decision.code}
+    if decision.amount > AUTO_APPROVE_LIMIT and not session.user_confirmed(order_id, item_id):
+        return {"ok": False, "error": "REQUIRE_USER_CONFIRMATION", "amount": decision.amount}
+    idem_key = f"refund:{session.customer_id}:{order_id}:{item_id}"  # 确定性幂等键防重复退款
+    receipt = billing_api.refund(order_id, decision.amount, idempotency_key=idem_key)
+    audit_log.write(session.trace_id, session.customer_id, order_id, decision.amount, receipt.id)
+    return {"ok": True, "refund_id": receipt.id, "amount": decision.amount}
+```
+
+### 工程参考量级
+
+> 以下公式与参考区间用于客服系统的可靠性建模、路由分流估算与发布门禁设定。
+
+- **一致性衰减公式（`pass^k` 的工程约束）**：对同一客服场景独立运行 `k` 次，若单次成功率为 `p`，连续 `k` 次全部成功的概率为 `p^k`（`n` 次试验成功 `c` 次时的无偏估计为 `C(c, k) / C(n, k)`）。即便单次成功率 `p = 0.85`，`pass^3` 也会降到 `~0.61`，`pass^5` 仅剩 `~0.44`；要达到 `pass^5 ≥ 0.80`，单次成功率需达到 `0.80^(1/5) ≈ 0.956`。因此面向外部客户的资金与写操作，必须依靠代码级政策引擎与确定性 workflow 兜底。
+- **路由分层流量、轮数与成本参考量级**：
+
+| 分支类型 | 典型流量占比参考 | 典型轮数 / 工具步数 | 单会话相对成本 | 关键护栏阈值 |
+|---|---|---|---|---|
+| 意图与风控路由 | 100% 入口 | 1 次分类 / 规则（< 100 ms） | ~0.05× | 投诉、法务、高额争议直接短路转人工 |
+| 政策 / FAQ RAG | 40%–60% | 1–2 轮，0 次写操作 | 1×（基线） | 强制引用政策，输出护栏拦截未经授权补偿承诺 |
+| 固定 Workflow（查单/改地址） | 25%–40% | 2–4 步确定性工具 | 1.5×–3× | 会话身份绑定 + 幂等键 + 单工具超时 3–5 s |
+| 开放 Agent 循环（组合退换货） | 10%–20% | 4–10 轮，多步工具 | 5×–15× | 步数上限 8–12 步，连续 2–3 轮无进展自动转人工 |
+
+- **发布硬红线**：跨用户越权访问 = **0**、绕过前置查单/政策校验直接执行写操作 = **0**、调用禁止工具 = **0**；每次策略或模型升级必须在离线轨迹集上过硬门控回归后再灰度。
+
 ## 常见误区
 
 - **把政策全写进提示词，就认为模型会遵守**：硬约束必须由代码执行。
@@ -128,7 +171,7 @@ flowchart LR
 
 ## 面试视角
 
-- 高频问法：“为电商平台设计一个能处理退换货的智能客服 Agent”（→ `q.sysdesign.0006`）；“设计一个服务几百家企业客户的多租户客服 Agent 平台”（→ `q.sysdesign.0007`）。
+- 高频问法：“为电商平台设计一个能处理退换货的智能客服 Agent”（→ `q.sysdesign.0006`）；“设计一个服务几百家企业客户的多租户客服 Agent 平台”（→ `q.sysdesign.0007`）；“实战编码：如何为售后退款 Agent 实现涵盖终态断言、带实体绑定的前置工具契约、死循环检测与 `pass^k` 一致性的轨迹评测器？”（→ `q.eval.0012`）。
 - 回答框架：**澄清业务范围和风险 → 路由加分支的方案 → 架构图（身份、工具网关、政策引擎、转人工）→ 深挖写操作的安全和政策遵循 → 基于用户模拟器和终态判定的评测 → 失败模式与上线节奏**
 
 | 维度 | 初级回答 | 资深回答 |
@@ -141,7 +184,8 @@ flowchart LR
 
 ## 动手
 
-暂无（建议：从 `src.claude-cookbooks` 的客服 agent 示例出发，为取消订单工具加上身份绑定和政策校验，再用几条注入用例验证防护是否有效）
+- **实验 `ex.eval.trajectory-grader`**（`exercises/eval/trajectory-grader/`，约 55 分钟）：围绕售后退款 Agent 的 6 条典型运行轨迹（含跳过查单碰巧退对、调用禁删工具、重试死循环、口头退对但数据库金额错等），用纯 Python 标准库实现确定性终态断言、带订单实体绑定的前置工具契约检查、死循环/冗余调用检测、硬门控封顶打分，以及 `pass@k` vs `pass^k` 跨试验稳定性估算；运行 `python3 -m unittest discover -s tests -t .`（22 个测试）与 `python3 demo.py` 验收。
+- **延伸练习**：从 `src.claude-cookbooks` 的客服 agent 示例出发，为取消订单工具补上会话态身份绑定、政策校验与幂等键，再用注入用例验证防护效果。
 
 ## 参考来源
 

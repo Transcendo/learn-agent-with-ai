@@ -11,7 +11,7 @@ sources:
   - id: src.paper-scaling-laws
   - id: src.nanogpt
     path: model.py
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

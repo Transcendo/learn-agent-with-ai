@@ -22,10 +22,10 @@ sources:
   - id: src.aie-book
     path: chapter-summaries.md
     anchor: Chapter 9. Inference Optimization
-related_questions: [q.llm.0050, q.llm.0051, q.llm.0052]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.llm.0050, q.llm.0051, q.llm.0052, q.llm.0053, q.infra.0017]
+related_exercises: [ex.llm.kv-cache-budget]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -120,6 +120,51 @@ flowchart TB
 
 落地顺序建议：先用成熟引擎拿到连续批处理、分页 KV 和前缀缓存这些“默认收益”；再用**真实的输入 / 输出长度分布**压测，看瓶颈在 TTFT 还是 TPOT、在算力还是显存；最后针对性地上投机解码、量化或分离部署。每一步都要同时看延迟分位数、吞吐和质量回归。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：把 GQA 当 MHA 算、漏乘 K/V 因子 2、不判 OOM、硬编码 Decode=只读权重
+def plan_serving_bad(model, gpu, seq_len: int, batch: int) -> tuple[int, float]:
+    kv_per_tok = model.layers * model.q_heads * model.head_dim * 2  # 漏乘 2(K/V) 且误用 q_heads（GQA 错估 4x-8x）
+    max_b = int(gpu.vram_gb * 1e9 / (kv_per_tok * seq_len))         # 没扣权重与激活显存，也没按 GiB 换算，必 OOM
+    tpot_ms = (model.weight_bytes / gpu.bw_bytes_s) * 1000          # 漏算 KV 带宽读取，也忽略大 Batch 算力拐点
+    return max_b, tpot_ms
+
+# ✅ Production Pattern：精确 GQA KV 显存 + TP 可用池 OOM 保护 + 统一 Roofline 瓶颈判定
+def plan_serving_prod(model, gpu, seq_len: int, batch: int, tp: int = 1) -> dict:
+    GIB = 1024 ** 3
+    kv_per_tok = 2 * model.layers * model.kv_heads * model.head_dim * model.kv_bytes  # 2=K/V，严格按 kv_heads
+    weight_per_gpu_gib = (model.params_b * 1e9 * model.weight_bytes / tp) / GIB
+    avail_kv_per_gpu = gpu.vram_gb * 0.9 - weight_per_gpu_gib - 2.0  # 扣 10% 余量/碎片与 2 GiB 激活缓冲
+    max_batch = 0 if avail_kv_per_gpu <= 0 else int((avail_kv_per_gpu * tp * GIB) // (kv_per_tok * seq_len))
+    active_p = model.params_b * 1e9
+    dec_flops = 2 * active_p * batch + 4 * model.layers * batch * seq_len * model.hidden_size
+    dec_bytes = active_p * model.weight_bytes + kv_per_tok * batch * seq_len  # Decode 必读激活权重 + 全量历史 KV
+    t_comp = dec_flops / (gpu.eff_flops_s * tp)
+    t_mem = dec_bytes / (gpu.eff_bw_bytes_s * tp)
+    tpot_ms = max(t_comp, t_mem) * 1000.0                            # 统一 Roofline，不预设算力或带宽瓶颈
+    return {"max_batch": max_batch, "tpot_ms": tpot_ms, "bound": "compute" if t_comp >= t_mem else "memory"}
+```
+
+### 工程参考量级
+
+> 以下数值均由 Transformer 结构公式与 GPU 标称硬件规格严格推导（按 `1 GiB = 1024^3 B`），可直接用于容量评审与面试纸面估算。
+
+- **典型结构 KV Cache 精确推导量级**（`KV_bytes/tok = 2 × L × n_kv × d_head × bytes_per_elem`）：
+
+| 模型结构规格（示意） | `L / n_q / n_kv / d_head` | 单 Token KV | 单请求 8K 上下文 | 单请求 32K 上下文 | 相对同规模 MHA 压缩比 |
+|---|---|---|---|---|---|
+| 经典 7B MHA（BF16） | `32 / 32 / 32 / 128` | `512 KiB` | `4.0 GiB` | `16.0 GiB` | `1×`（基线） |
+| 8B GQA（如 Llama-3-8B，BF16） | `32 / 32 / 8 / 128` | `128 KiB` | `1.0 GiB` | `4.0 GiB` | **`4×`** |
+| 70B GQA（如 Llama-3-70B，BF16） | `80 / 64 / 8 / 128` | `320 KiB` | `2.5 GiB` | `10.0 GiB` | **`8×`** |
+| 70B GQA + FP8 KV（1B/elem） | `80 / 64 / 8 / 128` | `160 KiB` | `1.25 GiB` | `5.0 GiB` | **`16×`** |
+
+- **Roofline 硬件拐点（Ridge Point）与关键推论**：
+  - 硬件拐点 `RP = Effective_FLOPS / Effective_HBM_BW`（`FLOPs/Byte`）。按稠密 FP16 标称规格及常见有效利用率（算力 ~60%、带宽 ~75%）推导：
+    - **A100 80GB SXM**（312 TFLOPS / 2039 GB/s）：峰值拐点约 `153`，有效拐点约 **`122 FLOPs/Byte`**；
+    - **H100 80GB SXM**（989 TFLOPS / 3350 GB/s）：峰值拐点约 `295`，有效拐点约 **`236 FLOPs/Byte`**。
+  - **并发与加速推论**：`batch = 1` Decode 算术强度仅约 **1–2 FLOPs/Byte**（> 99% 算力闲置等显存搬运）；70B BF16（权重 ~130.4 GiB）在 80GB 卡上从 `TP=2` 扩到 `TP=4` 时，单卡权重由 `65.2 GiB` 降至 `32.6 GiB`，可用 KV 池**超线性跃升**；投机解码在独立接受率 `α = 0.8, k = 4` 下单次验证期望产出 `(1 - 0.8^5) / (1 - 0.8) ≈ 3.36` tokens，仅在算术强度远低于硬件拐点（低并发带宽受限）时收益最大。
+
 ## 常见误区
 
 - **“KV Cache 能减少预填充的计算”**：它避免的是解码阶段对历史 token 的重复计算；减少预填充的是前缀缓存。
@@ -134,11 +179,14 @@ flowchart TB
 - 高频问法：“prefill 和 decode 有什么区别？各自的瓶颈是什么？常见优化分别作用在哪个阶段？”（→ `q.llm.0050`）
 - 高频问法：“投机解码的原理是什么？为什么不改变输出分布？什么时候没有收益？”（→ `q.llm.0051`）
 - 高频问法：“一个 Agent 服务的 TTFT 和 GPU 利用率都不理想，你会怎么从推理侧优化？”（→ `q.llm.0052`）
+- 高频问法：“实战编码：手写 MHA/GQA KV Cache 显存、TP 并发上限与 Roofline Prefill/Decode 延迟预算器”（→ `q.llm.0053`）
+- 高频问法：“系统设计：设计支持 128K 长上下文与高命中 Prompt Cache 的 PD 分离推理集群”（→ `q.infra.0017`）
 - 回答框架：**两个阶段与瓶颈（算力 vs 带宽）→ KV Cache 的构成与大小 → 按“吞吐 / 延迟 / 显存”归类手段 → 每个手段的前提和代价 → 用真实负载压测验证**。AI Infra 岗会追问调度和 kernel 细节，算法岗更关注投机解码的正确性证明和接受率。
 
 ## 动手
 
-暂无实验。可以用任一开源推理引擎（如 vLLM、SGLang）跑一个小模型：分别测试并发 1、8、32 下的 TTFT、TPOT 和总吞吐，再打开前缀缓存，用共享长系统提示的请求对比 TTFT 的变化。
+- **实验 `ex.llm.kv-cache-budget`**（`exercises/llm/kv-cache-budget/`，约 55 分钟）：用纯 Python 标准库从零实现 KV Cache 字节与显存估算、TP 组最大并发 Batch（含 OOM 保护）、Prefill/Decode 算术强度与 Roofline TTFT/TPOT 估算及 Prompt Cache 成本计算 7 个核心函数，量化对比 MHA vs GQA、TP 扩展对并发的超线性提升与大小 Batch 下的瓶颈切换；运行 `python3 -m unittest discover -s tests -t .`（18 个测试）与 `python3 demo.py` 验收。
+- **延伸实测**：用开源推理引擎（如 vLLM、SGLang）部署一个小模型，分别在并发 1、8、32 下压测 TTFT、TPOT 与总吞吐，再开启前缀缓存对比共享长系统提示请求的 TTFT 变化。
 
 ## 参考来源
 

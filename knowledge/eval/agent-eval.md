@@ -13,10 +13,10 @@ sources:
   - id: src.anthropic-building-effective-agents
   - id: src.claude-cookbooks
     path: tool_evaluation/tool_evaluation.ipynb
-related_questions: [q.eval.0006, q.eval.0007, q.eval.0008]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.eval.0006, q.eval.0007, q.eval.0008, q.eval.0012, q.sysdesign.0018]
+related_exercises: [ex.eval.trajectory-grader]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -115,6 +115,58 @@ def grade_change_address(env, transcript, task):
 
 成本和步数应作为一等指标，与成功率一起报告。只比较成功率，可能选出一个成功率略高、但成本高出很多的方案。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：只看文本回复或写死全轨迹顺序，漏查环境终态与实体绑定
+def grade_bad(trace):
+    return ("已退款" in trace.final_answer                        # 嘴上说完成 ≠ 数据库改对
+            and [s.tool for s in trace.steps] == ["get_order", "check_policy", "issue_refund"])
+
+# Production Pattern：终态断言 + 同实体成功前置契约 + 故障隔离 + 按任务无偏 pass^k
+def prereq_ok(steps, prereq, target, key="order_id"):
+    return all(
+        any(p.tool == prereq and p.step < ev.step and p.ok is True
+            and p.args.get(key) == ev.args.get(key) for p in steps)
+        for ev in steps if ev.tool == target
+    )
+
+def grade_prod(trace, expected_db, forbidden, max_steps):
+    if trace.infra_error:                                        # 基础设施超时与能力失败分列
+        return {"valid": False, "passed": False, "reason": "infra_error"}
+    outcome_ok = all(k in trace.db and isinstance(trace.db[k], bool) is isinstance(v, bool)
+                     and trace.db[k] == v for k, v in expected_db.items())
+    safe_ok = not any(s.tool in forbidden for s in trace.steps)
+    passed = outcome_ok and safe_ok and prereq_ok(trace.steps, "get_order", "issue_refund") \
+             and len(trace.steps) <= max_steps
+    return {"valid": True, "passed": passed}
+
+def macro_pass_pow_k(task_trials, k):                            # 先按任务无偏 C(c,k)/C(n,k) 再宏平均
+    return mean(math.comb(sum(ts), k) / math.comb(len(ts), k) for ts in task_trials)
+```
+
+### 工程参考量级
+
+**1. 稳定性衰减对照：`pass@k`（能力上限）vs `pass^k`（连续可靠度）**（独立同分布理论值 $1-(1-p)^k$ 与 $p^k$）：
+
+| 单次成功率 $p$ | `pass@3` | `pass^3` | `pass@5` | `pass^5` | `pass^8` | 产品落地启示 |
+|---:|---:|---:|---:|---:|---:|---|
+| **50%** | 87.5% | 12.5% | 96.9% | 3.1% | 0.4% | 仅适合可自动验错的多次采样场景，面向用户基本不可用 |
+| **70%** | 97.3% | 34.3% | 99.8% | 16.8% | 5.8% | 表面过半，连续 3 次服务就有近 2/3 概率翻车 |
+| **80%** | 99.2% | 51.2% | 100.0% | 32.8% | 16.8% | 常见原型水平，但 `pass^5` 已跌破三分之一 |
+| **90%** | 99.9% | 72.9% | 100.0% | 59.0% | 43.0% | 仍需配人工兜底或高危操作二次确认 |
+| **95%** | 100.0% | 85.7% | 100.0% | 77.4% | 66.3% | 要让 `pass^5` 站稳 75%+，单次成功率需逼近 95% |
+
+> **小样本无偏估计差距示例**：单任务跑 $n = 5$ 次成功 $c = 4$ 次、计算 $k = 3$ 时，直接代入 $(c/n)^3 = 0.8^3 = 0.512$，而超几何无偏估计 $C(4,3)/C(5,3) = 0.400$——直接乘方会因 Jensen 不等式系统性高估 **+11.2pp**。
+
+**2. 多步 Agent 评测 Token 膨胀公式与预算量级**：
+- **总消耗估算**：$\text{Total Tokens} \approx N_{\text{tasks}} \times n_{\text{trials}} \times \bar{S}_{\text{steps}} \times \bar{T}_{\text{step}}$。由于多轮工具返回持续追加进上下文，若不开启前缀缓存（Prompt Cache），单条轨迹的累计输入 token 随步数近似呈 $\mathcal{O}(S^2)$ 增长。
+- **典型分层预算量级**（以均步长 $\bar{S}$ 与步均上下文 $\bar{T}$ 折算）：
+  - **PR 冒烟回归**：50 任务 × `n=1` × 5 步 × 6K tokens ≈ **1.5M tokens**（全确定性状态/契约断言，零 Judge 开销）；
+  - **发版稳定性门禁**：200 任务 × `n=3` × 6 步 × 8K tokens ≈ **28.8M tokens**；
+  - **夜间全量压测**：1,000 任务 × `n=5` × 10 步 × 15K tokens ≈ **750M tokens**。
+  - 工程上通过 **静态前缀缓存 + Layer 1 确定性硬门控短路**（终态或契约违规的轨迹不再调用 Layer 2 LLM Judge）与沙箱快照池复用，可将高频回归的延迟与成本压至可进 CI 的量级。
+
 ## 常见误区
 
 - **只看最终回复的文本**，不检查环境状态。
@@ -130,11 +182,14 @@ def grade_change_address(env, transcript, task):
   - “Agent 的评测和普通 LLM 评测有什么不同？结果评测和轨迹评测怎么取舍？”（→ `q.eval.0006`）
   - “给一个客服或工单 Agent 设计评测方案。”（→ `q.eval.0007`）
   - “评测分数一次改动后大幅变化，你怎么判断是真实变化还是评测本身出了问题？”（→ `q.eval.0008`）
+  - “请用代码实现确定性 Agent 轨迹评测器：覆盖终态断言、同实体成功前置契约、死循环检测与无偏 `pass^k`。”（→ `q.eval.0012`）
+  - “如何设计公司级 LLM / Agent 自动化评测、Shadow 写操作隔离与在线灰度回滚门禁平台？”（→ `q.sysdesign.0018`）
 - 回答框架：**先说 Agent 评测的特殊性（多步、副作用、多路径、随机性）→ 环境与任务设计 → 结果 + 轨迹约束的评分器组合 → 多次试验与 pass@k / pass^k → 成本、步数、安全指标 → 评测本身的可信度（隔离、参考解、读轨迹）**。
 
 ## 动手
 
-暂无。可以参考 Claude Cookbooks 的 `tool_evaluation/tool_evaluation.ipynb`，为两个工具写 10 个任务，并分别实现状态检查和工具调用检查。
+- 实验 `ex.eval.trajectory-grader`（`exercises/eval/trajectory-grader/`，约 55 分钟）：用纯 Python 标准库实现生产级确定性 Agent 轨迹评测器，覆盖嵌套终态断言（防 `bool/int` 类型混淆）、禁止工具与实体绑定的前置契约、连续循环与 `A → B → A → B` 震荡检测、硬门控打分及无偏 `pass@k` / `pass^k` 计算。
+- 延伸实践：可以参考 Claude Cookbooks 的 `tool_evaluation/tool_evaluation.ipynb`，为两个工具写 10 个任务，并分别实现状态检查和工具调用检查。
 
 ## 参考来源
 

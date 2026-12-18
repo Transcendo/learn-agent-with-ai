@@ -10,7 +10,7 @@ time_min: 6
 sources:
   - id: src.lilianweng-prompt-engineering
   - id: src.paper-gpt3
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

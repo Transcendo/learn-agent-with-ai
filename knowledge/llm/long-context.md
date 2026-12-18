@@ -21,7 +21,7 @@ sources:
   - id: src.chroma-context-rot
 related_questions: [q.llm.0030, q.llm.0031, q.llm.0032]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

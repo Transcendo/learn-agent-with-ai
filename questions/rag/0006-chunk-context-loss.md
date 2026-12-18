@@ -11,7 +11,7 @@ sources:
   - id: src.anthropic-contextual-retrieval
   - id: src.paper-late-chunking
   - id: src.paper-dense-x-retrieval
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

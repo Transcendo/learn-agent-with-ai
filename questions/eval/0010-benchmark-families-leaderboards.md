@@ -14,7 +14,7 @@ sources:
   - id: src.paper-chatbot-arena
   - id: src.paper-ruler
   - id: src.lm-evaluation-harness
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

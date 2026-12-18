@@ -15,10 +15,10 @@ sources:
   - id: src.anthropic-building-effective-agents
   - id: src.rag-techniques
     path: all_rag_techniques/Agentic_RAG.ipynb
-related_questions: [q.rag.0018, q.rag.0019]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.rag.0018, q.rag.0019, q.rag.0022]
+related_exercises: [ex.rag.agentic-multihop]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -112,6 +112,47 @@ def agentic_rag(question, user, max_steps=6):
 - **安全**：网页搜索结果和文档内容可能包含提示注入，检索工具只读，权限在工具层强制执行（→ `agent.safety`）。
 - **评测**：除了最终答案的正确性，还要看轨迹指标：检索次数、无效检索比例、是否检索到必要的证据、成本和延迟分布（→ `eval.agent-eval`）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：死跑满跳数 + 证据不去重 + 无重复查询熔断 + 缺证据依然自由生成（极易张冠李戴）
+def multihop_bad(question, retriever, llm, max_hops=3):
+    q, pool = question, []
+    for _ in range(max_hops):                             # 隐患1：1 跳就够也硬跑满 3 跳，延迟成本白翻 3 倍
+        pool.extend(retriever.search(q, top_k=3))         # 隐患2：重复文档挤爆上下文；无停滞检测原地打转
+        q = llm(f"根据已有资料改写下一跳查询：{pool}\n问题：{question}")
+    return llm(f"请尽量回答问题：{question}\n资料：{pool}") # 隐患3：断链缺桥接时照样编造近似实体数据
+
+# Production Pattern：去重合并 + 零证据保护自评 + 1 跳早停 + 停滞/跳数熔断拒答 + 落地引用过滤
+def multihop_prod(question, retriever, reasoner, max_hops=3, top_k=3, max_chunks=6):
+    queries = decompose_query(reasoner, question, max_subqueries=3)
+    pool, seen = [], set()
+    for hop in range(1, max_hops + 1):
+        seen.update(normalize_query(q) for q in queries)
+        hits = [with_hop(c, hop) for q in queries for c in retriever.search(q, top_k=top_k)]
+        pool = dedupe_and_merge(pool, hits, max_chunks=max_chunks)    # 按 doc_id 保最高分与首次跳数
+        grade = assess_evidence(reasoner, question, pool)             # 零证据时强制 sufficient=False
+        if grade.sufficient:                                          # 证据充分立刻早停
+            ans = reasoner.synthesize(question, pool)
+            return {"answer": ans, "abstained": False, "citations": extract_grounded_citations(ans, pool)}
+        nxt = grade.rewritten_query
+        if hop == max_hops or not nxt or normalize_query(nxt) in seen:
+            return {"answer": f"证据不足（缺失：{grade.missing_info}），拒绝编造。", "abstained": True, "citations": []}
+        queries = [nxt]
+```
+
+### 工程参考量级
+
+以下为 Agentic 多跳检索的延迟累加、成本倍率与护栏阈值的典型生产量级与推导公式（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 工程解读 |
+|---|---|---|
+| **串行多跳总延迟** | $T_{\text{total}} \approx T_{\text{decomp}} + H \cdot (T_{\text{ret}} + T_{\text{grade}}) + T_{\text{syn}}$ | 轻量模型自评（`250–600 ms`）+ 检索（`30–120 ms`）+ 强模型合成（`1.0–2.5 s`）：`1` 跳早停约 `1.5–3.2 s`，`3` 跳约 `2.5–5.5 s`；若拆解与自评也用重模型，3 跳常飙至 `6–15 s` |
+| **路由分流对均值成本的影响** | $\bar{C} = (1 - \alpha)\cdot 1 + \alpha \cdot M_{\text{agent}}$（$\alpha$ 为进入多跳循环的流量占比） | 未分流（$\alpha=1$）时全量成本常为单跳 RAG 的 **`2.5–6×`**；若前置路由将 `70%–85%` 简单题分流至单跳快通道（$\alpha=0.15\text{–}0.30$），全量均值成本倍率可压回 **`1.3–2.0×`** |
+| **关键护栏默认阈值** | `max_hops = 3–4`；单跳 `max_subqueries = 2–3`（并发检索）；证据池 `max_chunks = 6–10` | 超过 4 跳后召回边际收益骤降而跑偏风险剧增；单跳复合子查询并发执行可避免多 1 跳串行耗时 |
+| **停滞与预算熔断** | 规范化查询重复 `1` 次或连续 `2` 跳 `new_doc_ids == []` 立即熔断；单请求硬超时 `10–25 s` | 触发熔断走确定性拒答模板，**严禁再调自由生成模型凑字数** |
+| **自评器误差的非对称代价** | 假阳性（缺证据误判充分）→ 静默幻觉；假阴性（充分误判不足）→ 多跑 `1–2` 跳延迟与费用 | 需在“充分 / 缺桥接 / 不可答”三分类集上单独校准自评器，高敏业务宁可多查一跳或拒答也不放行缺桥接合成 |
+
 ## 常见误区
 
 - **Agentic RAG 一定比传统 RAG 好**：对简单的 FAQ 类问题，它只会更慢、更贵、更不稳定。
@@ -125,11 +166,13 @@ def agentic_rag(question, user, max_steps=6):
 - 高频问法：
   - “什么是 Agentic RAG？和传统 RAG 的本质区别是什么？什么时候用？”（→ `q.rag.0018`）
   - “设计一个能回答多跳问题的 Agentic RAG，怎么控制成本和防止失控？”（→ `q.rag.0019`）
+  - “从零实现一个确定性的 Agentic 多跳检索闭环，如何处理 1 跳早停、跨跳证据去重与停滞熔断拒答？”（→ `q.rag.0022`）
 - 回答框架：**传统 RAG 的隐含假设及其失效场景 → 控制权谱系（路由 → 迭代检索 → 自我纠正 → 完全 Agent） → 代表方法的机制（Self-RAG、CRAG、IRCoT） → 工具与证据设计 → 上限、去重、路由等控制手段 → 轨迹级评测 → 什么时候不该用**。
 
 ## 动手
 
-仓库内暂无实验。可以参考 RAG_Techniques 中的 `Agentic_RAG`、`self_rag`、`crag` 等 notebook；也可以在 `agent.loop` 的最小循环上，加一个 `search_kb` 工具和重复查询检测，用几道多跳问题观察轨迹。
+- **从零实现实验 `ex.rag.agentic-multihop`**（`exercises/rag/agentic-multihop/`，约 60 分钟，纯 Python 3.9+ 标准库，对应实战编码题 `q.rag.0022`）：在 18 篇企业内部工程文档上实现 `decompose_query`、`assess_evidence`、`dedupe_and_merge` 与 `run_agentic_rag`，亲手打通 6 类典型轨迹（1 跳早停、复合拆解、2 跳/3 跳桥接、断链不可答拒答、重复查询停滞熔断）与幻觉引用过滤。在作答目录运行验收与轨迹对比：`python3 -m unittest discover -s tests -t .`（22 条用例）与 `python3 demo.py`。
+- **延伸参考**：参考 RAG_Techniques 中的 `Agentic_RAG`、`self_rag`、`crag` 等 notebook；也可以尝试在 `ex.rag.agentic-multihop` 的进阶任务中增加“连续 2 跳无新文档入池（`new_doc_ids == []`）”的语义停滞熔断与前置复杂度路由。
 
 ## 参考来源
 

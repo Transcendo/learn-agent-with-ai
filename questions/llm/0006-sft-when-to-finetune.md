@@ -11,7 +11,7 @@ sources:
   - id: src.paper-finetune-new-knowledge
   - id: src.paper-finetune-safety
   - id: src.paper-lima
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

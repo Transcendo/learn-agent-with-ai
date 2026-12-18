@@ -11,7 +11,7 @@ sources:
   - id: src.paper-process-outcome-feedback
   - id: src.paper-lets-verify-step-by-step
   - id: src.paper-deepseek-r1
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

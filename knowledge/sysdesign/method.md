@@ -13,8 +13,8 @@ sources:
   - id: src.owasp-llm-top10
 related_questions: [q.sysdesign.0001, q.sysdesign.0002, q.sysdesign.0003]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -159,6 +159,48 @@ flowchart LR
 | 实时生成 vs 预计算 | 输入千变万化 | 输入可枚举（如固定报表的摘要） |
 | 自动执行 vs 人工确认 | 操作可逆、风险低 | 操作不可逆，或涉及资金、权限 |
 | 自建 vs 采购 | 核心能力、数据敏感 | 通用能力、需要快速上线 |
+
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：直连单供应商、无预算与超时上限、直接信任自由文本输出
+def handle_request_bad(user_query: str) -> dict:
+    raw = openai_client.chat("flagship-model", user_query)  # 供应商抖动即雪崩，无成本边界
+    return json.loads(raw)                                  # 格式跑偏或幻觉字段直接引发 500
+
+# ✅ Production Pattern：模型网关 + 预算/超时硬闸门 + 校验与降级 + 埋点回流
+def handle_request_prod(req: Request, gw: ModelGateway, budget: BudgetGuard) -> Result:
+    model = route_model(req.intent, req.risk_tier)          # 简单请求走小模型，高风险走强模型
+    budget.check_or_raise(req.tenant_id, est_tokens=req.est_tokens)
+    for candidate in (model, gw.fallback_of(model)):        # 主备降级，屏蔽单点供应商故障
+        try:
+            resp = gw.call(candidate, req.messages, schema=AnswerSchema, timeout_s=12.0)
+            parsed = AnswerSchema.model_validate_json(resp.text)
+            if not verify_grounding(parsed, req.evidence):  # 关键论断脱离证据则拒答/降级
+                return Result.abstain("insufficient_evidence", trace_id=req.trace_id)
+            emit_trace(req.trace_id, candidate, resp.usage, resp.ttft_ms)
+            return Result.ok(parsed, trace_id=req.trace_id)
+        except (TimeoutError, ValidationError) as err:
+            emit_error(req.trace_id, candidate, type(err).__name__)
+    return Result.degraded_fallback(req.trace_id)           # 熔断兜底（人工或安全默认响应）
+```
+
+### 工程参考量级
+
+> 以下为生产系统设计的典型数量级参考与可推导公式，具体数值随模型规格与业务负载变化，需以离线/线上实测为准。
+
+- **多步 Agent 输入膨胀公式**：单次请求成本 `Cost = (N_in × P_in + N_out × P_out) / 10^6`（主流云端 API 输出单价通常约为输入的 **3×–5×**）。若 Agent 串行执行 `K` 步，初始前缀为 `C_0`、每步新增上下文 `Δ`，未命中缓存时累计输入为 `K·C_0 + K(K-1)/2 · Δ`，呈 **O(K²)** 增长；只有保持静态前缀命中 Prompt Cache，新增预填充计算才接近 **O(K)**。
+- **架构形态的延迟与成本量级锚点**：
+
+| 架构形态 | 典型首响（TTFT）目标 | 典型端到端耗时 | 单任务相对成本量级 | 适用边界 |
+|---|---|---|---|---|
+| 规则 / 轻量分类路由 | 5–30 ms | 10–50 ms | ~0.01× | 高并发入口意图分流与风控拦截 |
+| 单次提示词 + 流式生成 | 0.3–1.5 s | 2–10 s | 1×（基线） | 摘要、改写、单步信息抽取 |
+| 固定流水线 RAG（检 + 排 + 生） | 0.5–2.0 s | 3–12 s | 1.5×–3× | 企业知识问答、强引用合规查询 |
+| 多步 Agent（5–15 步） | 1–3 s（首步反馈） | 15–90 s | 5×–20× | 排障、多工具事务、交互式 Coding |
+| 异步长程 / Deep Research | 异步进度推送 | 2–30 min | 20×–100×+ | 深度调研报告、后台修 Issue 提 PR |
+
+- **冷启动评测与灰度门禁量级**：冷启动离线黄金集通常从 **50–200 条**真实采样起步（显式覆盖典型、长尾、对抗与必拒答四类切片）；发布遵循 `Shadow (0%) → 内部试用 → 1% / 5% / 20% Canary → 全量`，并事先写死硬红线回滚条件（越权泄露为 0、解析失败率或 P95 延迟超限即自动回滚）。
 
 ## 常见误区
 

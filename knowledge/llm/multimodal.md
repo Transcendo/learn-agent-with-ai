@@ -17,10 +17,10 @@ sources:
   - id: src.paper-vqvae
   - id: src.paper-qwen2-vl
   - id: src.paper-pope
-related_questions: [q.llm.0033, q.llm.0034, q.llm.0035]
+related_questions: [q.llm.0033, q.llm.0034, q.llm.0035, q.sysdesign.0015]
 related_exercises: []
-status: draft
-updated: 2026-11-18
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR

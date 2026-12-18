@@ -13,7 +13,7 @@ sources:
   - id: src.tiktoken
 related_questions: [q.llm.0001, q.llm.0002]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

@@ -17,10 +17,12 @@
   rebuild    从 events.jsonl 全量重算派生状态
 
 维护者命令：
-  lint              校验全部内容（schema、ID、交叉引用、rubric 权重）
+  lint              校验全部内容（schema、ID、交叉引用、rubric 权重、保鲜期）
   coverage          内容覆盖率与建设优先级
   verify-exercises  验证实验：参考答案通过测试、起始代码不通过
   calibrate         评分员校准：对比 grader 打分与用例的预期区间
+  export-site       导出静态文档站所需的 JSON 数据契约（catalog.json）
+  sync-sources      激活与巡检外部素材状态（ingested / pinned_ref / 上游变更）
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ ROOT = Path(os.environ.get("LAL_ROOT") or Path(__file__).resolve().parent.parent
 
 STATUSES = {"draft", "reviewed", "deprecated"}
 LEVELS = {"L1", "L2", "L3"}
+VOLATILITIES = {"high": 90, "medium": 180, "low": 365}
 WEIGHTS = {"high": 3, "medium": 2, "low": 1}
 INTERVIEW_WEIGHT = {"high": 2, "medium": 1, "low": 0}
 Q_TYPES = ["concept", "scenario", "design", "coding", "project"]
@@ -834,21 +837,26 @@ def cmd_pick(args):
         pr = 3 * gap(ts[0]) + INTERVIEW_WEIGHT.get(m.get("interview_weight"), 1)
         pr += 1 if days is None or days >= 14 else 0
         # slot：配额中的题型（scenario 计入 concept 配额）；type：题目本身的题型
-        cands.append({"id": qid, "path": q["path"], "title": m.get("title"), "topic": ts[0],
-                      "type": m.get("type"), "slot": "concept" if m.get("type") == "scenario" else m.get("type"),
-                      "difficulty": m.get("difficulty"), "time_min": m.get("time_min"),
-                      "status": m.get("status"), "priority": round(pr, 2), "last_asked": la})
+        cand = {"id": qid, "path": q["path"], "title": m.get("title"), "topic": ts[0],
+                "type": m.get("type"), "slot": "concept" if m.get("type") == "scenario" else m.get("type"),
+                "difficulty": m.get("difficulty"), "time_min": m.get("time_min"),
+                "status": m.get("status"), "priority": round(pr, 2), "last_asked": la}
+        if m.get("exercise"):
+            cand["exercise"] = m["exercise"]
+        cands.append(cand)
     cands.sort(key=lambda c: (-c["priority"], abs((c["difficulty"] or 3) - start)))
 
     mix = role.get("interview_mix") or {"concept": 1}
     if args.type != "mixed":
         mix = {args.type: 1}
     slots = _alloc(args.n, mix)
-    if not [e for e in repo.exercises.values() if any(in_focus(t) for t in e["meta"].get("topics") or [])]:
+    has_coding_q = any(c["slot"] == "coding" for c in cands)
+    has_ex = bool([e for e in repo.exercises.values() if any(in_focus(t) for t in e["meta"].get("topics") or [])])
+    if not has_coding_q and not has_ex:
         slots["concept"] = slots.get("concept", 0) + slots.pop("coding", 0)
     selected, used, shortage = [], set(), {}
-    # 没有简历项目时，项目深挖改用题库中的通用项目题（type: project）
-    bank_types = ["concept", "design"] + ([] if prof.get("resume_projects") else ["project"])
+    # 没有简历项目时，项目深挖改用题库中的通用项目题（type: project）；coding 优先从题库抽实战题
+    bank_types = ["concept", "design", "coding"] + ([] if prof.get("resume_projects") else ["project"])
 
     def take(qtype, k):
         # 同一场尽量不出主主题相同的题；不够时再放宽
@@ -871,6 +879,10 @@ def cmd_pick(args):
         used |= {c["id"] for c in pool}
         if slots.get(qtype, 0) > len(pool) and qtype != "project":
             shortage[qtype] = slots[qtype] - len(pool)
+    # coding 题库不足且有对应实验时，剩余配额转为 coding_slots 从 exercises/ 抽选
+    coding_slots = 0
+    if shortage.get("coding", 0) > 0 and has_ex:
+        coding_slots = shortage.pop("coding")
     # project_slots：仍需基于简历现场出题的项目深挖题数；没有简历时，题库不够的部分改为临时概念题
     project_slots = slots.get("project", 0) - sum(1 for c in selected if c["slot"] == "project")
     if not prof.get("resume_projects") and project_slots > 0:
@@ -897,7 +909,7 @@ def cmd_pick(args):
                    "note": (repo.notes.get(t) or {}).get("path")} for t in chosen]
     result = {"role": role_id, "start_difficulty": start, "slots": slots, "selected": selected,
               "reserve": reserve, "adhoc_needed": sum(shortage.values()), "adhoc": adhoc,
-              "project_slots": max(0, project_slots), "coding_slots": slots.get("coding", 0),
+              "project_slots": max(0, project_slots), "coding_slots": coding_slots,
               "recent_excluded": recent_excluded}
     lines = [f"岗位 {role_id} · 起始难度 {start} · 题型配额 {slots}" +
              (f" · 已排除 7 天内答过的 {recent_excluded} 题" if recent_excluded else "")]
@@ -1162,13 +1174,16 @@ def _req(repo, where, meta, fields):
             repo.err(where, f"缺少必填字段 {f}")
 
 
-def lint(repo: Repo):
+def lint(repo: Repo, check_stale: bool = False):
     topics = repo.topics
+    stale_notes = []
     for tid, t in topics.items():
         if not tid.startswith(t["domain"] + "."):
             repo.err("curriculum/taxonomy.yaml", f"{tid} 不以领域 {t['domain']}. 开头")
         if t.get("level") not in LEVELS:
             repo.err("curriculum/taxonomy.yaml", f"{tid} level 非法：{t.get('level')}")
+        if t.get("volatility") is not None and t.get("volatility") not in VOLATILITIES:
+            repo.err("curriculum/taxonomy.yaml", f"{tid} volatility 非法：{t.get('volatility')}")
     for sid, s in repo.sources.items():
         w = f"{s.get('_file', 'sources')}#{sid}"
         _req(repo, w, s, ["id", "title", "url", "type", "lang", "license", "reuse", "trust", "status"])
@@ -1224,6 +1239,8 @@ def lint(repo: Repo):
         for s in m.get("sources") or []:
             if (s or {}).get("id") not in repo.sources:
                 repo.err(w, f"未登记的素材：{(s or {}).get('id')}")
+        if m.get("exercise") and m["exercise"] not in repo.exercises:
+            repo.err(w, f"exercise 中的实验不存在：{m['exercise']}")
         if not m.get("sources") and not nid.startswith("career."):
             repo.err(w, "sources 至少 1 条")
         for q in m.get("related_questions") or []:
@@ -1238,6 +1255,18 @@ def lint(repo: Repo):
             repo.err(w, f"缺少章节：{missing}")
         elif [t for t in titles if t in NOTE_SECTIONS] != NOTE_SECTIONS:
             repo.warn(w, "章节顺序与规范不一致")
+        if check_stale and m.get("updated"):
+            try:
+                upd = date.fromisoformat(str(m["updated"]))
+                vol = topics[nid].get("volatility") or "medium"
+                max_days = VOLATILITIES.get(vol, 180)
+                age = (today() - upd).days
+                if age > max_days:
+                    stale_notes.append({"topic": nid, "title": m.get("title"), "volatility": vol,
+                                        "updated": upd.isoformat(), "age_days": age,
+                                        "max_days": max_days, "path": w})
+            except ValueError:
+                repo.err(w, f"updated 日期格式错误：{m.get('updated')}")
     for qid, q in repo.questions.items():
         m, w = q["meta"], q["path"]
         _req(repo, w, m, ["id", "title", "type", "difficulty", "interview_weight", "status", "updated"])
@@ -1273,6 +1302,8 @@ def lint(repo: Repo):
         for s in m.get("sources") or []:
             if (s or {}).get("id") not in repo.sources:
                 repo.err(w, f"未登记的素材：{(s or {}).get('id')}")
+        if m.get("exercise") and m["exercise"] not in repo.exercises:
+            repo.err(w, f"exercise 中的实验不存在：{m['exercise']}")
         secs = dict(sections(q["body"]))
         missing = [s for s in Q_SECTIONS if s not in secs]
         if missing:
@@ -1295,19 +1326,38 @@ def lint(repo: Repo):
         for sub in ("starter", "tests"):
             if not (repo.root / w / sub).is_dir():
                 repo.err(w, f"缺少 {sub}/ 目录")
+    stale_notes.sort(key=lambda x: (-x["age_days"], x["topic"]))
+    return stale_notes
 
 
 def cmd_lint(args):
     repo = Repo()
-    lint(repo)
+    stale = lint(repo, check_stale=getattr(args, "check_stale", False))
+    if getattr(args, "json", False):
+        payload = {"errors": repo.errors, "warnings": repo.warnings, "stale_notes": stale,
+                   "counts": {"topics": len(repo.topics), "notes": len(repo.notes),
+                              "questions": len(repo.questions), "exercises": len(repo.exercises),
+                              "sources": len(repo.sources)}}
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        bad = bool(repo.errors) or (getattr(args, "fail_on_stale", False) and bool(stale))
+        sys.exit(1 if bad else 0)
     for e in repo.errors:
         print(f"错误  {e}")
     for w in repo.warnings:
         print(f"警告  {w}")
+    if getattr(args, "check_stale", False):
+        if stale:
+            print(f"\n保鲜期提醒（{len(stale)} 篇超过周期）：")
+            for st in stale:
+                print(f"  超期  {st['topic']} [{st['volatility']}] 已过 {st['age_days']} 天"
+                      f"（上限 {st['max_days']} 天，updated {st['updated']}）")
+        else:
+            print("\n保鲜期检查：全部知识点均在保鲜期内")
     print(f"\n{len(repo.topics)} 个主题 · {len(repo.notes)} 个知识点 · {len(repo.questions)} 道题 · "
           f"{len(repo.exercises)} 个实验 · {len(repo.sources)} 条素材 —— "
           f"{len(repo.errors)} 个错误，{len(repo.warnings)} 个警告")
-    sys.exit(1 if repo.errors else 0)
+    bad = bool(repo.errors) or (getattr(args, "fail_on_stale", False) and bool(stale))
+    sys.exit(1 if bad else 0)
 
 
 def cmd_calibrate(args):
@@ -1443,6 +1493,317 @@ def cmd_coverage(args):
     emit({"summary": head, "rows": rows}, args.json, "\n".join(out))
 
 
+def _calibration_summary(repo: Repo) -> dict:
+    cases_path = repo.root / "evals/grader/cases.jsonl"
+    summary: dict = {"total_cases": 0, "questions_covered": 0, "latest_run": None,
+                     "graded": 0, "in_range": 0, "in_range_rate": None, "order_violations": None}
+    if not cases_path.exists():
+        return summary
+    cases = {}
+    for line in cases_path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            c = json.loads(line)
+            cases[c["id"]] = c
+    summary["total_cases"] = len(cases)
+    summary["questions_covered"] = len({c["question_id"] for c in cases.values()})
+    res_dir = repo.root / "evals/grader/results"
+    if not res_dir.is_dir():
+        return summary
+    files = sorted(res_dir.glob("*.jsonl"))
+    if not files:
+        return summary
+    latest = files[-1]
+    results = {}
+    for line in latest.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            r = json.loads(line)
+            results[r["case_id"]] = float(r["score"])
+    order = {"good": 2, "medium": 1, "bad": 0}
+    by_q: dict = {}
+    graded, in_range = 0, 0
+    for cid, c in cases.items():
+        if cid not in results:
+            continue
+        s = results[cid]
+        lo, hi = c["expected"][:2]
+        graded += 1
+        in_range += int(lo <= s <= hi)
+        if not c.get("distractor"):
+            by_q.setdefault(c["question_id"], []).append((order[c["level"]], s))
+    violations = 0
+    for items in by_q.values():
+        for a in items:
+            for b in items:
+                if a[0] > b[0] and a[1] <= b[1]:
+                    violations += 1
+    summary.update({
+        "latest_run": latest.name,
+        "graded": graded,
+        "in_range": in_range,
+        "in_range_rate": round(in_range / graded, 4) if graded else None,
+        "order_violations": violations,
+    })
+    return summary
+
+
+def cmd_export_site(args):
+    """导出静态文档与课程预览站所需的 JSON 数据契约。"""
+    repo = Repo()
+    q_types: dict = {}
+    deep_probe = 0
+    high_weight_q = 0
+    questions_out = []
+    for qid, q in sorted(repo.questions.items()):
+        m = q["meta"]
+        qt = m.get("type") or "concept"
+        q_types[qt] = q_types.get(qt, 0) + 1
+        if m.get("interview_weight") == "high":
+            high_weight_q += 1
+        secs = dict(sections(q["body"]))
+        fu = secs.get("追问链", "")
+        if "深水区踩分点" in fu:
+            deep_probe += 1
+        questions_out.append({
+            "id": qid, "title": m.get("title"), "domain": qid.split(".")[1] if "." in qid else "",
+            "topics": m.get("topics") or [], "type": qt, "difficulty": m.get("difficulty"),
+            "roles": m.get("roles") or [], "exercise": m.get("exercise"),
+            "interview_weight": m.get("interview_weight"), "time_min": m.get("time_min"),
+            "sources": m.get("sources") or [], "status": m.get("status"),
+            "updated": str(m.get("updated") or ""), "path": q["path"],
+            "prompt": secs.get("题目", ""), "intent": secs.get("考察意图", ""),
+            "reference": secs.get("参考答案要点", ""),
+            "rubric": [{"point": pt, "weight": wt} for pt, wt in rubric_rows(secs.get("评分 Rubric", ""))],
+            "followups": fu, "mistakes": secs.get("常见错误 / 减分项", ""),
+        })
+
+    exercises_out = []
+    ex_tracks = {"build": 0, "debugging": 0}
+    for eid, e in sorted(repo.exercises.items()):
+        m = e["meta"]
+        track = "debugging" if "debug-" in eid else "build"
+        ex_tracks[track] += 1
+        exercises_out.append({
+            "id": eid, "title": m.get("title"), "domain": eid.split(".")[1] if "." in eid else "",
+            "track": track, "topics": m.get("topics") or [], "difficulty": m.get("difficulty"),
+            "time_min": m.get("time_min"), "language": m.get("language"), "run": m.get("run"),
+            "status": m.get("status"), "updated": str(m.get("updated") or ""),
+            "path": e["path"], "body": e["body"],
+            "sections": [{"title": t, "content": c} for t, c in sections(e["body"])],
+        })
+
+    notes_out = []
+    for nid, n in sorted(repo.notes.items()):
+        m = n["meta"]
+        tinfo = repo.topics.get(nid) or {}
+        notes_out.append({
+            "id": nid, "title": m.get("title"), "domain": tinfo.get("domain") or nid.split(".")[0],
+            "level": m.get("level"), "volatility": tinfo.get("volatility", "medium"),
+            "prerequisites": m.get("prerequisites") or [], "tags": m.get("tags") or [],
+            "interview_weight": m.get("interview_weight"), "sources": m.get("sources") or [],
+            "related_questions": m.get("related_questions") or [],
+            "related_exercises": m.get("related_exercises") or [],
+            "status": m.get("status"), "updated": str(m.get("updated") or ""),
+            "path": n["path"], "body": n["body"],
+            "sections": [{"title": t, "content": c} for t, c in sections(n["body"])],
+        })
+
+    taxonomy_out = []
+    for did, d in repo.domains.items():
+        t_list = []
+        for t in d.get("topics") or []:
+            tid = t["id"]
+            note = repo.notes.get(tid)
+            meta = (note or {}).get("meta") or {}
+            t_list.append({
+                "id": tid, "title": t.get("title"), "level": t.get("level"),
+                "volatility": t.get("volatility", "medium"),
+                "prerequisites": meta.get("prerequisites") or [],
+                "interview_weight": meta.get("interview_weight"),
+                "has_note": note is not None,
+                "question_count": len(repo.questions_for_topic(tid, primary_only=True)),
+                "exercise_ids": sorted(eid for eid, ex in repo.exercises.items()
+                                       if tid in (ex["meta"].get("topics") or [])),
+            })
+        taxonomy_out.append({"id": did, "title": d.get("title"), "topics": t_list})
+
+    roles_out = [{k: v for k, v in r.items() if not k.startswith("_")} for _, r in sorted(repo.roles.items())]
+    paths_out = [{k: v for k, v in p.items() if not k.startswith("_")} for _, p in sorted(repo.paths.items())]
+    sources_out = [{k: v for k, v in s.items() if not k.startswith("_")} for _, s in sorted(repo.sources.items())]
+
+    payload = {
+        "schema_version": 2,
+        "generated_at": today().isoformat(),
+        "stats": {
+            "topics": len(repo.topics), "notes": len(repo.notes), "questions": len(repo.questions),
+            "exercises": len(repo.exercises), "sources": len(repo.sources),
+            "question_types": q_types, "exercise_tracks": ex_tracks,
+            "high_weight_questions": high_weight_q, "deep_probe_questions": deep_probe,
+        },
+        "taxonomy": taxonomy_out, "roles": roles_out, "paths": paths_out,
+        "notes": notes_out, "questions": questions_out, "exercises": exercises_out,
+        "sources": sources_out, "calibration_summary": _calibration_summary(repo),
+    }
+    out_path = Path(args.out)
+    if not out_path.is_absolute():
+        out_path = repo.root / out_path
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"已导出静态数据契约至 {out_path}（{len(notes_out)} 篇笔记 · {len(questions_out)} 道题 · "
+          f"{len(exercises_out)} 个实验 · {len(sources_out)} 条素材）")
+
+
+def _git_remote_head(url: str, timeout: int = 8):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "ls-remote", url, "HEAD"], capture_output=True, text=True, timeout=timeout)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip().split()[0]
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def _update_source_yaml(path: Path, updates: dict) -> int:
+    """按块安全更新 sources/*.yaml 中的字段，保留原有注释与排版。"""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    out, changed, i = [], 0, 0
+    id_re = re.compile(r"^(\s*)-\s+id:\s+(\S+)\s*$")
+    while i < len(lines):
+        m = id_re.match(lines[i])
+        if not m or m.group(2) not in updates:
+            out.append(lines[i])
+            i += 1
+            continue
+        indent = m.group(1) + "  "
+        sid = m.group(2)
+        upd = updates[sid]
+        block = [lines[i]]
+        i += 1
+        while i < len(lines):
+            ln = lines[i]
+            if id_re.match(ln) or (ln.strip() and not ln.startswith(indent) and not ln.lstrip().startswith("#")):
+                break
+            block.append(ln)
+            i += 1
+        # 分离块尾的空行和注释，保证新增字段插在当前条目内部
+        tail = []
+        while block and (not block[-1].strip() or block[-1].lstrip().startswith("#")):
+            tail.insert(0, block.pop())
+        new_block = []
+        seen = set()
+        for ln in block:
+            replaced = False
+            for k, v in upd.items():
+                if re.match(rf"^{re.escape(indent)}{re.escape(k)}:\s*", ln):
+                    new_block.append(f"{indent}{k}: {v}")
+                    seen.add(k)
+                    replaced = True
+                    break
+            if not replaced:
+                new_block.append(ln)
+        for k, v in upd.items():
+            if k not in seen:
+                new_block.append(f"{indent}{k}: {v}")
+        if new_block != block:
+            changed += 1
+        out.extend(new_block)
+        out.extend(tail)
+    if changed:
+        path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return changed
+
+
+def cmd_sync_sources(args):
+    """激活已引用外部素材状态（ingested / pinned_ref）并巡检上游变更。"""
+    repo = Repo()
+    referenced: set = set()
+    for n in repo.notes.values():
+        for s in n["meta"].get("sources") or []:
+            if (s or {}).get("id"):
+                referenced.add(s["id"])
+    for q in repo.questions.values():
+        for s in q["meta"].get("sources") or []:
+            if (s or {}).get("id"):
+                referenced.add(s["id"])
+
+    if args.init:
+        by_file: dict = {}
+        day_str = today().isoformat()
+        pinned_fetched = 0
+        for sid in sorted(referenced):
+            s = repo.sources.get(sid)
+            if not s:
+                continue
+            upd = {}
+            if s.get("status") == "candidate":
+                upd["status"] = "ingested"
+                if not s.get("ingested_at"):
+                    upd["ingested_at"] = day_str
+            if args.fetch_refs and s.get("type") == "github-repo" and not s.get("pinned_ref"):
+                sha = _git_remote_head(str(s.get("url") or ""))
+                if sha:
+                    upd["pinned_ref"] = sha
+                    pinned_fetched += 1
+            if upd:
+                by_file.setdefault(s["_file"], {})[sid] = upd
+        updated_total = 0
+        for rel, ups in sorted(by_file.items()):
+            updated_total += _update_source_yaml(repo.root / rel, ups)
+        res = {"referenced": len(referenced), "updated": updated_total, "pinned_fetched": pinned_fetched}
+        emit(res, args.json,
+             f"已同步外部信源：共扫描到 {len(referenced)} 条被引用素材，更新 {updated_total} 条为 ingested"
+             + (f"，拉取 {pinned_fetched} 个 GitHub pinned_ref" if args.fetch_refs else ""))
+        return
+
+    # 巡检模式（--check 或默认）
+    ingested = [sid for sid, s in repo.sources.items() if s.get("status") == "ingested"]
+    still_cand = sorted(sid for sid in referenced if (repo.sources.get(sid) or {}).get("status") == "candidate")
+    gh_missing_pin = sorted(
+        sid for sid, s in repo.sources.items()
+        if s.get("status") == "ingested" and s.get("type") == "github-repo" and not s.get("pinned_ref")
+    )
+    drifted, dead = [], []
+    if args.check_remote:
+        import urllib.error
+        import urllib.request
+        for sid, s in sorted(repo.sources.items()):
+            if s.get("status") != "ingested":
+                continue
+            url = str(s.get("url") or "")
+            if s.get("type") == "github-repo" and s.get("pinned_ref"):
+                head = _git_remote_head(url)
+                if head and head != s["pinned_ref"]:
+                    drifted.append({"id": sid, "url": url, "pinned_ref": s["pinned_ref"], "remote_head": head})
+            elif url.startswith("http"):
+                req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "learn-agent-with-ai-health/2.0"})
+                try:
+                    with urllib.request.urlopen(req, timeout=8) as resp:
+                        if resp.status in (404, 410):
+                            dead.append({"id": sid, "url": url, "reason": f"HTTP {resp.status}"})
+                except urllib.error.HTTPError as e:
+                    if e.code in (404, 410):
+                        dead.append({"id": sid, "url": url, "reason": f"HTTP {e.code}"})
+                except OSError:
+                    pass
+    report = {
+        "total_sources": len(repo.sources), "referenced_count": len(referenced),
+        "ingested_count": len(ingested),
+        "candidate_count": sum(1 for s in repo.sources.values() if s.get("status") == "candidate"),
+        "referenced_still_candidate": still_cand,
+        "github_ingested_missing_pin": gh_missing_pin,
+        "drifted_repos": drifted, "dead_urls": dead,
+    }
+    lines = [
+        f"外部素材总计 {report['total_sources']} 条 · 已引用 {report['referenced_count']} 条 · "
+        f"ingested {report['ingested_count']} 条 · candidate {report['candidate_count']} 条",
+        f"已引用但仍为 candidate：{len(still_cand)} 条" + (f"（前 5 条：{', '.join(still_cand[:5])}）" if still_cand else ""),
+        f"已收录 GitHub 仓库缺少 pinned_ref：{len(gh_missing_pin)} 条",
+    ]
+    if args.check_remote:
+        lines.append(f"上游 HEAD 变更：{len(drifted)} 条 · 死链（404/410）：{len(dead)} 条")
+    emit(report, args.json, "\n".join(lines))
+
+
 # ---------------------------------------------------------------------------
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
@@ -1505,7 +1866,10 @@ def main(argv=None):
     p = add("progress", cmd_progress, "岗位进度报告")
     p.add_argument("--role")
     p.add_argument("--json", action="store_true")
-    add("lint", cmd_lint, "校验全部内容")
+    p = add("lint", cmd_lint, "校验全部内容")
+    p.add_argument("--check-stale", action="store_true", help="按 taxonomy volatility 检查超期知识点")
+    p.add_argument("--fail-on-stale", action="store_true", help="存在超期知识点时以非零退出")
+    p.add_argument("--json", action="store_true")
     add("verify-exercises", cmd_verify_exercises, "验证实验：参考答案通过测试、起始代码不通过")
     p = add("calibrate", cmd_calibrate, "评分员校准：检查用例格式，或对比 grader 结果与预期区间")
     p.add_argument("--results", help="grader 结果 JSONL：每行 {case_id, score}")
@@ -1514,6 +1878,14 @@ def main(argv=None):
     p.add_argument("--role")
     p.add_argument("--todo", action="store_true", help="只列未完成的主题")
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--json", action="store_true")
+    p = add("export-site", cmd_export_site, "导出静态文档站所需的 JSON 数据契约（catalog.json）")
+    p.add_argument("--out", default="site/public/data/catalog.json", help="输出路径")
+    p = add("sync-sources", cmd_sync_sources, "激活并巡检外部信源状态（ingested / pinned_ref / 上游变更）")
+    p.add_argument("--init", action="store_true", help="将已被引用的 candidate 素材批量激活为 ingested")
+    p.add_argument("--fetch-refs", action="store_true", help="与 --init 联用，通过 git ls-remote 拉取 GitHub HEAD SHA")
+    p.add_argument("--check", action="store_true", help="巡检素材状态（默认）")
+    p.add_argument("--check-remote", action="store_true", help="联检上游 GitHub HEAD 变更与死链")
     p.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     args.fn(args)

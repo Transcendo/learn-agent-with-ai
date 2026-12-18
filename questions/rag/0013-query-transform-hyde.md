@@ -11,7 +11,7 @@ sources:
   - id: src.paper-hyde
   - id: src.paper-query2doc
   - id: src.paper-step-back
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

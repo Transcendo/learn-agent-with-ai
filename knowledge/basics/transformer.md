@@ -17,7 +17,7 @@ sources:
   - id: src.paper-scaling-laws
 related_questions: [q.basics.0004, q.basics.0005, q.basics.0012]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

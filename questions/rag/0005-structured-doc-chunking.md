@@ -10,7 +10,7 @@ time_min: 8
 sources:
   - id: src.rag-techniques
     path: all_rag_techniques/contextual_chunk_headers.ipynb
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

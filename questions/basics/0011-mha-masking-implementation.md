@@ -12,7 +12,7 @@ sources:
     path: ch03
   - id: src.paper-transformer
   - id: src.thinking-machines-nondeterminism
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

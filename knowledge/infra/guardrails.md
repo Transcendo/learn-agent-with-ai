@@ -17,7 +17,7 @@ sources:
     path: misc/building_moderation_filter.ipynb
 related_questions: [q.infra.0006, q.infra.0007]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

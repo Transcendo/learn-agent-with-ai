@@ -11,7 +11,7 @@ sources:
   - id: src.openai-cookbook
     path: examples/Structured_Outputs_Intro.ipynb
   - id: src.paper-format-restrictions
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

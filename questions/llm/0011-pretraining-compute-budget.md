@@ -10,7 +10,7 @@ time_min: 15
 sources:
   - id: src.paper-chinchilla
   - id: src.paper-scaling-laws
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

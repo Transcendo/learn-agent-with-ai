@@ -13,7 +13,7 @@ sources:
   - id: src.sklearn-common-pitfalls
 related_questions: [q.basics.0020, q.basics.0021]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

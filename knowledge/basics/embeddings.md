@@ -14,7 +14,7 @@ sources:
   - id: src.paper-clip
 related_questions: [q.basics.0001, q.basics.0002, q.basics.0003]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-17
 ---
 

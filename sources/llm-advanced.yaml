@@ -18,7 +18,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rmsnorm
     title: "Root Mean Square Layer Normalization (Zhang & Sennrich, 2019)"
@@ -29,7 +30,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-glu-variants
     title: "GLU Variants Improve Transformer (Shazeer, 2020)"
@@ -40,7 +42,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-sparsely-gated-moe
     title: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer (Shazeer et al., 2017)"
@@ -51,7 +54,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-switch-transformer
     title: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity (Fedus et al., 2021)"
@@ -62,7 +66,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-st-moe
     title: "ST-MoE: Designing Stable and Transferable Sparse Expert Models (Zoph et al., 2022)"
@@ -73,7 +78,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-mixtral
     title: "Mixtral of Experts (Jiang et al., 2024)"
@@ -84,7 +90,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-deepseek-v3
     title: "DeepSeek-V3 Technical Report (DeepSeek-AI, 2024)"
@@ -95,7 +102,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.hf-blog-moe
     title: "Mixture of Experts Explained（Hugging Face Blog）"
@@ -106,7 +114,8 @@ sources:
     reuse: link-only
     trust: B
     topics: [llm.architecture]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.raschka-llm-architecture-comparison
     title: "The Big LLM Architecture Comparison（Sebastian Raschka）"
@@ -118,7 +127,8 @@ sources:
     trust: B
     topics: [llm.architecture]
     notes: 对比多款开源模型的结构细节，内容随新模型发布持续更新
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 对齐 ----------
   - id: src.paper-deep-rl-human-preferences
@@ -130,7 +140,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-learning-to-summarize
     title: "Learning to Summarize from Human Feedback (Stiennon et al., 2020)"
@@ -141,7 +152,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ppo
     title: "Proximal Policy Optimization Algorithms (Schulman et al., 2017)"
@@ -152,7 +164,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-dpo
     title: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model (Rafailov et al., 2023)"
@@ -163,7 +176,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-ipo
     title: "A General Theoretical Paradigm to Understand Learning from Human Preferences (IPO, Azar et al., 2023)"
@@ -174,7 +188,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-kto
     title: "KTO: Model Alignment as Prospect Theoretic Optimization (Ethayarajh et al., 2024)"
@@ -185,7 +200,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-orpo
     title: "ORPO: Monolithic Preference Optimization without Reference Model (Hong et al., 2024)"
@@ -196,7 +212,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-simpo
     title: "SimPO: Simple Preference Optimization with a Reference-Free Reward (Meng et al., 2024)"
@@ -207,7 +224,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-constitutional-ai
     title: "Constitutional AI: Harmlessness from AI Feedback (Bai et al., 2022)"
@@ -218,7 +236,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rlaif
     title: "RLAIF vs. RLHF: Scaling Reinforcement Learning from Human Feedback with AI Feedback (Lee et al., 2023)"
@@ -229,7 +248,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rm-overoptimization
     title: "Scaling Laws for Reward Model Overoptimization (Gao et al., 2022)"
@@ -240,7 +260,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-hh-rlhf
     title: "Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback (Bai et al., 2022)"
@@ -251,7 +272,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-rlhf-open-problems
     title: "Open Problems and Fundamental Limitations of Reinforcement Learning from Human Feedback (Casper et al., 2023)"
@@ -262,7 +284,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.lilianweng-reward-hacking
     title: "Reward Hacking in Reinforcement Learning（Lilian Weng）"
@@ -273,7 +296,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.alignment, llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.hf-blog-rlhf
     title: "Illustrating Reinforcement Learning from Human Feedback (RLHF)（Hugging Face Blog）"
@@ -284,7 +308,8 @@ sources:
     reuse: link-only
     trust: B
     topics: [llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 推理模型 ----------
   - id: src.paper-test-time-compute
@@ -296,7 +321,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-lets-verify-step-by-step
     title: "Let's Verify Step by Step (Lightman et al., 2023)"
@@ -307,7 +333,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-process-outcome-feedback
     title: "Solving Math Word Problems with Process- and Outcome-Based Feedback (Uesato et al., 2022)"
@@ -318,7 +345,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-deepseek-r1
     title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning (DeepSeek-AI, 2025)"
@@ -329,7 +357,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models, llm.alignment]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-deepseekmath-grpo
     title: "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models (Shao et al., 2024)"
@@ -341,7 +370,8 @@ sources:
     trust: A
     topics: [llm.reasoning-models, llm.alignment]
     notes: 提出 GRPO（Group Relative Policy Optimization）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-tulu3
     title: "Tulu 3: Pushing Frontiers in Open Language Model Post-Training (Lambert et al., 2024)"
@@ -353,7 +383,8 @@ sources:
     trust: A
     topics: [llm.reasoning-models, llm.alignment]
     notes: 提出 RLVR（Reinforcement Learning with Verifiable Rewards）这一叫法
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-star
     title: "STaR: Bootstrapping Reasoning With Reasoning (Zelikman et al., 2022)"
@@ -364,7 +395,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-overthinking
     title: "Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs (Chen et al., 2024)"
@@ -375,7 +407,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.lilianweng-why-we-think
     title: "Why We Think（Lilian Weng）"
@@ -386,7 +419,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.reasoning-models]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.claude-docs-extended-thinking
     title: "Extended thinking（Claude Platform Docs）"
@@ -398,7 +432,8 @@ sources:
     trust: A
     topics: [llm.reasoning-models]
     notes: 厂商文档，内容随产品更新；截至 2026-11 该页将手动预算模式标为 legacy，并引导迁移到自适应思考
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   # ---------- 长上下文 ----------
   - id: src.paper-position-interpolation
@@ -410,7 +445,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-yarn
     title: "YaRN: Efficient Context Window Extension of Large Language Models (Peng et al., 2023)"
@@ -421,7 +457,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-alibi
     title: "Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation (ALiBi, Press et al., 2021)"
@@ -432,7 +469,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-longbench
     title: "LongBench: A Bilingual, Multitask Benchmark for Long Context Understanding (Bai et al., 2023)"
@@ -443,7 +481,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-streamingllm
     title: "Efficient Streaming Language Models with Attention Sinks (Xiao et al., 2023)"
@@ -454,7 +493,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-retrieval-meets-long-context
     title: "Retrieval meets Long Context Large Language Models (Xu et al., 2023)"
@@ -465,7 +505,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.long-context]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.needle-in-a-haystack
     title: "LLMTest_NeedleInAHaystack：大海捞针压力测试（gkamradt）"
@@ -477,7 +518,9 @@ sources:
     trust: B
     topics: [llm.long-context]
     notes: GitHub API 显示仓库未声明 license，因此只链接
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
+    pinned_ref: 021385d68d3202e37893e9d3cd29011c569abe30
 
   # ---------- 多模态 ----------
   - id: src.paper-vit
@@ -489,7 +532,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llava
     title: "Visual Instruction Tuning (LLaVA, Liu et al., 2023)"
@@ -500,7 +544,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-llava-15
     title: "Improved Baselines with Visual Instruction Tuning (LLaVA-1.5, Liu et al., 2023)"
@@ -511,7 +556,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-blip2
     title: "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models (Li et al., 2023)"
@@ -522,7 +568,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-flamingo
     title: "Flamingo: a Visual Language Model for Few-Shot Learning (Alayrac et al., 2022)"
@@ -533,7 +580,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-siglip
     title: "Sigmoid Loss for Language Image Pre-Training (SigLIP, Zhai et al., 2023)"
@@ -544,7 +592,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-chameleon
     title: "Chameleon: Mixed-Modal Early-Fusion Foundation Models (Chameleon Team, 2024)"
@@ -555,7 +604,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-vqvae
     title: "Neural Discrete Representation Learning (VQ-VAE, van den Oord et al., 2017)"
@@ -566,7 +616,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-qwen2-vl
     title: "Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution (Wang et al., 2024)"
@@ -577,7 +628,8 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.paper-pope
     title: "Evaluating Object Hallucination in Large Vision-Language Models (POPE, Li et al., 2023)"
@@ -588,4 +640,5 @@ sources:
     reuse: link-only
     trust: A
     topics: [llm.multimodal]
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

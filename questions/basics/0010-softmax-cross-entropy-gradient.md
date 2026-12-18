@@ -9,7 +9,7 @@ interview_weight: medium
 time_min: 10
 sources:
   - id: src.d2l-zh
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

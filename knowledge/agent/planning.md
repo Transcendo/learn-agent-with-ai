@@ -20,8 +20,8 @@ sources:
     path: 07-planning-design
 related_questions: [q.agent.0011, q.agent.0012, q.agent.0013]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -100,6 +100,46 @@ return synthesize(goal, results)
 - **注意已完成步骤的副作用**：重规划不能假装之前的写操作没有发生。必要时先回滚，或者设计成可以重复执行的幂等步骤。
 - **常见失败模式**：执行器偏离了计划却没有报告；为简单任务写出冗长的计划（过度规划）；计划中引用了不存在的工具或数据（计划幻觉）。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：不校验 DAG 与工具合法性 + 失败整盘重规划导致重复副作用和无限抖动
+def execute_plan_bad(goal, planner, executor):
+    plan = planner(goal)                              # 隐患1：未检查循环依赖或幻觉工具名
+    while True:
+        for step in plan:
+            res = executor(step)                      # 隐患2：全串行，且未持久化已完成步骤
+            if not res.ok:
+                plan = planner(goal + f" 失败:{res}"); break  # 隐患3：整盘重来，重复执行已写库步骤
+        else: return plan
+
+# Production Pattern：DAG 判环与工具白名单门禁 + 依赖并行 + 保留已完成状态的增量重规划
+def execute_plan_prod(goal, planner, replanner, executor, tools, max_replans=2):
+    plan = validate_dag_and_tools(planner(goal), allowed_tools=set(tools))
+    done, replans = {}, 0
+    while plan.has_pending():
+        outcomes = run_parallel(executor, plan.ready_steps(done), context=done)  # 就绪批次并行
+        failed = [o for o in outcomes if not verify_done_when(o.step, o)]
+        for o in outcomes:
+            if o not in failed: done[o.step.id] = o.output; plan.mark_done(o.step.id)
+        if failed:
+            if replans >= max_replans: return escalate_partial(done, failed)     # 阻断计划抖动
+            plan = validate_dag_and_tools(replanner(goal, done=done, pending=plan.pending(), failed=failed), set(tools))
+            replans += 1
+    return synthesize(goal, done)
+```
+
+### 工程参考量级
+
+以下为显式规划、DAG 并行与重规划设计的典型生产量级及可推导关系（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 工程含义 |
+|---|---|---|
+| DAG 并行延迟压缩 | 串行 $M\cdot t$ vs DAG $L_{\text{plan}} + D\cdot t$（$D$ 为关键路径深度） | 例：6 个独立检索各 `1.5 s`，串行需 `9 s`；$D=1$ 并发仅需 `~1.5 s + L_plan`（约 `3–4 s`） |
+| 单层计划粒度 | `3–10` 个可独立验证的步骤 | 少于 `3` 步的短任务常因 Planner 本身 `1.5–4 s` 延迟而得不偿失；超过 `15` 步宜分层展开防尾部作废 |
+| 重规划次数上限 | `max_replans = 1–3` 次 | 连续重规划 3 次仍不收敛通常说明假设错误、缺权限或需求模糊，应保留已完成产出并转人工确认 |
+| 强规划 + 弱执行成本比 | $M \ge 5$ 步时总推理成本常可压至全旗舰模型的 `30%–60%` | 仅在 Planner 与最终汇总用高能力模型，子步骤执行交给轻量高吞吐模型，兼顾全局质量与单价 |
+
 ## 常见误区
 
 - 认为生成了计划，执行就会顺利，不设计验证和重规划。
@@ -117,7 +157,7 @@ return synthesize(goal, results)
 
 ## 动手
 
-暂无（建议练习：给 ReAct Agent 加一个结构化的 todo 列表工具，比较在 10 步以上的任务中有无计划状态时的完成率）
+**15 分钟最小验证（本机纯 Python）**：用纯 Python 标准库编写一个约 45 行的最小 DAG 计划校验与调度脚本，准备一份 6 步 JSON 计划（包含 3 个可并行的资料检索步骤，并分别构造“环依赖”和“幻觉工具名”两个异常用例）：① 用 Kahn 拓扑排序拦截循环依赖并校验工具白名单；② 用 `concurrent.futures.ThreadPoolExecutor` 执行 `time.sleep(0.3)` 模拟工具，实测并对比串行与 DAG 关键路径并行的总耗时；③ 模拟第 4 步校验失败并触发增量重规划，断言已完成的步骤 1–3 不会被重复执行。
 
 ## 参考来源
 

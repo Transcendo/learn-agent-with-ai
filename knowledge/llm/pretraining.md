@@ -15,7 +15,7 @@ sources:
   - id: src.llms-from-scratch
 related_questions: [q.llm.0009, q.llm.0010, q.llm.0011]
 related_exercises: []
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

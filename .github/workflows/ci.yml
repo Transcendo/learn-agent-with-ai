@@ -18,11 +18,17 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: 工具单元测试
         run: python3 -m unittest discover -s tools -p "test_*.py" -v
-      - name: 内容校验
-        run: python3 tools/lal.py lint
+      - name: 内容校验与保鲜期检查
+        run: python3 tools/lal.py lint --check-stale
       - name: 实验验证（参考答案通过、起始代码不通过）
         run: python3 tools/lal.py verify-exercises
-      - name: 评分员校准用例格式
-        run: python3 tools/lal.py calibrate
+      - name: 评分员校准用例格式与最新盲评验证
+        run: |
+          python3 tools/lal.py calibrate
+          python3 tools/lal.py calibrate --results evals/grader/results/2026-12-18.jsonl --threshold 0.9
+      - name: 静态数据契约与信源巡检
+        run: |
+          python3 tools/lal.py export-site --out /tmp/catalog.json
+          python3 tools/lal.py sync-sources --check
       - name: 覆盖率报告
         run: python3 tools/lal.py coverage --todo --limit 20

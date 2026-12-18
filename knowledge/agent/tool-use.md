@@ -16,10 +16,10 @@ sources:
     path: units/en/unit1/tools.mdx
   - id: src.ms-ai-agents-for-beginners
     path: 04-tool-use
-related_questions: [q.agent.0005, q.agent.0006, q.agent.0007]
-related_exercises: [ex.agent.mini-loop]
-status: draft
-updated: 2026-11-17
+related_questions: [q.agent.0005, q.agent.0006, q.agent.0007, q.agent.0076]
+related_exercises: [ex.agent.mini-loop, ex.agent.mini-tool-server]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -103,6 +103,42 @@ sequenceDiagram
 
 **工具数量**：工具越多，定义占用的上下文就越多，选择也越容易出错。常见对策包括：精简和合并工具、按场景动态加载工具子集（工具检索）、分层选择（先选领域再选工具），以及把某个领域交给子代理负责。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：模型传密钥 + 漏判 bool 冒充 int + 返回全量原始行 + 异常直接崩溃
+def refund_tool_bad(order_id: str, amount_cents: int, api_key: str):
+    assert isinstance(amount_cents, int)             # 坑：Python 中 True 是 int 子类，会把 1 分放行
+    resp = http_post("/refund", {"order_id": order_id, "amount": amount_cents}, key=api_key)
+    return json.dumps(resp.raw_db_row)               # 坑：返回数十个内部字段与 UUID，撑爆上下文
+
+# Production Pattern：Harness 注入凭证 + 严格校验 + 幂等键 + 协议错误与工具错误分离
+def execute_tool_prod(call, ctx, registry):
+    spec = registry.get(call["name"])
+    if spec is None:
+        raise ProtocolError(-32602, f"Unknown tool: {call['name']}")   # 协议层错误交 Host 处理
+    errs = validate_schema(spec.schema, call["arguments"])             # 显式排除 bool 混充 integer
+    if errs:
+        return {"isError": True, "text": f"参数不合法：{'; '.join(errs)}。请修正后重试。"}
+    try:
+        # 认证凭证与租户边界由 Harness 注入，写操作统一绑定幂等键
+        data = spec.fn(**call["arguments"], auth=ctx.auth, idempotency_key=f"{ctx.run_id}:{call['id']}")
+        return {"isError": False, "text": format_high_signal(data, max_chars=2000)}
+    except BusinessError as e:
+        return {"isError": True, "text": f"执行失败({type(e).__name__}): {e}"}  # 不泄露 traceback
+```
+
+### 工程参考量级
+
+以下为工具层（ACI）设计中常见的生产工程量级与可推导开销（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 估算 | 工程含义 |
+|---|---|---|
+| 单工具 Schema 定义开销 | 约 `150–400` tokens / 个 | 直接挂载 `50–100` 个细粒度接口时，仅工具定义前缀即占 `10K–30K` tokens，每轮都会重复计费 |
+| 单次推理活跃工具集规模 | 建议 `5–20` 个（甜点区） | 超过 `30–50` 个时，相似工具混淆与参数填错率明显抬升，应合并复合动作或引入两阶段工具检索 |
+| 工具定义排序与缓存 | `tools/list` 按名称确定性排序 | 无序字典或动态抖动顺序会逐字节破坏前缀，使 Prompt Cache 命中率从典型 `70%–90%` 跌至接近 `0%` |
+| 单工具返回体积与超时 | 返回 `500–2,000` 字符（约 `150–700` tokens）；同步超时 `3–15 s` | 优先返回高信号业务字段；耗时超过 `30 s` 的长任务应改异步作业 ID + 轮询查询，避免阻塞推理循环 |
+
 ## 常见误区
 
 - 以为模型自己执行了函数，或者能直接访问外部系统。
@@ -117,13 +153,13 @@ sequenceDiagram
 - 高频问法：“Function Calling 的完整流程是什么？模型为什么能输出合法的调用？”（→ `q.agent.0005`）
 - 高频问法：“Agent 总是选错工具、填错参数，你怎么排查？”（→ `q.agent.0006`）
 - 高频问法：“要把几百个内部 API 接给 Agent，你会怎么设计工具层？”（→ `q.agent.0007`）
+- 实战编码题：“如何实现 MCP 风格的 JSON-RPC 2.0 工具服务器，并准确区分协议级错误与工具执行级错误（`isError: true`）？”（→ `q.agent.0076`）
 - 回答框架：**定义 → 决策 → 执行（在 harness）→ 按 ID 回填 → 模型能力从何而来 → 工具设计原则（ACI）→ 安全与权限 → 用评测迭代**
 
 ## 动手
 
-实验 `ex.agent.mini-loop`（`exercises/agent/mini-loop/`，约 45 分钟）：实现工具调用的执行与结果回填，包括未知工具和工具异常的错误回填。
-
-延伸练习：为同一个能力写一版“糟糕”和一版“规范”的工具定义，在 20 条测试指令上对比工具选择和参数的正确率）
+- **基础循环实验 `ex.agent.mini-loop`**（`exercises/agent/mini-loop/`，约 45 分钟）：实现工具调用执行与按 `tool_call_id` 回填，包括未知工具、参数 `TypeError` 与运行时异常的可操作 `ERROR` 回填。运行验收：`python3 -m unittest discover -s tests -t .`（14 个用例）。
+- **工具服务器协议实验 `ex.agent.mini-tool-server`**（`exercises/agent/mini-tool-server/`，约 60 分钟，对应实战编码面试题 `q.agent.0076`）：纯 Python 标准库实现 MCP 风格 JSON-RPC 2.0 工具服务器（`tools/list` 固定顺序发现、`tools/call` 执行、无 `id` 通知不回复），重点实现 Schema 参数校验（规避 `bool` 被 `isinstance(..., int)` 放行的坑）以及协议错误（`-32600/-32601/-32602`）与工具业务错误（`result.isError=true`）的分层返回。运行验收：`python3 -m unittest discover -s tests -t .`（33 个用例）及 `python3 demo.py` 会话回放。
 
 ## 参考来源
 

@@ -19,8 +19,8 @@ sources:
     anchor: 4.4 Reflection
 related_questions: [q.agent.0014, q.agent.0015]
 related_exercises: []
-status: draft
-updated: 2026-11-17
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -99,6 +99,45 @@ Huang 等（2023）专门研究了**内在自我纠错（intrinsic self-correcti
 - **警惕走捷径**：Agent 可能为了通过检查而修改检查本身，例如改测试而不是修代码。评估者和被评估对象之间要有权限隔离。
 - **用评测说话**：在标注集上比较有无反思的效果，统计“错改对”和“对改错”的比例，再结合增加的成本和延迟决定是否保留。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：无外部验证器 + 同上下文诱导改写把对的改错 + 总取最后一版
+def refine_bad(llm, task, rounds=4):
+    draft = llm(task)
+    for _ in range(rounds):
+        # 隐患1：缺少客观信号时，“找错并改进”常诱发模型自我怀疑、改坏正确答案
+        critique = llm(f"任务:{task}\n答案:{draft}\n请找出错误并改进：")
+        draft = llm(f"根据批评重写：{critique}")     # 隐患2：不保留历史最优，越改越差也直接返回
+    return draft
+
+# Production Pattern：确定性外部验证优先 + 通过即停 + 择优留档 + 反思记忆限长
+def refine_prod(actor, reflector, verifier, task, max_trials=3):
+    reflections, best_draft, best_score = [], None, -1.0
+    for _ in range(max_trials):
+        draft = actor(task, reflections=reflections[-3:])        # 仅保留最近 3 条教训防上下文膨胀
+        verdict = verifier(draft)                                # 只读沙箱单测 / Schema / 规则校验
+        if verdict.score > best_score:                           # 始终保留得分最高版本，而非最后版本
+            best_draft, best_score = draft, verdict.score
+        if verdict.passed:                                       # 通过立刻终止，杜绝多余改写
+            return best_draft
+        lesson = reflector(task, draft, evidence=verdict.errors) # 绑定具体报错生成可执行教训
+        if not lesson or lesson == "NO_CHANGE": break
+        reflections.append(lesson)
+    return best_draft
+```
+
+### 工程参考量级
+
+以下为反思与自我纠错环路的典型生产量级与可推导判定公式（非特定论文跑分）：
+
+| 维度 | 典型工程量级 / 推导公式 | 工程含义 |
+|---|---|---|
+| 净准确率变化门禁公式 | $\Delta A = (1 - A_0)\,p_{W\to R} - A_0\,p_{R\to W}$ | 设初稿正确率 $A_0=0.85$，无外部验证时哪怕仅 $5\%$ 对改错率（$p_{R\to W}=0.05$），也需 $p_{W\to R} > 28.3\%$ 才不亏分 |
+| 调用与延迟放大系数 | Self-Refine $R$ 轮为 $1 + 2R$ 次调用；外部验证 Reflexion 为 $1$ 至 $2R$ 次 | 固定跑 3 轮无外部信号的自查会带来 `7×` 调用与延迟；带单测验证的方案在首轮通过时额外开销为 `0` |
+| 有效重试上限 | 典型 `max_trials = 2–3` 轮 | 有明确测试/编译器报错时，多数可解缺陷集中在前 `1–3` 轮修复；超过 3 轮边际收益骤降且易反复打转 |
+| 反思记忆窗口控制 | 保留最近 `2–3` 条，单条 `< 150` tokens | 教训需精炼为“根因 + 下次具体改动”，避免把冗长失败日志直接堆进反思记忆挤占注意力 |
+
 ## 常见误区
 
 - 以为在提示里加一句“请检查你的答案”就能稳定提升准确率。
@@ -115,7 +154,7 @@ Huang 等（2023）专门研究了**内在自我纠错（intrinsic self-correcti
 
 ## 动手
 
-暂无（建议练习：在一组带单元测试的编程题上，对比“直接生成”“自查改写”和“根据测试结果反思重试”三种策略的通过率和调用次数）
+**15 分钟最小验证（本机纯 Python）**：挑选 10 道带边界条件单元测试的小编程题（如区间合并、版本号比较、括号合法性），编写一个简短评测脚本对比三种策略：① 单次生成；② 纯内在自查（不提供单测结果，要求模型自行检查并修改 2 轮）；③ 外部验证驱动反思（运行隔离的 `unittest`，把失败断言喂回模型，最多 3 轮且通过即停、保留最高分版本）。记录三组的最终通过率、总调用次数，以及策略②与③各自的「错改对（$W\to R$）」与「对改错（$R\to W$）」条数，实测验证纯自查的退化风险。
 
 ## 参考来源
 

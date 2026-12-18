@@ -12,7 +12,7 @@ sources:
   - id: src.paper-crag
   - id: src.paper-adaptive-rag
   - id: src.paper-agentic-rag-survey
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

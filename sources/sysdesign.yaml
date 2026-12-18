@@ -15,7 +15,8 @@ sources:
     trust: B
     topics: [sysdesign.method, sysdesign.enterprise-rag, infra.guardrails, infra.cost-latency, infra.observability]
     notes: 通用 LLM 应用架构的逐步演进（上下文增强、护栏、模型路由与网关、缓存、写操作、可观测性）
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.eugeneyan-llm-patterns
     title: Patterns for Building LLM-based Systems & Products（Eugene Yan）
@@ -27,7 +28,8 @@ sources:
     trust: B
     topics: [sysdesign.method, eval.llm-eval, rag.overview, infra.guardrails]
     notes: 评测、RAG、微调、缓存、护栏、防御式 UX、用户反馈七类模式
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18
 
   - id: src.anthropic-swe-bench-sonnet
     title: Raising the bar on SWE-bench Verified（Anthropic Engineering）
@@ -39,4 +41,5 @@ sources:
     trust: A
     topics: [sysdesign.coding-agent, agent.harness]
     notes: 极简 coding agent 脚手架（提示词 + Bash 工具 + 编辑工具）以及工具设计经验
-    status: candidate
+    status: ingested
+    ingested_at: 2026-12-18

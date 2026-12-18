@@ -16,10 +16,10 @@ sources:
     path: misc/building_evals.ipynb
   - id: src.openai-cookbook
     path: examples/evaluation/Getting_Started_with_OpenAI_Evals.ipynb
-related_questions: [q.eval.0001, q.eval.0002, q.eval.0003]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.eval.0001, q.eval.0002, q.eval.0003, q.eval.0013]
+related_exercises: [ex.eval.judge-agreement, ex.eval.debug-inflated-judge]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -109,6 +109,49 @@ flowchart LR
   R --> P
 ```
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# Anti-Pattern：单次采样、只看全局均值、无效输出仍调昂贵 Judge、无切片门禁
+def gate_bad(cases, new_sys, base_scores, judge):
+    scores = [judge(c, new_sys(c.input)) for c in cases]     # 单次运行 + 无确定性短路
+    return mean(scores) >= mean(base_scores.values())        # 均分持平会掩盖高危切片崩塌
+
+# Production Pattern：确定性短路 + 多次采样 + 切片退化拦截 + 配对 Bootstrap 置信区间
+def eval_case(case, sys, hard_check, judge, k=3):
+    scores = []
+    for _ in range(k):
+        out = sys(case.input)
+        scores.append(0.0 if not hard_check(case, out) else judge(case, out))  # 先确定性短路
+    return mean(scores)
+
+def gate_prod(cases, new_sys, base_scores, hard_check, judge, slice_drop_tol=0.02):
+    deltas, by_slice = [], defaultdict(list)
+    for c in cases:
+        d = eval_case(c, new_sys, hard_check, judge) - base_scores[c.id]       # 同题配对差值
+        deltas.append(d)
+        by_slice[c.slice].append(d)
+    if any(mean(ds) < -slice_drop_tol for ds in by_slice.values()):
+        return False, "slice_regression"                                       # 任一切片退化一票否决
+    ci_lo, _ = paired_bootstrap_ci(deltas, n_resamples=1000, alpha=0.05)
+    return (ci_lo >= -0.01), f"delta={mean(deltas):+.3f}, 95%CI_lo={ci_lo:+.3f}"
+```
+
+### 工程参考量级
+
+以下为典型生产 CI 评测漏斗的数量级参考（实际成本随上下文长度、模型单价与并发度线性缩放）：
+
+| 评测层级 | 触发时机 | 典型规模 × 采样次数 | 评分器策略 | 典型耗时 | 单次成本量级 | 门禁目标 |
+|---|---|---|---|---|---|---|
+| **L1 PR 冒烟** | 每次 PR 提交 | 50–100 条 × `k=1` | 确定性断言为主（Schema / 正则 / 单测），必要时配极轻量 Judge | 1–3 分钟（高并发） | ~$0.1–$2 | 挡住格式破坏与核心链路回归 |
+| **L2 发版回归** | 合并主干 / 发布前 | 300–500 条分切片 × `k=1~3` | 确定性短路 + 版本锁定 LLM Judge（按维度拆分） | 10–25 分钟 | ~$10–$40 | 切片零显著退化 + 配对显著性放行 |
+| **L3 深度体检** | 每晚 / 每周定时 | 1,000+ 条（含留出集与对抗集）× `k=3~5` | 全量评分器 + 人工抽检校准复核 | 30–90 分钟 | ~$50–$200 | 监测长尾退化、数据过拟合与 Judge 漂移 |
+| **线上异步抽检** | 生产流量旁路 | 全量流量的 0.5%–2% | 轻量专职 Judge + 用户隐式信号（重试 / 放弃 / 转人工） | 分钟级异步 | ~$10–$50/天（按日 100 万请求、1% 抽检计） | 捕获线上分布漂移并回流新 bad case |
+
+**快速估算公式**：
+- **单切片置信区间经验上界**：二元通过率的 95% 置信区间半宽最保守上界为 $\pm 0.98 / \sqrt{N}$（$p = 0.5$ 时）。因此单个高危切片若只有 $N = 25$ 条，半宽高达 $\pm 19.6\text{pp}$；通常需要 $N \ge 100$（半宽 $\le \pm 9.8\text{pp}$）配合**同题配对比较**（利用正相关方差缩减 $\text{Var}(y_{\text{new}} - y_{\text{base}}) = \text{Var}(y_{\text{new}}) + \text{Var}(y_{\text{base}}) - 2\text{Cov}$，典型可将所需样本量缩减约 2–4 倍），才能在可接受噪声内判断小幅回归。
+- **确定性短路省费公式**：若前置确定性规则拦截了比例为 $r_{\text{hard}}$ 的无效输出，后续昂贵 Judge 的调用量直接降为 $(1 - r_{\text{hard}}) \times N \times k$，且消除了“格式错乱输出仍消耗裁判 token 并可能被误判高分”的双重风险。
+
 ## 常见误区
 
 - **只看公开榜单选模型**：榜单分数高不代表在你的数据和提示词上表现好。
@@ -124,11 +167,14 @@ flowchart LR
   - “你们的 LLM 应用怎么做评测？离线和在线分别怎么做？”（→ `q.eval.0001`）
   - “改了提示词或换了模型，怎么确定没有变差？”（→ `q.eval.0002`）
   - “没有标准答案的生成任务怎么评？为什么 ROUGE 提升了用户却更不满意？”（→ `q.eval.0003`）
+  - “离线评测胜率高达 88%、上线后满意度却暴跌，如何从代码与数据层排查评测流水线的偏差与泄露？”（→ `q.eval.0013`）
 - 回答框架：**先说评测要回答什么决策 → 评测集怎么来、怎么覆盖 → 评分器组合（确定性 → 参考 → judge → 人工）→ 离线门禁 + 在线监控 → 统计与噪声 → 如何持续更新评测集**。最好能举出自己项目中的切片和失败案例。
 
 ## 动手
 
-暂无。可以参考 Claude Cookbooks 的 `misc/building_evals.ipynb`：为一个小任务写 20 条用例，分别用确定性检查和 LLM 打分各实现一个评分器，并比较两者的结论。
+- 实验 `ex.eval.judge-agreement`（`exercises/eval/judge-agreement/`，约 45 分钟）：在 20 条金标集上计算原始一致率、Cohen's kappa、混淆矩阵与位置翻转率，体会“不能只看单一一致率”的统计陷阱。
+- 排障实验 `ex.eval.debug-inflated-judge`（`exercises/eval/debug-inflated-judge/`，约 55 分钟）：真实生产排障沙盒，排查一套离线胜率 88% 却导致线上事故的评测门禁流水线，亲手修复 Few-shot 数据泄露、位置偏差与 Rubric/校准缺失并打通确定性发布门禁。
+- 延伸实践：可以参考 Claude Cookbooks 的 `misc/building_evals.ipynb`，为一个小任务写 20 条用例，分别用确定性检查和 LLM 打分各实现一个评分器，并比较两者的结论。
 
 ## 参考来源
 

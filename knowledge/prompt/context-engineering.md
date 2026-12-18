@@ -12,10 +12,10 @@ sources:
   - id: src.paper-lost-in-the-middle
   - id: src.dbreunig-context-failures
   - id: src.anthropic-writing-tools
-related_questions: [q.prompt.0009, q.prompt.0010, q.prompt.0011]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.prompt.0009, q.prompt.0010, q.prompt.0011, q.agent.0072, q.agent.0073, q.infra.0016]
+related_exercises: [ex.agent.mini-harness, ex.agent.subagent-handoff, ex.infra.debug-cache-thrashing]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -90,6 +90,44 @@ def build_context(state, budget):
 | 缓存友好与动态内容冲突 | 动态内容（时间、用户状态）放在末尾；避免每轮重排工具或改动系统提示 |
 | 长上下文与 RAG 的取舍 | 资料能完整放进窗口且调用次数少时，可以直接放入；资料量大、需要频繁调用、对成本敏感时，用检索 |
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：系统提示塞时间戳 + 工具动态排序 + 朴素 [-6:] 切片（毁缓存且拆散工具配对）
+def build_ctx_bad(sys_base: str, tools: list, history: list, rag: str, now: str) -> tuple:
+    sys_prompt = f"[{now}] {sys_base}"                        # 每轮时间变化 → token 0 处缓存全废
+    ordered_tools = sorted(tools, key=lambda t: -t.used_cnt)  # 工具顺序漂移 → TOOLS 段缓存失效
+    msgs = [{"role": "user", "content": rag}] + history[-6:]  # 前置动态 RAG，且切片易拆散 tool_calls/tool
+    return sys_prompt, ordered_tools, msgs
+
+# ✅ Production Pattern：静态前缀稳定化 + 易变尾部后置 + 阈值触发且保配对的结构化压缩
+def build_ctx_prod(sys_base: str, tools: list, history: list, rag: str, now: str, max_tok: int) -> tuple:
+    stable_tools = [canonical_schema(t) for t in sorted(tools, key=lambda t: t.name)]  # 名称与 JSON 键序确定
+    msgs = list(history)                                      # 历史默认只追加、不原地改写
+    if estimate_tokens(sys_base, stable_tools, msgs) > max_tok:
+        split = align_before_tool_group(msgs, keep_recent=4)  # 切点对齐至 assistant(tool_calls)，绝不孤立 tool
+        goal, older, recent = msgs[:1], msgs[1:split], msgs[split:]
+        summary = {"role": "user", "content": f"<compacted_summary>\n{summarize(older)}\n</compacted_summary>"}
+        msgs = goal + [summary] + recent                      # 越阈值时集中压缩，避免每轮滑窗毁缓存
+    volatile_tail = {"role": "user", "content": f"<turn_meta time='{now}'/>\n<rag>\n{rag}\n</rag>"}
+    return sys_base, stable_tools, msgs + [volatile_tail]     # 动态时间戳与本轮 RAG 统一放在最末尾
+```
+
+### 工程参考量级
+
+> 以下公式与参考区间用于 Agent 上下文预算分配、压缩阈值设定与 Prompt Cache 收益估算。
+
+- **多轮会话输入二次方膨胀与前缀缓存折算**：设静态前缀（系统提示 + 工具定义）为 `S` tokens、每轮净增 `Δ` tokens，运行 `N` 轮且无缓存时，总计费输入为 `Total_In = N·S + N(N-1)/2 · Δ`。若前缀逐 token 稳定，第 `2..N` 轮仅尾部 `Δ` 走全价预填充，前缀部分走缓存读取（主流云端 API 缓存读取单价通常为原价的 **0.1×–0.5×**）；相反，只要在系统提示头部插入动态时间戳或每轮重排工具列表，命中率会从 **80%+ 跌至 0%**，多轮会话输入成本可放大 **3×–5×**。
+- **长任务上下文分区典型预算分配（以 32K–64K 有效工作预算为例）**：
+
+| 上下文分区 | 典型占比 / 量级参考 | 工程控制策略 |
+|---|---|---|
+| 静态系统提示 + 核心原则 | 5%–10%（1K–3K tok） | 保持“恰当高度”，绝不混入时间戳、请求 ID 或用户易变态 |
+| 工具定义（Tool Schemas） | 5%–15%（1K–5K tok） | 精简至 5–15 个正交工具，按工具名 + `sort_keys=True` 序列化 |
+| 外部笔记 / 压缩摘要 | 5%–10%（1K–3K tok） | 保留不可丢失的任务目标、硬约束与待办项 |
+| 近期历史 + 检索 + 工具输出 | 55%–70% | 单次工具输出截断（2K–8K 字符），大文件/日志外置按需翻页 |
+| 压缩水位线与输出预留 | 约 75%–85% 触发压缩，预留 10%–15% 给输出 | 阈值触发批处理压缩，不每轮滑动删旧；探索类重活交由只读子代理隔离 |
+
 ## 常见误区
 
 - **窗口越大越好，全部塞进去**：忽视 context rot、成本和延迟。
@@ -104,11 +142,16 @@ def build_context(state, budget):
   - “什么是上下文工程？和提示词工程有什么区别？”（→ `q.prompt.0009`）
   - “Agent 运行几十步之后开始遗忘目标、重复调用工具，你怎么从上下文的角度诊断和优化？”（→ `q.prompt.0010`）
   - “在固定的 token 预算下，你怎么决定放什么、放在哪里？”（→ `q.prompt.0011`）
+  - “实战编码：如何实现不拆散 `tool_calls/tool` 配对的结构化历史压缩与上下文截断？”（→ `q.agent.0072`）
+  - “实战编码：如何通过主从子代理隔离上下文并回传有界 JSON 摘要，压低主上下文噪声污染率？”（→ `q.agent.0073`）
+  - “实战排障：多轮 Agent 会话的 Prompt Cache 命中率归零、成本飙升 4 倍，如何定位并重构前缀布局？”（→ `q.infra.0016`）
 - 回答框架：**定义（每次调用的 token 集合）→ 为什么（有限窗口 + context rot + 成本）→ 组成部分 → 四类策略（写出、选择、压缩、隔离）→ 长任务手段 → 布局与缓存 → 可观测与评测**
 
 ## 动手
 
-暂无（可以自行尝试：给一个最小 Agent 循环加上按组成部分统计 token 的日志，再实现“只保留最近 3 次工具结果”的清理策略，对比任务成功率和 token 用量）
+- **实验 `ex.agent.mini-harness`**（`exercises/agent/mini-harness/`，约 60 分钟）：实现基于确定性 token 预算的结构化历史压缩（原样保留 `system` 与原始 `user` 任务目标、切分边界自动对齐绝不拆散 `assistant(tool_calls)` 与对应 `tool` 消息）及工具长输出截断（20 个验收测试）。
+- **实验 `ex.agent.subagent-handoff`**（`exercises/agent/subagent-handoff/`，约 60 分钟）：实现主从 Agent 只读上下文隔离派发与受 `max_chars` 约束的合法 JSON 摘要回传，在模拟代码库排障任务上量化对比单 Agent 与主从模式的峰值上下文节省率与噪声污染率（19 个验收测试）。
+- **实验 `ex.infra.debug-cache-thrashing`**（`exercises/infra/debug-cache-thrashing/`，约 55 分钟）：生产排障沙盒，借助 token 级前缀分叉诊断修复系统提示易变遥测头、非确定性工具序列化与前置动态 RAG 三处 Bug，将 12 轮会话 Prompt Cache 命中率从 0% 拉升至 ≥ 80%（16 个验收测试）。
 
 ## 参考来源
 

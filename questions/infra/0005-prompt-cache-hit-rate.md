@@ -10,7 +10,7 @@ time_min: 10
 sources:
   - id: src.claude-docs-prompt-caching
   - id: src.aie-book
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 

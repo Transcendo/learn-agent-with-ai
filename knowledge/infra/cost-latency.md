@@ -16,10 +16,10 @@ sources:
     path: misc/prompt_caching.ipynb
   - id: src.openai-cookbook
     path: examples/How_to_stream_completions.ipynb
-related_questions: [q.infra.0003, q.infra.0004, q.infra.0005]
-related_exercises: []
-status: draft
-updated: 2026-11-18
+related_questions: [q.infra.0003, q.infra.0004, q.infra.0005, q.infra.0016, q.llm.0053, q.sysdesign.0014, q.sysdesign.0015]
+related_exercises: [ex.infra.debug-cache-thrashing, ex.llm.kv-cache-budget]
+status: reviewed
+updated: 2026-12-18
 ---
 
 ## TL;DR
@@ -109,6 +109,48 @@ flowchart LR
 4. **关注尾部延迟**：限流后的重试、超长输出、模型服务排队都会拉高 p99。设置超时、有限次重试和备用模型。
 5. **看单任务总成本，而不是单价**：便宜的模型如果需要更多步骤、更多重试，总成本可能更高。
 
+### 生产代码对照（Anti-Pattern vs Production Pattern）
+
+```python
+# ❌ Anti-Pattern：全量走旗舰模型、系统提示塞动态时间戳毁缓存、独立子调用串行且无命中监控
+def serve_bad(req: Request, history: list) -> str:
+    sys_p = f"Current time: {req.now_iso}\n{STATIC_RULES}"   # 每轮时间变化 → Prompt Cache 命中率 0%
+    a = llm_call("flagship", sys_p, history + [req.sub_a], max_tokens=200)  # 串行等待且硬截断易破 JSON
+    b = llm_call("flagship", sys_p, history + [req.sub_b], max_tokens=200)
+    return merge(a.text, b.text)
+
+# ✅ Production Pattern：复杂度分级路由 + 静态前缀稳定化 + 独立调用并发 + 缓存命中率埋点
+def serve_prod(req: Request, history: list, tools: list) -> str:
+    model = "small-fast" if is_simple_task(req) else "flagship"   # 简单流量分流小模型，降本数倍至十倍
+    stable_tools = canonical_sorted_tools(tools)                  # 按名称排序 + sort_keys=True 保前缀稳定
+    base_msgs = list(history)                                     # 历史只追加、不原地改写
+    tail_meta = f"<meta time='{req.now_iso}' req_id='{req.id}'/>" # 易变遥测信息统一后置末尾
+    with ThreadPoolExecutor(max_workers=2) as pool:               # 无依赖子任务并行，显著缩短端到端等待
+        f_a = pool.submit(llm_call, model, STATIC_RULES, stable_tools, base_msgs + [req.sub_a + tail_meta])
+        f_b = pool.submit(llm_call, model, STATIC_RULES, stable_tools, base_msgs + [req.sub_b + tail_meta])
+        res_a, res_b = f_a.result(), f_b.result()
+    for r in (res_a, res_b):
+        hit_ratio = r.usage.cache_read_tokens / max(1, r.usage.input_tokens)
+        metrics.observe("llm.prompt_cache_hit_ratio", hit_ratio, tags={"model": model})
+    return merge(res_a.text, res_b.text)
+```
+
+### 工程参考量级
+
+> 以下精确推导公式与典型量级表可用于成本预算测算、Prompt Cache 收益评估与延迟预算拆解（具体单价以所用模型文档为准）。
+
+- **Prompt Cache 成本折算与写入回本公式**：
+  - 设单次请求输入 `N_in`、缓存命中率 `h`、缓存读取折后系数 `d_read`（主流云端 API 常见为 **0.1×–0.5×**），则有效输入计费系数为 `(1 - h) + h · d_read`。例如 `h = 0.85, d_read = 0.1` 时，输入费用降至无缓存的 **`0.235×`**（节省 **76.5%**，便宜约 **4.25×**）。由于输出单价通常为输入的 **3×–5×**，输入主导型任务（如长历史 Agent、RAG）省钱最显著，输出主导型任务总账单降幅则相对有限。
+  - **写入附加费回本门槛**：若首次写入缓存的计费系数为 `w`（如 `w = 1.25`，多付 `0.25×` 溢价），回本所需复用次数为 `n_breakeven = (w - 1) / (1 - d_read)`。当 `w = 1.25, d_read = 0.1` 时，`n_breakeven ≈ 0.28`，即 **TTL 内复用 ≥ 1 次即净赚**；但若前缀抖动导致次次写入、0 次命中，开启缓存反而**倒亏 25%**。
+- **典型业务场景延迟预算与杠杆量级对照**：
+
+| 业务场景 | 典型延迟目标参考 | 主要耗时瓶颈 | 最高杠杆优化手段 |
+|---|---|---|---|
+| 对话问答 / 客服 | TTFT < 1 s，流式 ≥ 20–40 tok/s | TTFT（长前缀）+ 输出长度 | 流式输出 + Prompt Cache + 结构化控长 |
+| 多轮 Coding / Tool Agent | 端到端 15–90 s，避免 TTFT 随轮次飙升 | 重复前缀 Prefill + 串行工具等待 | 静态前缀布局 + 阈值批压缩 + 并行只读工具 |
+| 实时语音 / 多模态交互 | 端到端语音首响 P50 ≤ 600 ms、P95 ≤ 1 s | ASR + 首句 LLM + TTS 串行叠加 | 流式分段流水线（VAD + 增量生成 + 流式 TTS）或原生端到端模型 |
+| 离线批处理抽取 / 评测 | 小时级吞吐优先 | 单 token 费用 | Batch API（常见约 **0.5×** 折扣）+ 小模型/级联路由 |
+
 ## 常见误区
 
 - **认为流式输出降低了总延迟**：它只改善感知延迟。
@@ -124,11 +166,17 @@ flowchart LR
   - “LLM 应用的延迟由哪几部分组成？TTFT 和总延迟分别怎么优化？”（→ `q.infra.0003`）
   - “API 账单翻倍了，要求降低一半成本且质量不明显下降，你怎么做？”（→ `q.infra.0004`）
   - “Agent 的提示词缓存命中率很低，可能是什么原因？怎么改？”（→ `q.infra.0005`）
+  - “实战排障：多轮 Agent 会话的 Prompt Cache 命中率从 85% 跌至 0%、成本飙升 4 倍，如何定位并修复三级前缀断点？”（→ `q.infra.0016`）
+  - “实战编码：实现 MHA/GQA KV Cache 显存、Roofline TTFT/TPOT 延迟与 Prompt Cache 账单预算器”（→ `q.llm.0053`）
+  - “设计推理模型（Reasoning / RLVR）的生产级路由与动态思考预算控制平台”（→ `q.sysdesign.0014`）
+  - “设计端到端首字语音响应 P50 ≤ 600ms 的实时语音 / 多模态交互 Agent 架构”（→ `q.sysdesign.0015`）
 - 回答框架：**先拆解（成本公式 / 延迟公式）→ 测量定位最大头 → 按“少算、算得便宜、复用、少等”列出手段 → 每项的质量风险 → 用评测和监控兜底**。
 
 ## 动手
 
-暂无。可以参考 Claude Cookbooks 的 `misc/prompt_caching.ipynb`：对同一个长文档连续提问，比较开启缓存前后的 TTFT 和 usage 中的缓存 token 数。
+- **实验 `ex.infra.debug-cache-thrashing`**（`exercises/infra/debug-cache-thrashing/`，约 55 分钟）：生产排障沙盒，针对 12 轮 Coding Agent 会话 Prompt Cache 命中率归零、成本飙升 4.7 倍的故障，利用 token 级前缀分叉诊断（`python3 demo.py --diffs`）依次修复系统提示易变遥测头、非确定性工具序列化与前置动态 RAG / 原地改写历史三处 Bug，将命中率恢复至 ≥ 80%、Turn-12 TTFT 压低至 ≤ 450 ms（16 个验收测试）。
+- **实验 `ex.llm.kv-cache-budget`**（`exercises/llm/kv-cache-budget/`，约 55 分钟）：用纯 Python 标准库实现 KV Cache 显存、TP 并发上限、Roofline TTFT/TPOT 估算与 Prompt Cache 成本预算器（`estimate_request_cost_usd`），量化对比不同命中率与输入/输出比下的真实账单节省（18 个验收测试）。
+- **延伸实测**：参考 Claude Cookbooks 的 `misc/prompt_caching.ipynb`，在真实 API 上对同一长文档连续提问，实测开启缓存前后的 TTFT 与 `usage` 缓存读写字段。
 
 ## 参考来源
 

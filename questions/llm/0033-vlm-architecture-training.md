@@ -12,7 +12,7 @@ sources:
   - id: src.paper-llava-15
   - id: src.paper-blip2
   - id: src.paper-flamingo
-status: draft
+status: reviewed
 updated: 2026-11-18
 ---
 
