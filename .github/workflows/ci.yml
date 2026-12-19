@@ -8,14 +8,14 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # 新版 Ubuntu runner 已不提供 Python 3.9（macOS 自带的版本），改用官方 Python 镜像跑矩阵
+    container: python:${{ matrix.python }}
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.9", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
+      - uses: actions/checkout@v5
       - name: 工具单元测试
         run: python3 -m unittest discover -s tools -p "test_*.py" -v
       - name: 内容校验与保鲜期检查

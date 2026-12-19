@@ -73,7 +73,7 @@ CI 会在每个 PR 上运行同样的检查。
 - `tools/lal.py` 只能使用 Python 标准库，并兼容 3.9。修改后补充 `tools/test_lal.py` 中的测试。
 - 修改 `playbooks/` 时注意各模式之间的一致性，公共约定统一写在 `playbooks/_shared.md`。
 - 不要提交 `learner/` 下的任何个人数据（已在 `.gitignore` 中排除）。
-- README 中的图片由 `python3 docs/assets/build_assets.py` 生成，修改文案或配色请改脚本，不要直接改 SVG。
+- README 中的图片由 `python3 docs/assets/build_assets.py` 用本机 Chrome 渲染生成，修改文案、数字或配色请改脚本后重新运行，不要直接改 PNG。内容数量变化时，记得同步 README 和配图里的数字。
 
 ## 许可
 

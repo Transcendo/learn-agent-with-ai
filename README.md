@@ -1,38 +1,39 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-zh-dark.svg">
-  <img alt="learn-agent-with-ai：和 AI 一起学 AI" src="docs/assets/banner-zh-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-zh-dark.png">
+  <img alt="learn-agent-with-ai：和 AI 一起学 AI" src="docs/assets/header-zh-light.png" width="600">
 </picture>
 
 **简体中文** · [English](README.en.md)
 
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)](#快速开始)
-[![Dependencies: none](https://img.shields.io/badge/dependencies-none-2da44e?style=flat-square)](tools/lal.py)
-[![Code: MIT](https://img.shields.io/badge/code-MIT-6e56cf?style=flat-square)](LICENSE)
-[![Content: CC BY-SA 4.0](https://img.shields.io/badge/content-CC%20BY--SA%204.0-6e56cf?style=flat-square)](LICENSE-CONTENT.md)
+在 Claude Code、Codex、Cursor 里运行的 AI 工程导师与面试官。<br>
+对照岗位找差距，讲原理、写代码、修故障、模拟面试，再按遗忘曲线复习。
 
-[快速开始](#快速开始) · [怎么运作](#怎么运作) · [动手实验](#动手实验) · [内容](#内容) · [参与贡献](CONTRIBUTING.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/Transcendo/learn-agent-with-ai/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Transcendo/learn-agent-with-ai/actions/workflows/ci.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)](#快速开始)
+[![零依赖](https://img.shields.io/badge/dependencies-0-2da44e?style=flat-square)](tools/lal.py)
+[![License](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY--SA%204.0-6e56cf?style=flat-square)](#许可)
 
 </div>
 
 <br>
 
-一个在 Coding Agent 里运行的 AI 工程学习仓库。克隆下来，在 Claude Code 里输入 `/learn`，它就成了你的导师：对照目标岗位找差距，按工程手册分块讲解，让你在本地写代码、修故障，用独立的评分员做模拟面试，再按遗忘曲线安排复习。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.png">
+  <img alt="一场编码面试：选题、故障说明、16/16 测试通过、命中率 0% 到 87%、追问，以及独立评分员按 rubric 给出 0.85 分" src="docs/assets/hero-zh-light.png" width="100%">
+</picture>
 
-不需要数据库，不需要 API Key，也不需要安装任何依赖。
+## 为什么用它
 
-## 为什么不直接问大模型
+直接问大模型，学到哪算哪，它也记不住你学过什么。这个仓库给它配上了教材、记录和考核：
 
-| 直接和大模型聊 | 在这个仓库里学 |
-|---|---|
-| 想到哪问到哪，没有岗位基线，下次也不记得你学过什么 | 4 个岗位能力模型和 30 天路径；每次作答写入本地事件流，掌握度和复习排期由脚本确定性计算 |
-| 面试追问停在表面，长篇套话也能拿高分 | 面试官只提问、不打分；独立上下文的评分员按 rubric 和追问判分点打分，专门校准过“背答案”和“堆术语” |
-| 只能聊概念，没有可以动手的环境 | 16 个零依赖实验：11 个从零实现核心机制，5 个修复带隐患的线上系统，全部自动验收 |
+- **有基线**：4 个岗位能力模型、4 条 30 天路径。每次作答都写进本地事件流，掌握度和复习排期由脚本计算，不靠模型记忆。
+- **真面试**：面试官只提问、不打分。评分交给独立上下文的评分员，按 rubric 和追问判分点打分，专门识别背出来的答案和堆砌的术语。
+- **能动手**：16 个实验，有的从零实现 Agent 循环、MCP 服务器、混合检索，有的修复埋了 3 处隐患的线上系统，全部自动验收。
+- **零门槛**：不需要数据库、API Key 或第三方依赖，有 Python 3.9+ 就能跑。
 
 ## 快速开始
-
-只需要 Python 3.9+（macOS 和大多数 Linux 自带）和一个 Coding Agent。
 
 ```bash
 git clone https://github.com/Transcendo/learn-agent-with-ai.git
@@ -40,19 +41,19 @@ cd learn-agent-with-ai
 claude
 ```
 
-然后输入命令：
+进入会话后输入命令：
 
-| 命令 | 作用 |
-|---|---|
-| `/learn` | 继续学习路径中的下一个主题。第一次使用会先建档，可选做 5 题入学测评 |
-| `/learn agent.harness` | 学指定主题，也可以用关键词，如 `/learn Prompt Cache` |
-| `/interview` | 按目标岗位来一场 45–60 分钟的混合模拟面试 |
-| `/interview type=coding focus=agent` | 专练编码与线上排障 |
-| `/interview type=design` | 专练带定量估算的系统设计 |
-| `/recall` | 复习今天到期的题目和错题 |
-| `/progress` | 查看岗位就绪度、薄弱主题，以及离面试日每天需要投入多少时间 |
+```text
+/learn                     继续学习路径；第一次会先建档，可选 5 题入学测评
+/learn agent.harness       学指定主题，也可以写关键词，如 /learn Prompt Cache
+/interview                 按目标岗位来一场 45–60 分钟的混合模拟面试
+/interview type=coding     专练编码与线上排障，可加 focus=agent
+/interview type=design     专练带定量估算的系统设计
+/recall                    复习今天到期的题和错题
+/progress                  岗位就绪度、薄弱主题、离面试日每天要投入多久
+```
 
-Codex、Cursor、Gemini CLI 用户直接用自然语言说“开始学习”或“来一场模拟面试”，它们会读取 [AGENTS.md](AGENTS.md)。想用英文学，直接用英文和它说话即可。
+在 Codex、Cursor、Gemini CLI 里不用记命令，直接说“开始学习”或“来一场模拟面试”，它们会读取 [AGENTS.md](AGENTS.md)。想用英文学，直接用英文说话即可。
 
 <details>
 <summary>可选：每次打开会话时自动显示学习状态</summary>
@@ -76,37 +77,14 @@ Codex、Cursor、Gemini CLI 用户直接用自然语言说“开始学习”或�
 ## 怎么运作
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/loop-zh-dark.svg">
-  <img alt="诊断 → 学习 → 动手 → 面试 → 复习，薄弱点和到期题回流到学习；底层是内容目录和 lal.py 状态引擎" src="docs/assets/loop-zh-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/loop-zh-dark.png">
+  <img alt="诊断 → 学习 → 动手 → 面试 → 复习，薄弱点和到期题回流到学习" src="docs/assets/loop-zh-light.png" width="100%">
 </picture>
 
 - **剧本驱动**：每种模式的步骤写在 [`playbooks/`](playbooks) 里，入口是 [`AGENTS.md`](AGENTS.md)，不绑定某一个 Agent。
-- **状态交给脚本**：[`tools/lal.py`](tools/lal.py) 负责记录作答、计算掌握度、选题防泄题、排复习。Agent 不手算任何分数。
-- **评分隔离**：面试官和评分员是两个上下文。评分员只看到题目和你的回答，看不到面试过程中的寒暄和提示。
+- **状态交给脚本**：[`tools/lal.py`](tools/lal.py) 记录作答、计算掌握度、选题防泄题、排复习，Agent 不手算任何分数。
+- **评分隔离**：评分员只看到题目和你的回答，看不到面试过程中的寒暄和提示。
 - **数据留在本地**：学习档案、作答记录和简历都在 `learner/`，已被 `.gitignore` 排除，不会被提交。
-
-一场编码面试大致是这样：
-
-```text
-> /interview type=coding focus=infra
-
-[选题]
-  q.infra.0016 · coding · 难度 3 · 修复多轮 Agent 会话的 Prompt Cache 抖动
-
-[面试官]
-  故障现场已复制到 learner/workspace/ex.infra.debug-cache-thrashing/。
-  先运行 demo.py 复现：12 轮命中率 0%，第 12 轮 TTFT 1225 ms，费用接近原来的 5 倍。
-  在不丢语义信息的前提下找到并修掉 3 处根因，让 16 个验收测试通过。
-
-  …… 你在本地读 incident_log.txt，逐处修复，测试 16/16 通过，命中率 0% → 87% ……
-
-[追问]
-  为什么只修第一处时命中率只到 16.5%，三处全修却到 87%？
-  上下文满了需要压缩时，怎样避免每次压缩都把缓存打穿？
-
-[评分]
-  独立的 grader 子代理按 rubric 与追问判分点打分，lal.py 写入事件流与复习队列
-```
 
 ## 四个岗位
 
@@ -117,21 +95,21 @@ Codex、Cursor、Gemini CLI 用户直接用自然语言说“开始学习”或�
 | [大模型算法工程师](curriculum/paths/llm-algo-engineer-30d.yaml) | Transformer、预训练、SFT、PEFT、对齐、推理模型 |
 | [AI Infra 工程师](curriculum/paths/ai-infra-engineer-30d.yaml) | 推理优化、KV Cache、推理服务、量化、成本与延迟 |
 
-点击岗位查看对应的 30 天路径：分 4 周，每周结束有一次面试式检查点。已经会的主题，告诉导师“我已经会了”，答对一道验证题就可以跳过。
+每条路径 30 天、分 4 周，每周末有一次面试式检查点。已经会的主题，告诉导师“我已经会了”，答对一道验证题就能跳过。
 
 ## 动手实验
 
-16 个实验只用 Python 标准库，用确定性的 `ScriptedLLM` 和离线数据代替真实模型，不需要 API Key。每个实验都有自动化测试（共 339 个），CI 会确认参考答案能通过、起始代码不能通过。完整清单见 [`exercises/`](exercises/README.md)。
+16 个实验只用 Python 标准库，用确定性的 `ScriptedLLM` 和离线数据代替真实模型。每个实验都有自动化测试（共 339 个），CI 会确认参考答案能通过、起始代码不能通过。完整清单见 [`exercises/`](exercises/README.md)。
 
-**线上排障**：每个沙盒的正常路径都能跑通，但藏着 3 处会在线上出事的隐患，配有事故日志。
+**线上排障**：正常路径都能跑通，但各藏着 3 处会在线上出事的隐患，附事故日志。
 
-| 线上事故 | 修复前 → 修复后 |
+| 事故 | 修复前 → 修复后 |
 |---|---|
-| `ex.agent.debug-runaway-loop`<br>异常被静默吞掉、同参数调用死循环烧预算、超大工具输出挤掉系统提示 | 12/16 失败 → 16/16 通过 |
-| `ex.agent.debug-confused-deputy`<br>两个 MCP Server 同名工具互相覆盖、工具描述被投毒、跨服务泄露密钥 | 12/15 失败 → 15/15 通过 |
-| `ex.rag.debug-recall-collapse`<br>固定窗口切断表格和代码块、RRF 名次偏移且分数被覆盖、多轮改写丢失原实体 | Recall@5 0.42 → 1.00 |
-| `ex.eval.debug-inflated-judge`<br>评委有位置偏差、偏爱长回答、few-shot 示例泄露进评测集 | 胜率 87.5%（放行）→ 37.5%（拦截） |
-| `ex.infra.debug-cache-thrashing`<br>系统提示顶部带实时时间戳、工具列表按调用次数重排、检索片段插在历史之前 | 缓存命中率 0% → 87%，成本降 78% |
+| **[Agent 失控循环](exercises/agent/debug-runaway-loop)**<br><sub>异常被静默吞掉 · 同参数调用死循环烧预算 · 超大工具输出挤掉系统提示</sub> | 12/16 测试失败 → 全部通过 |
+| **[MCP 工具混淆](exercises/agent/debug-confused-deputy)**<br><sub>两个 MCP Server 同名工具互相覆盖 · 工具描述被投毒 · 跨服务泄露密钥</sub> | 12/15 测试失败 → 全部通过 |
+| **[RAG 召回崩塌](exercises/rag/debug-recall-collapse)**<br><sub>固定窗口切断表格和代码块 · RRF 名次偏移、分数被覆盖 · 多轮改写丢失原实体</sub> | Recall@5 0.42 → 1.00 |
+| **[LLM 评委虚高](exercises/eval/debug-inflated-judge)**<br><sub>位置偏差 · 偏爱长回答 · few-shot 示例泄露进评测集</sub> | 胜率 87.5%（放行）→ 37.5%（拦截） |
+| **[Prompt Cache 抖动](exercises/infra/debug-cache-thrashing)**<br><sub>系统提示顶部带实时时间戳 · 工具列表按调用次数重排 · 检索片段插在历史之前</sub> | 命中率 0% → 87%，成本降 78% |
 
 <details>
 <summary><b>从零实现</b>：11 个核心机制</summary>
@@ -154,7 +132,7 @@ Codex、Cursor、Gemini CLI 用户直接用自然语言说“开始学习”或�
 
 </details>
 
-## 内容
+## 内容一览
 
 | 领域 | 知识点 | 题目 | 实验 |
 |---|---:|---:|---:|
@@ -172,24 +150,30 @@ Codex、Cursor、Gemini CLI 用户直接用自然语言说“开始学习”或�
 - **知识点**按固定结构写成：TL;DR、原理、变体、工程权衡、常见误区、面试视角、动手、参考来源。其中 36 篇主干主题附有“新手写法 vs 生产写法”的代码对照和关键数量级。
 - **题目**都带 10 分制 rubric、追问链和常见错误。题型分布：概念 71、场景 67、系统设计 18、编码 13、项目深挖 6。91 道高频题的追问写到了“判分点”和“如何识别背出来的答案”。
 
-## 内容是怎么来的
+## 内容质量
 
 - **AI 撰写，AI 审阅**：内容由 Claude 等前沿模型撰写，再由独立上下文的 AI 审阅子代理对照官方文档、论文等可追溯的一手信源逐篇核查。294 条参考信源登记在 [`sources/`](sources)，并按许可证决定能否改编。
-- **每次提交都有 CI**：内容结构与交叉引用校验、16 个实验的参考答案和起始代码双向验证、`lal.py` 单元测试。
+- **每次提交都跑 CI**：内容结构与交叉引用校验、16 个实验的参考答案和起始代码双向验证、`lal.py` 单元测试，在 Python 3.9 和 3.12 上各跑一遍。
 - **评分员单独校准**：30 道题、112 条用例，覆盖“背答案后追问露馅”“堆术语没有机制”“口语化但完全正确”三类对抗样本。最近一次盲评 109/112 落在预期区间，同题好、中、差三档的排序没有颠倒。记录见 [`evals/grader/`](evals/grader/README.md)。
 - **按变化快慢保鲜**：每个主题按变化速度设 90 / 180 / 365 天的保鲜期，每周自动巡检过期内容和上游信源，有变化就开 issue。
 
-发现错误或过时的内容，欢迎提交 [内容纠错](https://github.com/Transcendo/learn-agent-with-ai/issues/new?template=content-fix.yml)。
+发现错误或过时的内容，欢迎提交[内容纠错](https://github.com/Transcendo/learn-agent-with-ai/issues/new?template=content-fix.yml)。
 
 ## 中文与 English
 
 仓库默认中文，也完整支持英文学习者：
 
-- 建档时用英文和导师对话，之后的讲解、提问、反馈和面试报告都会用英文。随时可以说 “switch to English” 或“用中文”切换。
-- 已翻译的内容放在原文旁边，文件名为 `*.en.md`。还没有译文的内容由 Agent 现场翻译，评分始终依据原文 rubric。
-- `python3 tools/lal.py i18n` 查看翻译覆盖率和过期译文；`lal.py` 的学习者命令会按档案中的语言输出，也可以加 `--lang en`。
+- 用英文和导师对话，之后的讲解、提问、反馈和面试报告都会用英文。随时可以说 “switch to English” 或“用中文”切换。
+- 已翻译的内容放在原文旁边，文件名为 `*.en.md`；还没有译文的由 Agent 现场翻译。评分始终依据原文 rubric。
 
-## 维护者
+## 参与贡献
+
+欢迎纠错、补题和翻译，流程见[贡献指南](CONTRIBUTING.md)。设计细节见[架构设计](docs/ARCHITECTURE.md)和[内容规范](docs/CONTENT_SPEC.md)。
+
+<details>
+<summary>维护者命令</summary>
+
+<br>
 
 ```bash
 python3 tools/lal.py lint --check-stale                  # 校验全部内容的结构、交叉引用与保鲜期
@@ -199,10 +183,13 @@ python3 tools/lal.py coverage --todo                     # 按岗位权重排出
 python3 tools/lal.py i18n --missing                      # 还没有英文译文的内容
 python3 tools/lal.py calibrate                           # 评分员校准集格式检查
 python3 tools/lal.py sync-sources --check                # 巡检外部信源
+python3 docs/assets/build_assets.py                      # 重新生成 README 配图（需要本机有 Chrome）
 
 # 导出静态站数据
 python3 tools/lal.py export-site --out site/public/data/catalog.json
 ```
+
+</details>
 
 <details>
 <summary>仓库结构</summary>
@@ -221,12 +208,10 @@ templates/    内容、译文和学习者档案模板
 tools/        lal.py 及其单元测试
 .claude/      Claude Code 的命令（skills）与 grader、curator 子代理
 learner/      你的本地学习状态（不入库）
-docs/         架构设计、内容规范、路线图与 README 素材
+docs/         架构设计、内容规范、路线图与 README 配图
 ```
 
 </details>
-
-设计细节见 [架构设计](docs/ARCHITECTURE.md) 和 [内容规范](docs/CONTENT_SPEC.md)，参与贡献见 [贡献指南](CONTRIBUTING.md)。
 
 ## 许可
 
