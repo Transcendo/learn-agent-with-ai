@@ -1,23 +1,23 @@
-name: 真实面试真题投稿
-description: 投稿一道脱敏后的真实 AI / Agent / LLM 面试题（含追问方向）
+name: 面试题投稿 · Interview question
+description: 投稿一道你实际遇到、已脱敏的 AI / Agent / LLM 面试题 · Share a real, anonymized interview question
 title: "[Interview Q] "
 labels: ["interview-question"]
 body:
   - type: dropdown
     id: role
     attributes:
-      label: 目标岗位
+      label: 目标岗位 · Role
       options:
-        - Agent 工程师 (role.agent-engineer)
-        - 大模型应用工程师 (role.llm-app-engineer)
-        - 大模型算法工程师 (role.llm-algo-engineer)
-        - AI Infra 工程师 (role.ai-infra-engineer)
+        - Agent 工程师 · Agent Engineer (role.agent-engineer)
+        - 大模型应用工程师 · LLM Application Engineer (role.llm-app-engineer)
+        - 大模型算法工程师 · LLM Algorithm Engineer (role.llm-algo-engineer)
+        - AI Infra 工程师 · AI Infra Engineer (role.ai-infra-engineer)
     validations:
       required: true
   - type: dropdown
     id: qtype
     attributes:
-      label: 题型
+      label: 题型 · Type
       options:
         - concept
         - scenario
@@ -29,18 +29,18 @@ body:
   - type: textarea
     id: prompt
     attributes:
-      label: 面试官原话（请脱敏，不含公司内部机密）
+      label: 面试官原话（请脱敏）· The question as asked (anonymized)
       placeholder: 请尽量还原面试官的原始问法与上下文约束
     validations:
       required: true
   - type: textarea
     id: followups
     attributes:
-      label: 面试官实际追问链
+      label: 实际追问 · Follow-up questions
       placeholder: 1. 追问一...\n2. 追问二...
     validations:
       required: true
   - type: textarea
     id: notes
     attributes:
-      label: 你认为最关键的踩分点或踩坑点（可选）
+      label: 关键得分点或易错点（可选）· Key points or pitfalls (optional)

@@ -21,12 +21,31 @@ jobs:
         id: stale
         run: |
           python3 tools/lal.py lint --check-stale --json > /tmp/stale.json
-          python3 tools/lal.py sync-sources --check --check-remote --json > /tmp/sources.json || true
+          python3 tools/lal.py i18n --stale --json > /tmp/i18n.json
+          # 信源巡检依赖网络，失败时不中断任务，但必须在报告中显式标出，不能静默当成“无发现”
+          set +e
+          python3 tools/lal.py sync-sources --check --check-remote --json > /tmp/sources.json 2> /tmp/sources.err
+          export SOURCES_EXIT=$?
+          set -e
           python3 - <<'PY'
           import json, os
           stale = json.load(open("/tmp/stale.json"))
-          src = json.load(open("/tmp/sources.json")) if open("/tmp/sources.json").read().strip() else {}
+          src_exit = int(os.environ.get("SOURCES_EXIT", "0") or 0)
+          raw = open("/tmp/sources.json", encoding="utf-8").read().strip()
+          src, src_failed = {}, False
+          try:
+              src = json.loads(raw) if raw else {}
+          except json.JSONDecodeError:
+              src_failed = True
+          src_failed = src_failed or not raw or src_exit != 0
           lines = ["## Weekly Core Health Report", ""]
+          if src_failed:
+              err = open("/tmp/sources.err", encoding="utf-8").read().strip()[-800:]
+              lines.append(f"- ⚠️ 信源巡检脚本执行失败（退出码 {src_exit}），以下信源统计不可信：")
+              lines.append("")
+              lines.append("```text")
+              lines.append(err or "(无错误输出)")
+              lines.append("```")
           stale_notes = stale.get("stale_notes", [])
           lines.append(f"- 超出保鲜期主题：{len(stale_notes)} 篇")
           for item in stale_notes[:20]:
@@ -36,11 +55,16 @@ jobs:
           lines.append(f"- 上游 GitHub 有更新的已收录信源：{len(drifted)} 条")
           for item in drifted[:20]:
               lines.append(f"  - `{item['id']}` ({item['url']}): `{item['pinned_ref'][:8]}` -> `{item['remote_head'][:8]}`")
+          i18n = json.load(open("/tmp/i18n.json", encoding="utf-8"))
+          stale_tr = i18n.get("stale", [])
+          lines.append(f"- 原文已更新、需要同步的英文译文：{len(stale_tr)} 篇")
+          for item in stale_tr[:20]:
+              lines.append(f"  - `{item.get('id')}` ({item.get('target') or item.get('path')})")
           lines.append(f"- URL / 许可证异常：{len(dead)} 条")
           for item in dead[:20]:
               lines.append(f"  - `{item['id']}`: {item['reason']}")
           open("/tmp/health-report.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
-          has_findings = bool(stale_notes or drifted or dead)
+          has_findings = bool(stale_notes or drifted or dead or src_failed or stale_tr)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write(f"has_findings={'true' if has_findings else 'false'}\n")
           PY

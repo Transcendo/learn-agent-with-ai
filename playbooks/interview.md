@@ -44,7 +44,7 @@
   - 题库题：`question_id`、`question_path`
   - 临时题：`question_id: adhoc`、题目原文、`topics`、事先写好的 rubric
   - 项目深挖：题目原文（各层问题）、`rubric_source: knowledge/career/project-deep-dive.md`
-  - 以及 `answer`（含追问问答原文）和 `hinted`
+  - 以及 `answer`（含追问问答原文）、`hinted` 和 `language`（取自 `profile.language`）
 - **其它 Harness**：没有子代理时，在评分前明确切换到“评分员”角色，严格按照 `.claude/agents/grader.md` 的规则和输出格式逐题评分。
 
 ## 4. 记录

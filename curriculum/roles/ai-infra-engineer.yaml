@@ -1,8 +1,13 @@
 id: role.ai-infra-engineer
 title: AI Infra 工程师
+title_en: AI Infra Engineer
 description: >
   负责大模型推理服务与平台：理解模型结构对推理成本的影响，掌握 KV Cache、批处理、投机解码、
   量化等推理优化方法，能设计高吞吐、低延迟、可观测、可控成本的推理与应用平台。
+description_en: >
+  Owns LLM inference serving and platforms: understands how model architecture drives inference cost,
+  masters inference optimizations such as KV cache, batching, speculative decoding, and quantization,
+  and designs high-throughput, low-latency, observable, cost-controlled inference and application platforms.
 
 interview_mix: {concept: 0.4, design: 0.3, project: 0.2, coding: 0.1}
 

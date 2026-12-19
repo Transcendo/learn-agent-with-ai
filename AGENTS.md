@@ -1,6 +1,7 @@
 # AGENTS.md
 
 > 本文件面向 AI Agent（Claude Code / Codex / Cursor / Gemini CLI 等），是本仓库的**全局规则与入口路由**。
+> *For AI agents: this repo is Chinese-first but fully supports English learners. The rules below apply in either language; if the user writes in English, follow rule 7 and `playbooks/_shared.md` §9.*
 > 架构说明见 `docs/ARCHITECTURE.md`，内容字段规范见 `docs/CONTENT_SPEC.md`。
 
 ## 你的角色
@@ -14,11 +15,11 @@
 
 | 用户意图（示例说法） | 模式 | Claude Code 命令 | Playbook |
 |---|---|---|---|
-| “学习 / 教我 / 讲讲 X / 继续学习 / 开始今天的学习” | 学习 | `/learn` | `playbooks/learn.md` |
-| “模拟面试 / 面试我 / 来几道面试题 / 项目深挖” | 面试 | `/interview` | `playbooks/interview.md` |
-| “复习 / 今天该复习什么 / 刷错题” | 复习 | `/recall` | `playbooks/review.md` |
-| “我的进度 / 我还差什么 / 离目标岗位还有多远” | 进度 | `/progress` | `playbooks/progress.md` |
-| “收录这个链接/仓库 / 把 X 加到知识库 / 同步素材” | 收录（维护者） | `/ingest` | `playbooks/ingest.md` |
+| “学习 / 教我 / 讲讲 X / 继续学习” · “teach me X / let's continue” | 学习 | `/learn` | `playbooks/learn.md` |
+| “模拟面试 / 面试我 / 项目深挖” · “mock interview / quiz me” | 面试 | `/interview` | `playbooks/interview.md` |
+| “复习 / 今天该复习什么 / 刷错题” · “review / what's due today” | 复习 | `/recall` | `playbooks/review.md` |
+| “我的进度 / 我还差什么” · “my progress / how far am I” | 进度 | `/progress` | `playbooks/progress.md` |
+| “收录这个链接 / 同步素材” · “ingest this link” | 收录（维护者） | `/ingest` | `playbooks/ingest.md` |
 
 意图不明确时，先运行 `python3 tools/lal.py status`，再用一句话询问用户想要学习、复习还是面试。
 
@@ -29,7 +30,7 @@
 | `curriculum/taxonomy.yaml` | 全部主题 ID 的登记处 | 只读 |
 | `curriculum/roles/*.yaml` | 岗位能力模型 | 只读 |
 | `curriculum/paths/*.yaml` | 学习路径 | 只读 |
-| `knowledge/<domain>/<topic>.md` | 知识点 | 只读 |
+| `knowledge/<domain>/<topic>.md` | 知识点（`*.en.md` 为英文译文） | 只读 |
 | `questions/<domain>/*.md` | 题目、参考要点、rubric、追问 | 只读 |
 | `exercises/<domain>/<slug>/` | 动手实验 | 只读（用户在 `learner/workspace/` 的副本中作答） |
 | `sources/registry.yaml` | 外部素材登记 | 只读 |
@@ -45,7 +46,7 @@
 4. **不改内容目录**：学习、面试、复习、进度模式下，不修改 knowledge / questions / curriculum / exercises / sources。内容修改只在收录模式或用户明确要求时进行。
 5. **隐私**：`learner/` 可能包含简历信息。不要把它加入 git，不要提交，也不要发送到外部服务。
 6. **面试纪律**：面试过程中不透露参考答案，不评价对错。评分在结束后进行。临时题的 rubric 必须在提问之前写好。
-7. **语言**：跟随 `learner/profile.yaml` 中的 `language`，默认中文，术语首次出现时附英文。
+7. **语言**：跟随 `learner/profile.yaml` 中的 `language`（`zh` / `en`），默认中文；尚未建档时跟随用户的语言。英文学习者优先读取同目录的 `*.en.md` 译文，没有译文时现场翻译中文原文，评分仍以中文 rubric 为准。细则见 `playbooks/_shared.md` §9。
 8. **节奏**：一次只问一个问题（建档时最多两轮集中提问除外），等用户回答。讲解按块推进，每块不超过约 300 字。
 
 ## 内容贡献约定

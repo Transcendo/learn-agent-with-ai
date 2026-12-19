@@ -15,3 +15,7 @@
 | `workspace/` | 动手实验的作答副本 |
 
 想在多台设备间同步进度时，可以在**私有 fork** 中删除 `.gitignore` 里的 `learner/*` 规则。注意其中可能包含简历信息。
+
+---
+
+**English.** This directory holds *your* private learning state: profile, answer history, mastery, review schedule and interview reports. Everything except this README is git-ignored and never committed. The first `/learn` or `/interview` creates it from `templates/learner/`. Set `language: en` in `profile.yaml` (or just talk to the tutor in English) to learn in English.

@@ -7,10 +7,11 @@
 
 - **ID 一经发布不再修改**。需要重命名时保留旧 ID 于 `aliases`。
 - 主题 ID 必须先在 `curriculum/taxonomy.yaml` 登记。
-- `status`：`reviewed`（已通过事实核查与 CI 校验的正式内容）/ `draft`（仅限 C 级来源待复核的草稿）/ `deprecated`（废弃，保留以兼容历史事件）。
+- `status`：`reviewed`（正式内容：由 AI 撰写，经独立上下文的 AI 审阅子代理对照 A/B 级信源完成事实核查，并通过 CI 校验）/ `draft`（尚未完成 AI 审阅，或仅有 C 级来源）/ `deprecated`（废弃，保留以兼容历史事件）。
 - `level`：`L1` 入门（能说清是什么、为什么）/ `L2` 进阶（能说清原理与权衡，能动手实现）/ `L3` 深入（能做设计决策、排查问题、讲清前沿）。
 - 日期格式 `YYYY-MM-DD`，文件名一律使用小写 kebab-case。
-- 写作语言：中文为主，术语首次出现时附英文，如“检索增强生成（RAG）”。
+- 写作语言：中文为主，术语首次出现时附英文，如“检索增强生成（RAG）”。中文是唯一的事实来源（source of truth）。
+- 双语：课程结构（taxonomy / roles / paths）中的标题与描述必须同时提供 `*_en` 英文字段；知识点、题目、实验可以另附英文译文文件，规则见 §7。
 - 提交前运行 `python3 tools/lal.py lint`，必须 0 错误。
 
 ### YAML 书写约定
@@ -104,18 +105,28 @@ README frontmatter：`id`（`ex.<domain>.<slug>`）、`title`、`topics`、`diff
 
 ### 4.1 `taxonomy.yaml`
 ```yaml
+levels:
+  L1: 入门 — 能说清是什么、为什么
+levels_en:
+  L1: Beginner — can explain what it is and why it matters
+
 domains:
   - id: agent
     title: 智能体
+    title_en: Agents
     topics:
-      - {id: agent.loop, title: Agent 循环, level: L1, volatility: medium}
+      - {id: agent.loop, title: Agent 循环, title_en: The Agent Loop, level: L1, volatility: medium}
+      - {id: agent.safety, title: Agent 安全（权限、沙箱、注入）, title_en: "Agent Security (Permissions, Sandboxing, Injection)", level: L3}
 ```
+- `title_en`（必填）：领域与主题的英文标题，使用简洁、通行的业界术语。`lal.py --lang en` 的输出和静态站点的英文界面都使用它。单行流式写法中，值包含 `, ] }` 或 `: ` 时必须加引号（见上方 YAML 书写约定）。
+- `levels_en`（必填）：与 `levels` 键完全一致的英文说明。
 - `volatility`（可选，建议必填）：内容保鲜波动等级，`high`（90 天）/ `medium`（180 天）/ `low`（365 天），供 `lal.py lint --check-stale` 巡检使用。
 
 ### 4.2 岗位 `roles/<slug>.yaml`
 | 字段 | 说明 |
 |---|---|
 | `id` / `title` / `description` | |
+| `title_en` / `description_en` | 英文标题与描述，必填（有 `description` 时必须有 `description_en`） |
 | `interview_mix` | 题型配比，如 `{concept: 0.4, design: 0.3, project: 0.2, coding: 0.1}`，合计为 1 |
 | `requirements` | `[{topic, target: 0–5, weight: high/medium/low}]`，target 按 mid 资历设定（junior −1，senior +0.5） |
 
@@ -123,7 +134,10 @@ domains:
 | 字段 | 说明 |
 |---|---|
 | `id` / `title` / `for_role` / `estimated_hours` | |
-| `stages` | `[{name, goal, topics: [...], checkpoint: {questions: N, pass: 0.6}}]` |
+| `title_en` / `description_en` | 英文标题与描述，必填（有 `description` 时必须有 `description_en`） |
+| `stages` | `[{name, name_en, goal, goal_en, topics: [...], checkpoint: {questions: N, pass: 0.6}}]`；`name_en`、`goal_en` 为对应字段的英文版本，必填 |
+
+> lint 规则：中文字段（`title` / `description` / `name` / `goal`）存在而对应的 `*_en` 缺失时报错。
 
 ---
 
@@ -153,7 +167,7 @@ domains:
 
 | 文件 | 格式 | 角色 | 谁来写 | 说明 |
 |---|---|---|---|---|
-| `profile.yaml` | YAML | 输入 | Agent（建档时）/ 用户 | 见 `templates/learner/profile.yaml` |
+| `profile.yaml` | YAML | 输入 | Agent（建档时）/ 用户 | 见 `templates/learner/profile.yaml`；其中 `language`（zh / en）决定 `lal.py` 的输出语言 |
 | `events.jsonl` | JSONL | **事实来源** | `lal.py record` | 每次作答一行，只追加。字段：`ts, mode, session, question_id, topics, difficulty, score, dims?, hinted?, stage?, title?, misconceptions?` |
 | `mastery.json` | JSON | 派生 | `lal.py record / rebuild` | `{"topics": {<topic-id>: {score, last_seen, evidence_count, primary_count}}}` |
 | `review-queue.json` | JSON | 派生 | `lal.py record / rebuild` | `{"items": {<question-id>: {ease, reps, interval, due, last, last_score}}}` |
@@ -162,3 +176,68 @@ domains:
 | `workspace/` | 目录 | 工作区 | 用户 | 实验作答副本 |
 
 **派生文件不要手工修改**：它们随时可以用 `python3 tools/lal.py rebuild` 从 `events.jsonl` 重新计算。计算规则见 ARCHITECTURE §9。
+
+---
+
+## 7. 译文 Translation — `*.en.md`
+
+中文是内容的唯一事实来源。英文译文以**同目录的兄弟文件**存在，只承载译文正文和少量译文元数据，其余元数据（level、topics、rubric 权重、sources……）全部从中文原文继承。
+
+### 7.1 文件位置与识别
+
+| 内容 | 中文原文 | 英文译文 |
+|---|---|---|
+| 知识点 | `knowledge/<domain>/<topic>.md` | `knowledge/<domain>/<topic>.en.md` |
+| 题目 | `questions/<domain>/<nnnn>-<slug>.md` | `questions/<domain>/<nnnn>-<slug>.en.md` |
+| 实验 | `exercises/<domain>/<slug>/README.md` | `exercises/<domain>/<slug>/README.en.md` |
+
+- 文件名以 `.<lang>.md` 结尾且 `lang` 属于 `tools/lal.py` 中的 `TRANSLATION_LANGS`（目前只有 `en`）时视为译文。译文不进入知识点 / 题目 / 实验的主索引（不会造成 ID 重复），而是单独加载到 `Repo.translations[(kind, id, lang)]`。
+- 新建译文从 `templates/note.en.md`、`templates/question.en.md` 复制；实验 README 的译文使用相同的 frontmatter，正文章节与原文一一对应。
+
+### 7.2 Frontmatter
+
+| 字段 | 必填 | 类型 | 说明 |
+|---|---|---|---|
+| `id` | ✓ | string | 与中文原文相同 |
+| `lang` | ✓ | enum | `en`，必须与文件名中的语言一致 |
+| `title` | ✓ | string | 英文标题；知识点通常与 taxonomy 中的 `title_en` 一致 |
+| `source_digest` | ✓ | string | 翻译所依据的中文原文版本：原文**正文**（frontmatter 之后的部分）逐行去掉行尾空白、去掉首尾空行后，取 sha256 的前 12 位十六进制。不要手算，运行 `python3 tools/lal.py i18n --stamp <译文路径>` 自动写入 |
+| `translated` | ✓ | date | 译文最后同步的日期，由 `--stamp` 写入 |
+
+除以上 5 个字段外**不允许出现其它字段**（lint 报错），避免译文与原文的元数据分叉。
+
+### 7.3 正文章节
+
+章节标题使用固定的英文名，顺序与中文原文相同；代码块、ID、链接、表格结构保持不变，只翻译正文与代码注释。
+
+| 知识点（中文） | 知识点（英文） | | 题目（中文） | 题目（英文） |
+|---|---|---|---|---|
+| `TL;DR` | `TL;DR` | | `题目` | `Question` |
+| `为什么需要它` | `Why it matters` | | `考察意图` | `What it tests` |
+| `核心原理` | `How it works` | | `参考答案要点` | `Key points` |
+| `关键细节与变体` | `Key details and variants` | | `评分 Rubric` | `Rubric` |
+| `工程实践与权衡` | `Engineering practice and trade-offs` | | `追问链` | `Follow-ups` |
+| `常见误区` | `Common misconceptions` | | `常见错误 / 减分项` | `Common mistakes` |
+| `面试视角` | `Interview angle` | | | |
+| `动手` | `Hands-on` | | | |
+| `参考来源` | `References` | | | |
+
+题目译文的 Rubric 表格必须与原文**行数相同、每行权重相同**；评分时仍以中文原文的 rubric 为准。
+
+### 7.4 校验与维护
+
+| 检查 | 级别 |
+|---|---|
+| `id` 在对应类型（知识点 / 题目 / 实验）中存在，且译文与原文在同一目录 | 错误 |
+| `lang` 合法且与文件名一致；`title`、`source_digest`、`translated` 齐全；没有多余字段 | 错误 |
+| 知识点 / 题目的英文章节齐全且顺序正确 | 错误 |
+| 题目 Rubric 行数与权重与原文一致 | 错误 |
+| `source_digest` 与原文当前正文不一致（原文改过、译文未同步） | 警告：`译文已过期 / translation is stale` |
+
+```bash
+python3 tools/lal.py i18n                      # 各类内容的译文覆盖率与过期数
+python3 tools/lal.py i18n --missing --stale    # 列出缺少译文和已过期的条目（--json 输出结构化结果）
+python3 tools/lal.py i18n --stamp knowledge/agent/loop.en.md   # 同步译文后更新 source_digest 与 translated
+```
+
+修改中文原文时不必同时更新译文：lint 会把对应译文标为过期（警告，不阻断提交）。译者同步译文后运行 `--stamp` 即可消除警告。`lal.py export-site` 会在每条内容下输出 `translations: {"en": {path, title, stale, ...}}`，并为领域、主题、岗位、路径和阶段输出 `*_en` 字段。

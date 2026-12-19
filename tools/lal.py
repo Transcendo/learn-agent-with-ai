@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """lal：learn-agent-with-ai 命令行工具。只依赖 Python 3.9+ 标准库。
 
-用法：python3 tools/lal.py <命令> [参数]      （python3 tools/lal.py -h 查看全部命令）
+用法：python3 tools/lal.py [--lang zh|en] <命令> [参数]      （python3 tools/lal.py -h 查看全部命令）
+
+输出语言：--lang（放在命令前后均可）> 环境变量 LAL_LANG > learner/profile.yaml 的 language > zh。
+JSON 输出的键与语言无关；中文标题在 title 中，英文标题在 title_en 中。
 
 学习者命令（各模式 playbook 调用）：
   init       建立 learner/ 目录（不覆盖已有文件）
@@ -23,10 +26,12 @@
   calibrate         评分员校准：对比 grader 打分与用例的预期区间
   export-site       导出静态文档站所需的 JSON 数据契约（catalog.json）
   sync-sources      激活与巡检外部素材状态（ingested / pinned_ref / 上游变更）
+  i18n              译文覆盖率、缺失与过期译文；--stamp 重新计算译文的 source_digest
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -52,11 +57,103 @@ PERMISSIVE = {"MIT", "Apache-2.0", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0",
 NOTE_SECTIONS = ["TL;DR", "为什么需要它", "核心原理", "关键细节与变体", "工程实践与权衡",
                  "常见误区", "面试视角", "动手", "参考来源"]
 Q_SECTIONS = ["题目", "考察意图", "参考答案要点", "评分 Rubric", "追问链", "常见错误 / 减分项"]
+# 译文（*.en.md）的固定章节，与中文章节一一对应、顺序相同（规则见 docs/CONTENT_SPEC.md §7）
+NOTE_SECTIONS_EN = ["TL;DR", "Why it matters", "How it works", "Key details and variants",
+                    "Engineering practice and trade-offs", "Common misconceptions", "Interview angle",
+                    "Hands-on", "References"]
+Q_SECTIONS_EN = ["Question", "What it tests", "Key points", "Rubric", "Follow-ups", "Common mistakes"]
+LANGS = ("zh", "en")                 # 命令行输出语言
+TRANSLATION_LANGS = {"en"}           # 内容译文语言：<name>.<lang>.md
+TRANSLATION_FIELDS = ["id", "lang", "title", "source_digest", "translated"]   # 译文 frontmatter 只允许这些字段
+TRANSLATION_KINDS = {"note": "notes", "question": "questions", "exercise": "exercises"}
 
 
 def today() -> date:
     override = os.environ.get("LAL_TODAY")
     return date.fromisoformat(override) if override else date.today()
+
+
+# ---------------------------------------------------------------------------
+# 输出语言（i18n）
+# ---------------------------------------------------------------------------
+LANG = "zh"            # 当前输出语言，由 main() 解析后设置
+LANG_SOURCE = "default"   # cli / env / profile / default
+
+
+def norm_lang(v):
+    """把 zh / zh-CN / en_US / English / 中文 等写法归一为 LANGS 中的值；无法识别时返回 None。"""
+    s = str(v or "").strip().lower()
+    s = re.split(r"[-_]", s)[0] if s else s
+    s = {"english": "en", "chinese": "zh", "中文": "zh", "英文": "en", "英语": "en", "cn": "zh"}.get(s, s)
+    return s if s in LANGS else None
+
+
+def pick_lang(cli=None, env=None, profile=None):
+    """语言优先级：--lang > LAL_LANG > profile.language > zh。返回 (语言, 来源)。"""
+    for src, v in (("cli", cli), ("env", env), ("profile", profile)):
+        lang = norm_lang(v)
+        if lang:
+            return lang, src
+    return "zh", "default"
+
+
+def set_lang(lang: str, source: str = "cli"):
+    global LANG, LANG_SOURCE
+    LANG, LANG_SOURCE = (norm_lang(lang) or "zh"), source
+
+
+def tx(zh: str, en: str) -> str:
+    """按当前输出语言二选一：tx("中文", "English")。"""
+    return en if LANG == "en" else zh
+
+
+def both(zh: str, en: str) -> str:
+    """语言未明确指定（无 --lang / LAL_LANG / profile.language）时同时给出中英文，用于建档前的提示。"""
+    if LANG_SOURCE == "default":
+        return f"{zh}\n{en}"
+    return tx(zh, en)
+
+
+def loc(obj, key: str = "title"):
+    """取字段的本地化值：英文模式下优先 <key>_en，缺失时回退到中文字段。"""
+    obj = obj or {}
+    if LANG == "en" and obj.get(f"{key}_en"):
+        return obj[f"{key}_en"]
+    return obj.get(key)
+
+
+def count_en(n, word: str) -> str:
+    """英文计数：1 question / 2 questions。"""
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def join_list(items) -> str:
+    return tx("、", ", ").join(str(x) for x in items)
+
+
+def body_digest(body: str) -> str:
+    """译文 source_digest：原文正文（frontmatter 之后）逐行去掉行尾空白、去掉首尾空行后的 sha256 前 12 位。"""
+    lines = [ln.rstrip() for ln in body.replace("\r\n", "\n").split("\n")]
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:12]
+
+
+_TRANSLATION_NAME = re.compile(r"^(.+)\.([a-z]{2})\.md$")
+
+
+def translation_lang(p: Path):
+    """文件名形如 <name>.<lang>.md 且 lang ∈ TRANSLATION_LANGS 时返回 lang，否则返回 None。"""
+    m = _TRANSLATION_NAME.match(p.name)
+    return m.group(2) if m and m.group(2) in TRANSLATION_LANGS else None
+
+
+def translation_source(p: Path) -> Path:
+    """译文对应的中文原文：去掉文件名中的 .<lang>。"""
+    m = _TRANSLATION_NAME.match(p.name)
+    return p.with_name(m.group(1) + ".md") if m else p
 
 
 # ---------------------------------------------------------------------------
@@ -383,6 +480,9 @@ class Repo:
         self.notes: dict = {}
         self.questions: dict = {}
         self.exercises: dict = {}
+        self.taxonomy: dict = {}
+        # 译文：(kind, id, lang) → {meta, body, path, source}；kind ∈ note / question / exercise
+        self.translations: dict = {}
         self._load()
 
     def rel(self, p: Path) -> str:
@@ -401,9 +501,27 @@ class Repo:
             self.err(self.rel(path), f"解析失败 — {e}")
             return None
 
+    def _add_translation(self, kind: str, p: Path, lang: str):
+        fm = self._safe(load_frontmatter, p)
+        if not fm:
+            return
+        meta, body = fm
+        # source_digest 按原始字符串读取：全数字的摘要（如 012345678901）会被 YAML 解析成整数并丢掉前导零
+        raw = re.search(r"(?m)^source_digest:[ \t]*(.*)$", p.read_text(encoding="utf-8").split("\n---", 1)[0])
+        if raw:
+            meta["source_digest"] = _strip_comment(raw.group(1)).strip().strip("'\"") or None
+        tid = meta.get("id") or f"<缺少id:{self.rel(p)}>"
+        key = (kind, tid, lang)
+        if key in self.translations:
+            self.err(self.rel(p), f"译文重复：{tid}（{lang}）已在 {self.translations[key]['path']}")
+            return
+        self.translations[key] = {"meta": meta, "body": body, "path": self.rel(p), "lang": lang,
+                                  "source": self.rel(translation_source(p))}
+
     def _load(self):
         r = self.root
         tax = self._safe(load_yaml, r / "curriculum/taxonomy.yaml") or {}
+        self.taxonomy = tax
         for d in tax.get("domains") or []:
             self.domains[d["id"]] = d
             for t in d.get("topics") or []:
@@ -426,7 +544,10 @@ class Repo:
             if d:
                 self.paths[d["id"]] = dict(d, _path=self.rel(p))
         for p in sorted((r / "knowledge").rglob("*.md")):
-            if p.name == "README.md":
+            if p.name.startswith("README."):
+                continue
+            if translation_lang(p):
+                self._add_translation("note", p, translation_lang(p))
                 continue
             fm = self._safe(load_frontmatter, p)
             if fm:
@@ -436,7 +557,10 @@ class Repo:
                     self.err(self.rel(p), f"知识点 ID 重复：{nid}")
                 self.notes[nid] = {"meta": meta, "body": body, "path": self.rel(p)}
         for p in sorted((r / "questions").rglob("*.md")):
-            if p.name == "README.md":
+            if p.name.startswith("README."):
+                continue
+            if translation_lang(p):
+                self._add_translation("question", p, translation_lang(p))
                 continue
             fm = self._safe(load_frontmatter, p)
             if fm:
@@ -451,6 +575,9 @@ class Repo:
                 meta, body = fm
                 self.exercises[meta.get("id") or self.rel(p)] = {"meta": meta, "body": body,
                                                                  "path": self.rel(p.parent)}
+        for p in sorted((r / "exercises").glob("*/*/README.*.md")):
+            if translation_lang(p):
+                self._add_translation("exercise", p, translation_lang(p))
 
     def questions_for_topic(self, topic: str, primary_only=False):
         out = []
@@ -463,7 +590,38 @@ class Repo:
         return out
 
     def topic_title(self, tid: str) -> str:
-        return (self.topics.get(tid) or {}).get("title") or tid
+        """按当前输出语言返回主题标题（英文模式用 taxonomy 中的 title_en）。"""
+        return loc(self.topics.get(tid)) or tid
+
+    def topic_title_en(self, tid: str):
+        return (self.topics.get(tid) or {}).get("title_en")
+
+    def source_of(self, kind: str, cid: str):
+        return {"note": self.notes, "question": self.questions, "exercise": self.exercises}[kind].get(cid)
+
+    def translation(self, kind: str, cid: str, lang: str = "en"):
+        return self.translations.get((kind, cid, lang))
+
+    def is_stale(self, tr: dict, kind: str, cid: str) -> bool:
+        src = self.source_of(kind, cid)
+        return bool(src) and str(tr["meta"].get("source_digest") or "") != body_digest(src["body"])
+
+    def title_en(self, kind: str, cid: str):
+        """题目 / 知识点 / 实验的英文标题：取英文译文的 title，没有译文时为 None。"""
+        tr = self.translation(kind, cid, "en")
+        return (tr or {}).get("meta", {}).get("title") or None
+
+    def content_title(self, kind: str, cid: str):
+        """按当前输出语言返回题目 / 知识点 / 实验的标题：英文模式下有译文用译文标题，否则用中文标题。"""
+        src = self.source_of(kind, cid)
+        zh = (src or {}).get("meta", {}).get("title")
+        if LANG == "en":
+            return self.title_en(kind, cid) or zh
+        return zh
+
+    def translation_path(self, kind: str, cid: str, lang: str = "en"):
+        tr = self.translation(kind, cid, lang)
+        return tr["path"] if tr else None
 
 
 # ---------------------------------------------------------------------------
@@ -491,7 +649,8 @@ def load_events():
         try:
             out.append(json.loads(line))
         except ValueError:
-            print(f"警告：events.jsonl 第 {n} 行不是合法 JSON，已跳过", file=sys.stderr)
+            print(tx(f"警告：events.jsonl 第 {n} 行不是合法 JSON，已跳过",
+                    f"Warning: line {n} of events.jsonl is not valid JSON; skipped"), file=sys.stderr)
     return out
 
 
@@ -591,7 +750,8 @@ def write_state(mastery, queue):
 def role_targets(repo: Repo, role_id: str, seniority: str):
     role = repo.roles.get(role_id)
     if not role:
-        raise SystemExit(f"未知岗位：{role_id}（可选：{', '.join(repo.roles)}）")
+        raise SystemExit(tx(f"未知岗位：{role_id}（可选：{', '.join(repo.roles)}）",
+                           f"Unknown role: {role_id} (available: {', '.join(repo.roles)})"))
     adj = SENIORITY_ADJ.get(seniority or "mid", 0.0)
     targets, weights = {}, {}
     for r in role.get("requirements") or []:
@@ -603,7 +763,9 @@ def role_targets(repo: Repo, role_id: str, seniority: str):
 def need_profile():
     prof = load_profile()
     if prof is None or not prof.get("onboarded"):
-        raise SystemExit("尚未完成建档：按 playbooks/_shared.md §1 建档（完成后 profile.yaml 中 onboarded: true）")
+        raise SystemExit(both("尚未完成建档：按 playbooks/_shared.md §1 建档（完成后 profile.yaml 中 onboarded: true）",
+                              "Not onboarded yet: create the learner profile as described in playbooks/_shared.md §1 "
+                              "(profile.yaml must then contain onboarded: true)"))
     return prof
 
 
@@ -621,6 +783,8 @@ def resolve_path(repo: Repo, prof: dict, path_id: str | None = None):
                                  -WEIGHTS.get(r.get("weight"), 2), order.get(r["topic"], 999)))
     derived = {"id": f"derived:{role['id']}", "for_role": role["id"],
                "stages": [{"name": f"{role.get('title')} 能力要求（按岗位模型自动排序）",
+                           "name_en": f"{role.get('title_en') or role.get('title')} requirements "
+                                      f"(auto-ordered from the role model)",
                            "topics": [r["topic"] for r in reqs]}]}
     return derived["id"], derived
 
@@ -642,13 +806,20 @@ def cmd_init(args):
         if not dst.exists():
             shutil.copy(src, dst)
             created.append(str(dst.relative_to(ROOT)))
-    print("已创建：" + ("、".join(created) if created else "无（档案已存在，未覆盖任何文件）"))
+            if src.name == "profile.yaml" and LANG_SOURCE in ("cli", "env") and LANG != "zh":
+                # 用 --lang / LAL_LANG 指定语言建档时，把语言写入新建的档案
+                txt = dst.read_text(encoding="utf-8")
+                dst.write_text(re.sub(r"(?m)^language:[ \t]*zh\b", f"language: {LANG}", txt, count=1),
+                               encoding="utf-8")
+    print(tx("已创建：", "Created: ") + (join_list(created) if created else
+                                      tx("无（档案已存在，未覆盖任何文件）", "nothing (profile already exists; no files overwritten)")))
 
 
 def _next_info(repo: Repo, prof: dict, mastery: dict, events, path_id: str | None = None):
     path_id, path = resolve_path(repo, prof, path_id)
     if not path:
-        return {"error": f"未知路径 {path_id or prof.get('active_path')}，且无法按岗位生成路径"}
+        return {"error": tx(f"未知路径 {path_id or prof.get('active_path')}，且无法按岗位生成路径",
+                           f"Unknown path {path_id or prof.get('active_path')}, and no path can be derived from the role")}
     role_id = path.get("for_role") or prof.get("target_role")
     _, targets, _ = role_targets(repo, role_id, prof.get("seniority"))
     skipped = skipped_topics(events)
@@ -662,16 +833,20 @@ def _next_info(repo: Repo, prof: dict, mastery: dict, events, path_id: str | Non
             note = repo.notes.get(t)
             if found:
                 if note:   # 当前主题没有知识点时，给出路径中下一个有知识点的主题作为备选
-                    found["next_with_note"] = {"topic": t, "title": repo.topic_title(t), "stage": idx,
-                                               "note": note["path"]}
+                    found["next_with_note"] = {"topic": t, "title": repo.topics[t].get("title"),
+                                               "title_en": repo.topic_title_en(t), "stage": idx,
+                                               "note": note["path"], "note_en": repo.translation_path("note", t)}
                     return found
                 continue
             prereqs = (note or {}).get("meta", {}).get("prerequisites") or []
             found = {
                 "kind": "topic", "path": path_id, "stage": idx, "stage_name": stage.get("name"),
-                "topic": t, "title": repo.topic_title(t), "level": (repo.topics.get(t) or {}).get("level"),
+                "stage_name_en": stage.get("name_en"),
+                "topic": t, "title": (repo.topics.get(t) or {}).get("title") or t,
+                "title_en": repo.topic_title_en(t), "level": (repo.topics.get(t) or {}).get("level"),
                 "mastery": m, "target": target,
                 "note": note["path"] if note else None,
+                "note_en": repo.translation_path("note", t),
                 "note_status": note["meta"].get("status") if note else None,
                 "questions": len(repo.questions_for_topic(t)),
                 "weak_prereqs": [p for p in prereqs if p in mastery and p not in skipped and effective(mastery, p) < 2],
@@ -686,7 +861,7 @@ def _next_info(repo: Repo, prof: dict, mastery: dict, events, path_id: str | Non
         all_skipped = all(t in skipped for t in stage.get("topics") or [])
         if cp and not all_skipped and not _checkpoint_passed(events, tag, cp):
             return {"kind": "checkpoint", "path": path_id, "stage": idx, "stage_name": stage.get("name"),
-                    "stage_tag": tag, "questions": cp.get("questions", 5), "pass": cp.get("pass", 0.6),
+                    "stage_name_en": stage.get("name_en"), "stage_tag": tag, "questions": cp.get("questions", 5), "pass": cp.get("pass", 0.6),
                     "topics": stage.get("topics") or []}
     return found or {"kind": "done", "path": path_id}
 
@@ -703,30 +878,40 @@ def _checkpoint_passed(events, tag: str, cp: dict) -> bool:
 def cmd_status(args):
     prof = load_profile()
     if prof is None or not prof.get("onboarded"):
-        print("尚未完成建档。运行 /learn 或 /interview 开始（会先建立学习者档案）。")
+        print(both("尚未完成建档。运行 /learn 或 /interview 开始（会先建立学习者档案）。",
+                   "Not onboarded yet. Run /learn or /interview to start (a learner profile is created first)."))
         return
     repo = Repo()
     events = load_events()
     mastery, queue = compute_state(events)
     role = repo.roles.get(prof.get("target_role")) or {}
-    lines = [f"目标：{role.get('title', prof.get('target_role'))}（{prof.get('seniority', 'mid')}）"]
+    role_title = loc(role) or prof.get("target_role")
+    lines = [tx(f"目标：{role_title}（{prof.get('seniority', 'mid')}）",
+                f"Target: {role_title} ({prof.get('seniority', 'mid')})")]
     td = prof.get("target_date")
     if td:
-        lines[0] += f" · 面试日 {td}（剩 {(date.fromisoformat(str(td)) - today()).days} 天）"
+        left = (date.fromisoformat(str(td)) - today()).days
+        lines[0] += tx(f" · 面试日 {td}（剩 {left} 天）", f" · interview on {td} ({left} days left)")
     nxt = _next_info(repo, prof, mastery, events)
     if nxt.get("kind") == "topic":
-        lines.append(f"下一步：{nxt['stage_name']} · {nxt['topic']} {nxt['title']}"
-                     f"（掌握度 {nxt['mastery']} → 目标 {nxt['target']}）")
+        stage, title = loc(nxt, "stage_name"), loc(nxt)
+        lines.append(tx(f"下一步：{stage} · {nxt['topic']} {title}（掌握度 {nxt['mastery']} → 目标 {nxt['target']}）",
+                        f"Next: {stage} · {nxt['topic']} {title} (mastery {nxt['mastery']} → target {nxt['target']})"))
     elif nxt.get("kind") == "checkpoint":
-        lines.append(f"下一步：{nxt['stage_name']} 阶段检查点（{nxt['questions']} 题，通过线 {nxt['pass']}）")
+        stage = loc(nxt, "stage_name")
+        lines.append(tx(f"下一步：{stage} 阶段检查点（{nxt['questions']} 题，通过线 {nxt['pass']}）",
+                        f"Next: stage checkpoint for {stage} ({count_en(nxt['questions'], 'question')}, pass mark {nxt['pass']})"))
     elif nxt.get("kind") == "done":
-        lines.append("学习路径已全部完成，建议以模拟面试为主。")
+        lines.append(tx("学习路径已全部完成，建议以模拟面试为主。",
+                        "Learning path complete — focus on mock interviews from here."))
     else:
-        lines.append(f"路径异常：{nxt.get('error')}")
+        lines.append(tx(f"路径异常：{nxt.get('error')}", f"Path problem: {nxt.get('error')}"))
     due = [q for q, it in queue.items() if it["due"] <= today().isoformat()]
     answers = [e for e in events if e.get("score") is not None]
     last = max((e.get("ts", "") for e in answers), default="")
-    lines.append(f"待复习：{len(due)} 题 · 累计作答 {len(answers)} 次" + (f" · 最近一次 {last[:10]}" if last else ""))
+    lines.append(tx(f"待复习：{len(due)} 题 · 累计作答 {len(answers)} 次" + (f" · 最近一次 {last[:10]}" if last else ""),
+                    f"Due for review: {len(due)} · answers so far: {len(answers)}" +
+                    (f" · last answer {last[:10]}" if last else "")))
     print("\n".join(lines))
 
 
@@ -734,30 +919,58 @@ def cmd_find(args):
     repo = Repo()
     q = args.query.strip().lower()
     hits = []
-    for tid, t in repo.topics.items():
+    for tid, tp in repo.topics.items():
         note = repo.notes.get(tid)
         meta = note["meta"] if note else {}
-        fields = [t.get("title", "")] + list(meta.get("tags") or []) + list(meta.get("aliases") or [])
+        fields = [tp.get("title", ""), tp.get("title_en") or "", repo.title_en("note", tid) or ""] + \
+            list(meta.get("tags") or []) + list(meta.get("aliases") or [])
         score = 100 if tid.lower() == q else 60 if q in tid.lower() else 0
-        score = max(score, 50 if any(q in str(f).lower() for f in fields) else 0)
+        score = max(score, 50 if any(q in str(f).lower() for f in fields if f) else 0)
         if not score and note and q in note["body"].lower():
             score = 10
+        if not score and q in str((repo.translation("note", tid) or {}).get("body", "")).lower():
+            score = 10
         if score:
-            hits.append({"score": score, "kind": "topic", "id": tid, "title": t.get("title"),
-                         "level": t.get("level"), "note": note["path"] if note else None})
+            hits.append({"score": score, "kind": "topic", "id": tid, "title": tp.get("title"),
+                         "title_en": tp.get("title_en"), "level": tp.get("level"),
+                         "note": note["path"] if note else None, "note_en": repo.translation_path("note", tid)})
     for qid, qq in repo.questions.items():
         meta = qq["meta"]
-        score = 100 if qid.lower() == q else 40 if q in str(meta.get("title", "")).lower() else 0
+        titles = [str(meta.get("title", "")), repo.title_en("question", qid) or ""]
+        score = 100 if qid.lower() == q else 40 if any(q in x.lower() for x in titles if x) else 0
         if score:
             hits.append({"score": score, "kind": "question", "id": qid, "title": meta.get("title"),
-                         "path": qq["path"]})
+                         "title_en": repo.title_en("question", qid), "path": qq["path"],
+                         "path_en": repo.translation_path("question", qid)})
     hits.sort(key=lambda h: -h["score"])
     hits = hits[: args.limit]
-    text = "\n".join(f"[{h['kind']}] {h['id']}  {h['title']}" + ("  ← 精确匹配" if h["score"] == 100 else "") +
-                     ("" if h["kind"] == "question" else f"  ({h['level']}, " +
-                      (f"知识点 {h['note']}" if h["note"] else "暂无知识点") + ")")
-                     for h in hits) or "没有匹配结果"
+
+    def line(h):
+        out = f"[{h['kind']}] {h['id']}  {loc(h)}" + (tx("  ← 精确匹配", "  ← exact match") if h["score"] == 100 else "")
+        if h["kind"] == "question":
+            return out
+        if not h["note"]:
+            return out + f"  ({h['level']}, " + tx("暂无知识点", "no note yet") + ")"
+        if LANG == "en":
+            return out + f"  ({h['level']}, note {h['note']}" + \
+                (f", English {h['note_en']}" if h["note_en"] else "") + ")"
+        return out + f"  ({h['level']}, 知识点 {h['note']})"
+
+    text = "\n".join(line(h) for h in hits) or tx("没有匹配结果", "No matches")
     emit(hits, args.json, text)
+
+
+def _note_ref(repo: Repo, tid: str, missing: str):
+    """知识点路径；英文模式下附上英文译文路径（有译文时）或说明没有译文。"""
+    note = repo.notes.get(tid)
+    if not note:
+        return missing
+    if LANG != "en":
+        return note["path"]
+    tr = repo.translation("note", tid)
+    if not tr:
+        return f"{note['path']} (no English translation yet)"
+    return f"{note['path']} (English: {tr['path']}" + (", stale" if repo.is_stale(tr, "note", tid) else "") + ")"
 
 
 def cmd_next(args):
@@ -767,21 +980,29 @@ def cmd_next(args):
     mastery, _ = compute_state(events)
     info = _next_info(repo, prof, mastery, events, args.path)
     if info.get("kind") == "topic":
-        text = (f"{info['stage_name']} → {info['topic']} {info['title']}\n"
-                f"掌握度 {info['mastery']} / 目标 {info['target']} · 知识点："
-                f"{info['note'] or '暂无（按 _shared.md §6 处理）'} · 题目 {info['questions']} 道")
+        stage, title = loc(info, "stage_name"), loc(info)
+        note = _note_ref(repo, info["topic"], tx("暂无（按 _shared.md §6 处理）", "none yet (see _shared.md §6)"))
+        text = tx(f"{stage} → {info['topic']} {title}\n"
+                  f"掌握度 {info['mastery']} / 目标 {info['target']} · 知识点：{note} · 题目 {info['questions']} 道",
+                  f"{stage} → {info['topic']} {title}\n"
+                  f"mastery {info['mastery']} / target {info['target']} · note: {note} · {count_en(info['questions'], 'question')}")
         if info["weak_prereqs"]:
-            text += f"\n薄弱前置：{', '.join(info['weak_prereqs'])}"
+            text += tx("\n薄弱前置：", "\nWeak prerequisites: ") + ", ".join(info["weak_prereqs"])
         if info["unknown_prereqs"]:
-            text += f"\n未记录的前置：{', '.join(info['unknown_prereqs'])}"
+            text += tx("\n未记录的前置：", "\nPrerequisites with no record yet: ") + ", ".join(info["unknown_prereqs"])
         alt = info.get("next_with_note")
         if alt:
-            text += f"\n备选（路径中下一个有知识点的主题）：{alt['topic']} {alt['title']}（第 {alt['stage']} 阶段）"
+            text += tx(f"\n备选（路径中下一个有知识点的主题）：{alt['topic']} {alt['title']}（第 {alt['stage']} 阶段）",
+                       f"\nAlternative (next topic on the path that has a note): {alt['topic']} {loc(alt)} "
+                       f"(stage {alt['stage']})")
     elif info.get("kind") == "checkpoint":
-        text = (f"{info['stage_name']} 的主题均已达标 → 进行阶段检查点：{info['questions']} 题，"
-                f"平均分 ≥ {info['pass']} 通过（记录时使用 --stage {info['stage_tag']}）")
+        stage = loc(info, "stage_name")
+        text = tx(f"{stage} 的主题均已达标 → 进行阶段检查点：{info['questions']} 题，"
+                  f"平均分 ≥ {info['pass']} 通过（记录时使用 --stage {info['stage_tag']}）",
+                  f"All topics in {stage} meet their targets → run the stage checkpoint: {count_en(info['questions'], 'question')}, "
+                  f"pass with an average ≥ {info['pass']} (record with --stage {info['stage_tag']})")
     else:
-        text = info.get("error") or "路径已完成"
+        text = info.get("error") or tx("路径已完成", "Path complete")
     emit(info, args.json, text)
 
 
@@ -809,7 +1030,8 @@ def cmd_pick(args):
     focus = [f.strip() for f in (args.focus or "").split(",") if f.strip()]
     bad = [f for f in focus if not any(t == f or t.startswith(f + ".") for t in repo.topics)]
     if bad:
-        raise SystemExit(f"--focus 中没有对应的主题或领域：{bad}（可用 `lal.py find <关键词>` 查找）")
+        raise SystemExit(tx(f"--focus 中没有对应的主题或领域：{bad}（可用 `lal.py find <关键词>` 查找）",
+                            f"No topic or domain matches --focus: {bad} (search with `lal.py find <keyword>`)"))
 
     def in_focus(t):
         return not focus or any(t == f or t.startswith(f + ".") for f in focus)
@@ -837,7 +1059,9 @@ def cmd_pick(args):
         pr = 3 * gap(ts[0]) + INTERVIEW_WEIGHT.get(m.get("interview_weight"), 1)
         pr += 1 if days is None or days >= 14 else 0
         # slot：配额中的题型（scenario 计入 concept 配额）；type：题目本身的题型
-        cand = {"id": qid, "path": q["path"], "title": m.get("title"), "topic": ts[0],
+        cand = {"id": qid, "path": q["path"], "title": m.get("title"),
+                "title_en": repo.title_en("question", qid), "path_en": repo.translation_path("question", qid),
+                "topic": ts[0],
                 "type": m.get("type"), "slot": "concept" if m.get("type") == "scenario" else m.get("type"),
                 "difficulty": m.get("difficulty"), "time_min": m.get("time_min"),
                 "status": m.get("status"), "priority": round(pr, 2), "last_asked": la}
@@ -905,23 +1129,32 @@ def cmd_pick(args):
         pool = [t for t in pool if t not in used_topics] + [t for t in pool if t in used_topics]
         # 主题不够时循环使用，保证每个缺口都有一个主题
         chosen = [pool[i % len(pool)] for i in range(k)] if pool else []
-        adhoc += [{"type": qtype, "topic": t, "title": repo.topic_title(t), "gap": round(gap(t), 2),
+        adhoc += [{"type": qtype, "topic": t, "title": (repo.topics.get(t) or {}).get("title") or t,
+                   "title_en": repo.topic_title_en(t), "gap": round(gap(t), 2),
                    "note": (repo.notes.get(t) or {}).get("path")} for t in chosen]
     result = {"role": role_id, "start_difficulty": start, "slots": slots, "selected": selected,
               "reserve": reserve, "adhoc_needed": sum(shortage.values()), "adhoc": adhoc,
               "project_slots": max(0, project_slots), "coding_slots": coding_slots,
               "recent_excluded": recent_excluded}
-    lines = [f"岗位 {role_id} · 起始难度 {start} · 题型配额 {slots}" +
-             (f" · 已排除 7 天内答过的 {recent_excluded} 题" if recent_excluded else "")]
-    lines += [f"  选中 {c['id']} [{c['type']}/D{c['difficulty']}] {c['title']} (优先级 {c['priority']})"
+    lines = [tx(f"岗位 {role_id} · 起始难度 {start} · 题型配额 {slots}",
+                f"Role {role_id} · starting difficulty {start} · type quota {slots}") +
+             (tx(f" · 已排除 7 天内答过的 {recent_excluded} 题",
+                 f" · excluded {count_en(recent_excluded, 'question')} answered in the last 7 days") if recent_excluded else "")]
+    lines += [tx(f"  选中 {c['id']} [{c['type']}/D{c['difficulty']}] {c['title']} (优先级 {c['priority']})",
+                 f"  picked {c['id']} [{c['type']}/D{c['difficulty']}] {c['title_en'] or c['title']} "
+                 f"(priority {c['priority']})")
               for c in selected]
     if result["adhoc_needed"]:
-        lines.append(f"题库不足 {result['adhoc_needed']} 题 → 临时出题：" +
-                     "、".join(f"[{a['type']}] {a['topic']}" for a in adhoc))
+        lines.append(tx(f"题库不足 {result['adhoc_needed']} 题 → 临时出题：",
+                        f"Question bank short by {result['adhoc_needed']} → write ad-hoc questions: ") +
+                     join_list(f"[{a['type']}] {a['topic']}" for a in adhoc))
     if result["project_slots"]:
-        lines.append(f"项目深挖 {result['project_slots']} 题（基于 profile.resume_projects 现场出题）")
+        lines.append(tx(f"项目深挖 {result['project_slots']} 题（基于 profile.resume_projects 现场出题）",
+                        f"Project deep dive: {result['project_slots']} (write them on the spot from "
+                        f"profile.resume_projects)"))
     if result["coding_slots"]:
-        lines.append(f"编码 {result['coding_slots']} 题（从 exercises/ 选择）")
+        lines.append(tx(f"编码 {result['coding_slots']} 题（从 exercises/ 选择）",
+                        f"Coding: {result['coding_slots']} (choose from exercises/)"))
     emit(result, args.json, "\n".join(lines))
 
 
@@ -929,22 +1162,25 @@ def cmd_record(args):
     prof = need_profile()
     repo = Repo()
     if args.mode not in MODES:
-        raise SystemExit(f"--mode 必须是 {sorted(MODES)} 之一")
+        raise SystemExit(tx(f"--mode 必须是 {sorted(MODES)} 之一", f"--mode must be one of {sorted(MODES)}"))
     if not 0 <= args.score <= 1:
-        raise SystemExit("--score 必须在 0 到 1 之间")
+        raise SystemExit(tx("--score 必须在 0 到 1 之间", "--score must be between 0 and 1"))
     score = min(args.score, 0.7) if args.hinted else args.score
     q = repo.questions.get(args.question) if args.question else None
     if args.question and not args.question.startswith("adhoc") and not q:
-        raise SystemExit(f"未知题目：{args.question}（临时题请用 --question adhoc --title … --topics … --difficulty …）")
+        raise SystemExit(tx(f"未知题目：{args.question}（临时题请用 --question adhoc --title … --topics … --difficulty …）",
+                            f"Unknown question: {args.question} (for ad-hoc questions use "
+                            f"--question adhoc --title … --topics … --difficulty …)"))
     if not q and not args.title:
-        raise SystemExit("临时题必须用 --title 写明题目原文（用于错题本和复习）")
+        raise SystemExit(tx("临时题必须用 --title 写明题目原文（用于错题本和复习）",
+                            "Ad-hoc questions need --title with the question text (used for the mistake log and review)"))
     topics = [t.strip() for t in (args.topics or "").split(",") if t.strip()] or \
         list((q or {}).get("meta", {}).get("topics") or [])
     if not topics:
-        raise SystemExit("缺少 --topics")
+        raise SystemExit(tx("缺少 --topics", "Missing --topics"))
     unknown = [t for t in topics if t not in repo.topics]
     if unknown:
-        raise SystemExit(f"未登记的主题：{unknown}")
+        raise SystemExit(tx(f"未登记的主题：{unknown}", f"Unregistered topics: {unknown}"))
     difficulty = args.difficulty or (q or {}).get("meta", {}).get("difficulty") or 3
     now = datetime.now().astimezone()
     if os.environ.get("LAL_TODAY"):
@@ -977,11 +1213,13 @@ def cmd_record(args):
     already = mistakes_path.exists() and ev["question_id"] != "adhoc" and header in mistakes_path.read_text(encoding="utf-8")
     log_mistake = score < 0.6 and args.mode != "placement" and not already
     if log_mistake:
-        title = args.title or (q or {}).get("meta", {}).get("title") or "临时题"
-        entry = [f"\n{header}{title}（{score:.2f}）",
-                 f"- 主题：{', '.join(topics)}" +
+        title = args.title or (repo.content_title("question", ev["question_id"]) if q else None) or \
+            tx("临时题", "Ad-hoc question")
+        entry = [f"\n{header}{title}" + tx(f"（{score:.2f}）", f" ({score:.2f})"),
+                 tx("- 主题：", "- Topics: ") + ", ".join(topics) +
                  "".join(f" → `{(repo.notes.get(t) or {}).get('path')}`" for t in topics[:1] if repo.notes.get(t))]
-        entry += [f"- 遗漏：{x}" for x in missed] + [f"- 误区：{x}" for x in miscon]
+        entry += [tx("- 遗漏：", "- Missed: ") + x for x in missed] + \
+            [tx("- 误区：", "- Misconception: ") + x for x in miscon]
         with open(d / "mistakes.md", "a", encoding="utf-8") as f:
             f.write("\n".join(entry) + "\n")
     parts = []
@@ -990,8 +1228,9 @@ def cmd_record(args):
         new = mastery[t]["score"]
         parts.append(f"{t} {old:.1f}→{new:.1f}")
     due = queue.get(ev["question_id"], {}).get("due")
-    print(f"已记录 {ev['question_id']} 得分 {score:.2f} · 掌握度 " + "，".join(parts) +
-          (f" · 下次复习 {due}" if due else "") + (" · 已加入错题本" if log_mistake else ""))
+    print(tx(f"已记录 {ev['question_id']} 得分 {score:.2f} · 掌握度 ", f"Recorded {ev['question_id']} score {score:.2f} · mastery ") +
+          tx("，", ", ").join(parts) + (tx(f" · 下次复习 {due}", f" · next review {due}") if due else "") +
+          (tx(" · 已加入错题本", " · added to the mistake log") if log_mistake else ""))
 
 
 def cmd_topic(args):
@@ -999,83 +1238,107 @@ def cmd_topic(args):
     prof = need_profile()
     repo = Repo()
     if args.topic not in repo.topics:
-        raise SystemExit(f"未登记的主题：{args.topic}（可用 `lal.py find <关键词>` 查找）")
+        raise SystemExit(tx(f"未登记的主题：{args.topic}（可用 `lal.py find <关键词>` 查找）",
+                            f"Unregistered topic: {args.topic} (search with `lal.py find <keyword>`)"))
     events = load_events()
     mastery, _ = compute_state(events)
     skipped = skipped_topics(events)
     _, targets, _ = role_targets(repo, prof.get("target_role"), prof.get("seniority"))
-    t = args.topic
-    note = repo.notes.get(t)
-    target = targets.get(t, 3.0)
+    tid = args.topic
+    note = repo.notes.get(tid)
+    target = targets.get(tid, 3.0)
+    tr = repo.translation("note", tid)
 
     def state(x):
         st = mastery.get(x)
         return "skipped" if x in skipped else ("none" if not st else ("weak" if effective(mastery, x) < 2 else "ok"))
 
-    prereqs = [{"topic": p, "title": repo.topic_title(p), "mastery": effective(mastery, p), "state": state(p),
-                "has_note": p in repo.notes} for p in ((note or {}).get("meta", {}).get("prerequisites") or [])]
-    info = {"topic": t, "title": repo.topic_title(t), "level": repo.topics[t].get("level"),
+    prereqs = [{"topic": p, "title": (repo.topics.get(p) or {}).get("title") or p, "title_en": repo.topic_title_en(p),
+                "mastery": effective(mastery, p), "state": state(p), "has_note": p in repo.notes}
+               for p in ((note or {}).get("meta", {}).get("prerequisites") or [])]
+    info = {"topic": tid, "title": repo.topics[tid].get("title"), "title_en": repo.topic_title_en(tid),
+            "level": repo.topics[tid].get("level"),
             "note": note["path"] if note else None, "note_status": note["meta"].get("status") if note else None,
-            "mastery": effective(mastery, t), "target": target, "met": is_met(mastery, t, target),
-            "skipped": t in skipped, "prerequisites": prereqs,
-            "questions": repo.questions_for_topic(t, primary_only=True),
-            "exercises": [eid for eid, e in repo.exercises.items() if t in (e["meta"].get("topics") or [])]}
-    label = {"ok": "已掌握", "weak": "薄弱", "none": "无记录", "skipped": "已跳过"}
-    text = (f"{t} {info['title']}（{info['level']}）· 掌握度 {info['mastery']} / 目标 {target}"
-            f"{' · 已达标' if info['met'] else ''}\n知识点：{info['note'] or '暂无'} · 题目 {len(info['questions'])} 道"
-            f" · 实验 {', '.join(info['exercises']) or '无'}")
-    if prereqs:
-        text += "\n前置：" + "、".join(f"{p['topic']}（{label[p['state']]}）" for p in prereqs)
+            "note_en": tr["path"] if tr else None, "note_en_stale": repo.is_stale(tr, "note", tid) if tr else None,
+            "mastery": effective(mastery, tid), "target": target, "met": is_met(mastery, tid, target),
+            "skipped": tid in skipped, "prerequisites": prereqs,
+            "questions": repo.questions_for_topic(tid, primary_only=True),
+            "exercises": [eid for eid, e in repo.exercises.items() if tid in (e["meta"].get("topics") or [])]}
+    if LANG == "en":
+        label = {"ok": "mastered", "weak": "weak", "none": "no record", "skipped": "skipped"}
+        text = (f"{tid} {repo.topic_title(tid)} ({info['level']}) · mastery {info['mastery']} / target {target}"
+                f"{' · met' if info['met'] else ''}\nnote: {_note_ref(repo, tid, 'none yet')}"
+                f" · {count_en(len(info['questions']), 'question')} · exercises: {', '.join(info['exercises']) or 'none'}")
+        if prereqs:
+            text += "\nPrerequisites: " + ", ".join(f"{p['topic']} ({label[p['state']]})" for p in prereqs)
+    else:
+        label = {"ok": "已掌握", "weak": "薄弱", "none": "无记录", "skipped": "已跳过"}
+        text = (f"{tid} {info['title']}（{info['level']}）· 掌握度 {info['mastery']} / 目标 {target}"
+                f"{' · 已达标' if info['met'] else ''}\n知识点：{info['note'] or '暂无'} · 题目 {len(info['questions'])} 道"
+                f" · 实验 {', '.join(info['exercises']) or '无'}")
+        if prereqs:
+            text += "\n前置：" + "、".join(f"{p['topic']}（{label[p['state']]}）" for p in prereqs)
     emit(info, args.json, text)
 
 
 def cmd_skip(args):
     need_profile()
     repo = Repo()
-    unknown = [t for t in args.topics if t not in repo.topics]
+    unknown = [x for x in args.topics if x not in repo.topics]
     if unknown:
-        raise SystemExit(f"未登记的主题：{unknown}")
+        raise SystemExit(tx(f"未登记的主题：{unknown}", f"Unregistered topics: {unknown}"))
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     ev = {"ts": now, "mode": "unskip" if args.undo else "skip", "topics": args.topics}
     if args.reason:
         ev["reason"] = args.reason
     with open(learner_dir() / "events.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(ev, ensure_ascii=False) + "\n")
-    print(("已恢复学习：" if args.undo else "已标记为跳过（学习路径中不再推荐，前置检查视为已满足；已有的掌握度记录不变）：") + "、".join(args.topics))
+    if args.undo:
+        head = tx("已恢复学习：", "Back on the learning path: ")
+    else:
+        head = tx("已标记为跳过（学习路径中不再推荐，前置检查视为已满足；已有的掌握度记录不变）：",
+                  "Marked as skipped (no longer recommended on the path and treated as satisfied in prerequisite "
+                  "checks; existing mastery records are unchanged): ")
+    print(head + join_list(args.topics))
 
 
 def cmd_rebuild(args):
     need_profile()
     mastery, queue = compute_state(load_events())
     write_state(mastery, queue)
-    print(f"已重算：{len(mastery)} 个主题，{len(queue)} 道复习题")
+    print(tx(f"已重算：{len(mastery)} 个主题，{len(queue)} 道复习题",
+             f"Rebuilt: {len(mastery)} topics, {len(queue)} review items"))
 
 
 def cmd_due(args):
     need_profile()
     repo = Repo()
     _, queue = compute_state(load_events())
-    t = today().isoformat()
+    day = today().isoformat()
     rows = []
     for qid, it in queue.items():
-        if it["due"] > t:
+        if it["due"] > day:
             continue
         q = repo.questions.get(qid)
         topic = ((q or {}).get("meta", {}).get("topics") or ["?"])[0]
         if args.scope and not (topic == args.scope or topic.startswith(args.scope + ".")):
             continue
-        rows.append({"id": qid, "title": (q or {}).get("meta", {}).get("title"), "topic": topic,
-                     "path": (q or {}).get("path"), "due": it["due"], "ease": it["ease"],
+        rows.append({"id": qid, "title": (q or {}).get("meta", {}).get("title"),
+                     "title_en": repo.title_en("question", qid) if q else None, "topic": topic,
+                     "path": (q or {}).get("path"), "path_en": repo.translation_path("question", qid) if q else None,
+                     "due": it["due"], "ease": it["ease"],
                      "overdue_days": (today() - date.fromisoformat(it["due"])).days})
     rows.sort(key=lambda r: (r["due"], r["ease"]))
     total = len(rows)
     rows = rows[: args.limit]
-    upcoming = sorted(it["due"] for it in queue.values() if it["due"] > t)
-    text = "\n".join(f"{r['id']} [{r['topic']}] {r['title']}（到期 {r['due']}）" for r in rows)
+    upcoming = sorted(it["due"] for it in queue.values() if it["due"] > day)
+    text = "\n".join(tx(f"{r['id']} [{r['topic']}] {r['title']}（到期 {r['due']}）",
+                        f"{r['id']} [{r['topic']}] {r['title_en'] or r['title']} (due {r['due']})") for r in rows)
     if not rows:
-        text = "没有到期题目" + (f"，下一次到期：{upcoming[0]}" if upcoming else "")
+        text = tx("没有到期题目", "Nothing due") + (tx(f"，下一次到期：{upcoming[0]}", f"; next due: {upcoming[0]}")
+                                                  if upcoming else "")
     elif total > len(rows):
-        text += f"\n……另有 {total - len(rows)} 题到期"
+        text += tx(f"\n……另有 {total - len(rows)} 题到期", f"\n… and {total - len(rows)} more due")
     emit({"due": rows, "total_due": total, "next_due": upcoming[0] if upcoming else None}, args.json, text)
 
 
@@ -1088,19 +1351,21 @@ def cmd_progress(args):
     role, targets, weights = role_targets(repo, role_id, prof.get("seniority"))
     skipped = skipped_topics(events)
     rows, num, den = [], 0.0, 0.0
-    for t, tgt in targets.items():
-        m = effective(mastery, t)
-        w = WEIGHTS.get(weights[t], 2)
+    for tid, tgt in targets.items():
+        m = effective(mastery, tid)
+        w = WEIGHTS.get(weights[tid], 2)
         num += w * min(m, tgt)
         den += w * tgt
-        level = (repo.topics.get(t) or {}).get("level", "L2")
-        met = is_met(mastery, t, tgt)
+        level = (repo.topics.get(tid) or {}).get("level", "L2")
+        met = is_met(mastery, tid, tgt)
         gap_v = 0.0 if met else round(max(0.0, tgt - m), 2) or 0.5   # 分数够但验证次数不足时，仍算小差距
-        est = 0.0 if (met or t in skipped) else round(LEVEL_HOURS.get(level, 2) * min(1.0, gap_v / tgt if tgt else 1), 1)
-        rows.append({"topic": t, "title": repo.topic_title(t), "domain": t.split(".")[0], "level": level,
-                     "mastery": m, "target": tgt, "gap": gap_v, "met": met, "weight": weights[t],
-                     "skipped": t in skipped, "has_note": t in repo.notes, "est_hours": est,
-                     "last_seen": (mastery.get(t) or {}).get("last_seen")})
+        est = 0.0 if (met or tid in skipped) else round(LEVEL_HOURS.get(level, 2) * min(1.0, gap_v / tgt if tgt else 1), 1)
+        rows.append({"topic": tid, "title": (repo.topics.get(tid) or {}).get("title") or tid,
+                     "title_en": repo.topic_title_en(tid), "domain": tid.split(".")[0], "level": level,
+                     "mastery": m, "target": tgt, "gap": gap_v, "met": met, "weight": weights[tid],
+                     "skipped": tid in skipped, "has_note": tid in repo.notes,
+                     "has_note_en": repo.translation("note", tid) is not None, "est_hours": est,
+                     "last_seen": (mastery.get(tid) or {}).get("last_seen")})
     readiness = round(100 * num / den) if den else 0
     domains: dict = {}
     for r in rows:
@@ -1139,6 +1404,34 @@ def cmd_progress(args):
                                            "avg_mastery": round(v["m"] / v["total"], 2),
                                            "avg_target": round(v["t"] / v["total"], 2)} for k, v in domains.items()},
               "top_gaps": top_gaps, "interview_trend": trend, "topics": rows}
+    short = hours_available is not None and hours_needed > hours_available
+    if LANG == "en":
+        out = [f"# Progress · target: {loc(role)} ({prof.get('seniority', 'mid')})",
+               f"**Role readiness**: {readiness}%" + (f" · **Days to interview**: {result['days_left']}" if td else ""),
+               f"**Last 7 days**: {count_en(len(recent), 'answer')}" +
+               (f", average {result['recent7']['avg']}" if recent else "") + f" · **Due for review**: {due}",
+               f"**Time estimate**: about {hours_needed} hours still needed" + (
+                   f"; at {minutes:g} minutes a day you have about {hours_available} hours before the interview" +
+                   (" (not enough time — cut scope or study about "
+                    f"{result['minutes_per_day_needed']} minutes a day)" if short else "")
+                   if hours_available is not None else ""), "",
+               "| Domain | Met / required | Avg mastery | Avg target |", "|---|---|---|---|"]
+        out += [f"| {loc(repo.domains.get(k)) or k} | {v['met']}/{v['total']} | {v['avg_mastery']} | {v['avg_target']} |"
+                for k, v in result["domains"].items()]
+        out += ["", "**Largest gaps**", "", "| Topic | Mastery → target | Weight | Note |", "|---|---|---|---|"]
+        out += [f"| {r['topic']} {r['title_en'] or r['title']} | {r['mastery']} → {r['target']} | {r['weight']} | "
+                f"{('yes (English)' if r['has_note_en'] else 'yes') if r['has_note'] else 'not yet'} |" for r in top_gaps]
+        sk = [r["topic"] for r in rows if r["skipped"]]
+        if sk:
+            out += ["", f"**Skipped (self-reported as known, unverified, excluded from readiness)**: {', '.join(sk)}"]
+        if trend:
+            out += ["", "**Interview trend**: " + " → ".join(
+                f"{x['avg']} ({count_en(x['n'], 'question')}" + (
+                    f", accuracy/depth/structure/trade-offs {x['dims']['accuracy']}/{x['dims']['depth']}/"
+                    f"{x['dims']['structure']}/{x['dims']['tradeoffs']}" if x["dims"] else "") + ")"
+                for x in trend)]
+        emit(result, args.json, "\n".join(out))
+        return
     out = [f"# 学习进度 · 目标：{role.get('title')}（{prof.get('seniority', 'mid')}）",
            f"**岗位就绪度**：{readiness}%" + (f" · **距面试日**：{result['days_left']} 天" if td else ""),
            f"**近 7 天**：作答 {len(recent)} 次" +
@@ -1146,7 +1439,7 @@ def cmd_progress(args):
            f"**时间预估**：还需约 {hours_needed} 小时" + (
                f"；按每天 {minutes:g} 分钟，到面试日可用约 {hours_available} 小时" +
                ("（时间不够，需要取舍或增加每日时长，约需每天 "
-                f"{result['minutes_per_day_needed']} 分钟）" if hours_available is not None and hours_needed > hours_available else "")
+                f"{result['minutes_per_day_needed']} 分钟）" if short else "")
                if hours_available is not None else ""), "",
            "| 领域 | 已达标/要求 | 平均掌握度 | 平均目标 |", "|---|---|---|---|"]
     out += [f"| {k} | {v['met']}/{v['total']} | {v['avg_mastery']} | {v['avg_target']} |"
@@ -1159,9 +1452,9 @@ def cmd_progress(args):
         out += ["", f"**已跳过（自述已掌握，未经验证，不计入就绪度）**：{'、'.join(sk)}"]
     if trend:
         out += ["", "**面试趋势**：" + " → ".join(
-            f"{t['avg']}（{t['n']} 题" + (f"，准确/深度/结构/权衡 {t['dims']['accuracy']}/{t['dims']['depth']}/"
-                                       f"{t['dims']['structure']}/{t['dims']['tradeoffs']}" if t["dims"] else "") + "）"
-            for t in trend)]
+            f"{x['avg']}（{x['n']} 题" + (f"，准确/深度/结构/权衡 {x['dims']['accuracy']}/{x['dims']['depth']}/"
+                                       f"{x['dims']['structure']}/{x['dims']['tradeoffs']}" if x["dims"] else "") + "）"
+            for x in trend)]
     emit(result, args.json, "\n".join(out))
 
 
@@ -1174,10 +1467,77 @@ def _req(repo, where, meta, fields):
             repo.err(where, f"缺少必填字段 {f}")
 
 
+def _req_en(repo, where, obj, keys, label=""):
+    """中文字段存在时，对应的英文字段 <key>_en 必须存在（双语课程结构）。"""
+    for k in keys:
+        if obj.get(k) not in (None, "") and obj.get(f"{k}_en") in (None, ""):
+            repo.err(where, f"{label}缺少 {k}_en（{k} 的英文版本）")
+
+
+def _check_sections(repo, where, body, required, strict_order=True):
+    titles = [x for x, _ in sections(body)]
+    missing = [x for x in required if x not in titles]
+    if missing:
+        repo.err(where, f"缺少章节：{missing}")
+        return False
+    if [x for x in titles if x in required] != required:
+        (repo.err if strict_order else repo.warn)(where, "章节顺序与规范不一致")
+    return True
+
+
+def lint_translations(repo: Repo):
+    """校验 *.en.md 译文：ID 与原文对应、字段、英文章节、rubric 行数与权重、source_digest 是否过期。"""
+    for (kind, cid, lang), tr in sorted(repo.translations.items()):
+        m, w = tr["meta"], tr["path"]
+        _req(repo, w, m, TRANSLATION_FIELDS)
+        if m.get("lang") not in (None, "") and m.get("lang") != lang:
+            repo.err(w, f"lang 应为 {lang}（与文件名一致），实际为 {m.get('lang')}")
+        extra = [k for k in m if k not in TRANSLATION_FIELDS]
+        if extra:
+            repo.err(w, f"译文不应重复原文的元数据（从原文继承）：{extra}")
+        if m.get("translated") not in (None, ""):
+            try:
+                date.fromisoformat(str(m["translated"]))
+            except ValueError:
+                repo.err(w, f"translated 日期格式错误：{m.get('translated')}")
+        digest = str(m.get("source_digest") or "")
+        if digest and not re.fullmatch(r"[0-9a-f]{12}", digest):
+            repo.err(w, f"source_digest 应为 12 位小写十六进制：{digest}")
+        src = repo.source_of(kind, cid)
+        if not src:
+            names = {"note": "知识点", "question": "题目", "exercise": "实验"}
+            repo.err(w, f"译文 ID {cid} 没有对应的{names[kind]}原文")
+            continue
+        expect = (src["path"] + "/README.md") if kind == "exercise" else src["path"]
+        if tr["source"] != expect:
+            repo.err(w, f"译文应与原文放在同一目录：{expect[:-3]}.{lang}.md")
+        if kind == "note":
+            _check_sections(repo, w, tr["body"], NOTE_SECTIONS_EN)
+        elif kind == "question":
+            if _check_sections(repo, w, tr["body"], Q_SECTIONS_EN):
+                src_rows = [wt for _, wt in rubric_rows(dict(sections(src["body"])).get("评分 Rubric", ""))]
+                tr_rows = [wt for _, wt in rubric_rows(dict(sections(tr["body"])).get("Rubric", ""))]
+                if src_rows != tr_rows:
+                    repo.err(w, f"Rubric 与原文不一致：原文 {len(src_rows)} 行、权重 {[f'{x:g}' for x in src_rows]}，"
+                                f"译文 {len(tr_rows)} 行、权重 {[f'{x:g}' for x in tr_rows]}")
+        elif len(sections(tr["body"])) != len(sections(src["body"])):
+            repo.warn(w, f"章节数（{len(sections(tr['body']))}）与原文（{len(sections(src['body']))}）不一致")
+        if digest and digest != body_digest(src["body"]):
+            repo.warn(w, f"译文已过期 / translation is stale：原文已修改（source_digest {digest} ≠ "
+                         f"{body_digest(src['body'])}），同步译文后运行 python3 tools/lal.py i18n --stamp {w}")
+
+
 def lint(repo: Repo, check_stale: bool = False):
     topics = repo.topics
     stale_notes = []
+    tax_path = "curriculum/taxonomy.yaml"
+    levels = repo.taxonomy.get("levels") or {}
+    if levels and sorted(repo.taxonomy.get("levels_en") or {}) != sorted(levels):
+        repo.err(tax_path, f"levels_en 必须与 levels 的键一致：{sorted(levels)}")
+    for did, d in repo.domains.items():
+        _req_en(repo, tax_path, d, ["title"], f"领域 {did} ")
     for tid, t in topics.items():
+        _req_en(repo, tax_path, t, ["title"], f"{tid} ")
         if not tid.startswith(t["domain"] + "."):
             repo.err("curriculum/taxonomy.yaml", f"{tid} 不以领域 {t['domain']}. 开头")
         if t.get("level") not in LEVELS:
@@ -1195,6 +1555,7 @@ def lint(repo: Repo, check_stale: bool = False):
             if not (t in topics or (t.endswith(".*") and t[:-2] in repo.domains)):
                 repo.err(w, f"未登记的主题：{t}")
     for rid, r in repo.roles.items():
+        _req_en(repo, r["_path"], r, ["title", "description"])
         mix = r.get("interview_mix") or {}
         if abs(sum(float(v) for v in mix.values()) - 1) > 1e-6:
             repo.err(r["_path"], "interview_mix 合计不为 1")
@@ -1209,9 +1570,11 @@ def lint(repo: Repo, check_stale: bool = False):
             if q.get("weight") not in WEIGHTS:
                 repo.err(r["_path"], f"{q.get('topic')} weight 非法")
     for pid, p in repo.paths.items():
+        _req_en(repo, p["_path"], p, ["title", "description"])
         if p.get("for_role") not in repo.roles:
             repo.err(p["_path"], f"未知岗位：{p.get('for_role')}")
-        for st in p.get("stages") or []:
+        for si, st in enumerate(p.get("stages") or [], 1):
+            _req_en(repo, p["_path"], st, ["name", "goal"], f"第 {si} 阶段 ")
             for t in st.get("topics") or []:
                 if t not in topics:
                     repo.err(p["_path"], f"未登记的主题：{t}")
@@ -1326,6 +1689,7 @@ def lint(repo: Repo, check_stale: bool = False):
         for sub in ("starter", "tests"):
             if not (repo.root / w / sub).is_dir():
                 repo.err(w, f"缺少 {sub}/ 目录")
+    lint_translations(repo)
     stale_notes.sort(key=lambda x: (-x["age_days"], x["topic"]))
     return stale_notes
 
@@ -1337,14 +1701,14 @@ def cmd_lint(args):
         payload = {"errors": repo.errors, "warnings": repo.warnings, "stale_notes": stale,
                    "counts": {"topics": len(repo.topics), "notes": len(repo.notes),
                               "questions": len(repo.questions), "exercises": len(repo.exercises),
-                              "sources": len(repo.sources)}}
+                              "sources": len(repo.sources), "translations": len(repo.translations)}}
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         bad = bool(repo.errors) or (getattr(args, "fail_on_stale", False) and bool(stale))
         sys.exit(1 if bad else 0)
     for e in repo.errors:
-        print(f"错误  {e}")
+        print(tx("错误  ", "error  ") + e)
     for w in repo.warnings:
-        print(f"警告  {w}")
+        print(tx("警告  ", "warning  ") + w)
     if getattr(args, "check_stale", False):
         if stale:
             print(f"\n保鲜期提醒（{len(stale)} 篇超过周期）：")
@@ -1353,9 +1717,13 @@ def cmd_lint(args):
                       f"（上限 {st['max_days']} 天，updated {st['updated']}）")
         else:
             print("\n保鲜期检查：全部知识点均在保鲜期内")
-    print(f"\n{len(repo.topics)} 个主题 · {len(repo.notes)} 个知识点 · {len(repo.questions)} 道题 · "
-          f"{len(repo.exercises)} 个实验 · {len(repo.sources)} 条素材 —— "
-          f"{len(repo.errors)} 个错误，{len(repo.warnings)} 个警告")
+    n_tr = len(repo.translations)
+    print(tx(f"\n{len(repo.topics)} 个主题 · {len(repo.notes)} 个知识点 · {len(repo.questions)} 道题 · "
+             f"{len(repo.exercises)} 个实验 · {len(repo.sources)} 条素材" + (f" · {n_tr} 篇译文" if n_tr else "") +
+             f" —— {len(repo.errors)} 个错误，{len(repo.warnings)} 个警告",
+             f"\n{len(repo.topics)} topics · {len(repo.notes)} notes · {len(repo.questions)} questions · "
+             f"{len(repo.exercises)} exercises · {len(repo.sources)} sources" + (f" · {count_en(n_tr, 'translation')}" if n_tr else "") +
+             f" — {count_en(len(repo.errors), 'error')}, {count_en(len(repo.warnings), 'warning')}"))
     bad = bool(repo.errors) or (getattr(args, "fail_on_stale", False) and bool(stale))
     sys.exit(1 if bad else 0)
 
@@ -1423,8 +1791,37 @@ def cmd_calibrate(args):
     sys.exit(0 if rate >= args.threshold and not violations else 1)
 
 
+_RAN_TESTS = re.compile(r"^Ran (\d+) tests? in ", re.M)
+_LOAD_ERRORS = re.compile(r"\b(SyntaxError|IndentationError|TabError|ImportError|ModuleNotFoundError)\b")
+
+
+def exercise_run_problem(output: str, returncode: int, expect_pass: bool):
+    """判断一次实验测试运行是否符合预期：符合时返回 None，否则返回问题描述。
+
+    solution 必须真的跑了测试并全部通过；starter 必须“测试真的运行了，并且失败”。只看返回码不够：
+    起始代码有语法错误、缺少被导入的名字时，测试模块根本加载不了，返回码同样非 0。以下情况都不算合格的失败：
+    Ran 0 tests、unittest.loader._FailedTest（测试模块导入失败）、测试开始前就因
+    SyntaxError / ImportError / ModuleNotFoundError 退出（输出中没有 “Ran N tests”）。"""
+    ran = [int(n) for n in _RAN_TESTS.findall(output)]
+    no_tests = (ran and min(ran) == 0) or bool(re.search(r"\bno tests ran\b|collected 0 items", output))
+    if expect_pass:
+        if returncode != 0:
+            return f"期望测试通过，实际返回码 {returncode}"
+        return "没有运行任何测试（Ran 0 tests）" if no_tests else None
+    if returncode == 0:
+        return "期望测试失败，但起始代码直接通过了测试"
+    if no_tests:
+        return "没有运行任何测试（Ran 0 tests）"
+    if "unittest.loader._FailedTest" in output or re.search(r"errors? during collection|ERROR collecting", output):
+        return "测试模块加载失败（unittest.loader._FailedTest）：起始代码无法被测试导入，测试没有真正运行"
+    m = _LOAD_ERRORS.search(output)
+    if not ran and m:
+        return f"测试开始前就因 {m.group(1)} 退出，测试没有真正运行"
+    return None
+
+
 def cmd_verify_exercises(args):
-    """每个实验：solution/ + tests/ 必须通过；starter/ + tests/ 必须不通过。"""
+    """每个实验：solution/ + tests/ 必须真的运行并通过；starter/ + tests/ 必须真的运行并失败。"""
     import shlex
     import subprocess
     import tempfile
@@ -1446,10 +1843,11 @@ def cmd_verify_exercises(args):
                     (shutil.copytree if p.is_dir() else shutil.copy)(p, Path(tmp) / p.name)
                 shutil.copytree(base / "tests", Path(tmp) / "tests")
                 r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=120)
-            ok = (r.returncode == 0) == expect_pass
+            problem = exercise_run_problem(r.stdout + "\n" + r.stderr, r.returncode, expect_pass)
+            ok = problem is None
             failures += not ok
             print(f"{'通过' if ok else '失败'}  {eid} [{variant}] 期望{'测试通过' if expect_pass else '测试失败'}，"
-                  f"实际返回码 {r.returncode}")
+                  f"实际返回码 {r.returncode}" + (f"（{problem}）" if problem else ""))
             if not ok:
                 print((r.stdout + r.stderr)[-1500:])
     sys.exit(1 if failures else 0)
@@ -1475,7 +1873,8 @@ def cmd_coverage(args):
         need_q = 3 if weight_of.get(tid, 0) >= 3 else 2 if weight_of.get(tid) else 1
         done = (note is not None) + min(nq, need_q) / need_q
         prio = weight_of.get(tid, 0) * 10 + (5 - path_pos.get(tid, 5)) * 3 - done * 10
-        rows.append({"topic": tid, "title": t.get("title"), "note": note["meta"].get("status") if note else None,
+        rows.append({"topic": tid, "title": t.get("title"), "title_en": t.get("title_en"),
+                     "note": note["meta"].get("status") if note else None,
                      "questions": nq, "need_questions": need_q, "exercises": nx,
                      "role_weight": weight_of.get(tid, 0), "path_stage": path_pos.get(tid),
                      "complete": note is not None and nq >= need_q, "priority": round(prio, 1)})
@@ -1485,11 +1884,18 @@ def cmd_coverage(args):
         rows = todo
     rows = rows[: args.limit] if args.limit else rows
     n_note = sum(1 for t in repo.topics if t in repo.notes)
-    head = (f"覆盖率：知识点 {n_note}/{len(repo.topics)} · 题目 {len(repo.questions)} 道 · 实验 {len(repo.exercises)} 个 · "
-            f"完整主题 {len(repo.topics) - len(todo)}/{len(repo.topics)}")
-    out = [head, "", "| 优先级 | 主题 | 知识点 | 题目 | 实验 | 岗位权重 | 路径阶段 |", "|---|---|---|---|---|---|---|"]
-    out += [f"| {r['priority']} | {r['topic']} {r['title']} | {r['note'] or '—'} | {r['questions']}/{r['need_questions']} | "
-            f"{r['exercises']} | {r['role_weight'] or '—'} | {r['path_stage'] or '—'} |" for r in rows]
+    head = tx(f"覆盖率：知识点 {n_note}/{len(repo.topics)} · 题目 {len(repo.questions)} 道 · 实验 {len(repo.exercises)} 个 · "
+              f"完整主题 {len(repo.topics) - len(todo)}/{len(repo.topics)}",
+              f"Coverage: notes {n_note}/{len(repo.topics)} · {len(repo.questions)} questions · "
+              f"{len(repo.exercises)} exercises · complete topics {len(repo.topics) - len(todo)}/{len(repo.topics)}")
+    if args.todo and not todo:
+        out = [head, "", tx("全部主题已完整覆盖", "All topics are fully covered")]
+    else:
+        out = [head, "", tx("| 优先级 | 主题 | 知识点 | 题目 | 实验 | 岗位权重 | 路径阶段 |",
+                            "| Priority | Topic | Note | Questions | Exercises | Role weight | Path stage |"),
+               "|---|---|---|---|---|---|---|"]
+        out += [f"| {r['priority']} | {r['topic']} {loc(r)} | {r['note'] or '—'} | {r['questions']}/{r['need_questions']} | "
+                f"{r['exercises']} | {r['role_weight'] or '—'} | {r['path_stage'] or '—'} |" for r in rows]
     emit({"summary": head, "rows": rows}, args.json, "\n".join(out))
 
 
@@ -1546,6 +1952,32 @@ def _calibration_summary(repo: Repo) -> dict:
     return summary
 
 
+def _question_fields(secs: dict, names: list) -> dict:
+    """题目正文的结构化字段；names 为 Q_SECTIONS 或 Q_SECTIONS_EN。"""
+    prompt, intent, reference, rubric, followups, mistakes = names
+    return {"prompt": secs.get(prompt, ""), "intent": secs.get(intent, ""), "reference": secs.get(reference, ""),
+            "rubric": [{"point": pt, "weight": wt} for pt, wt in rubric_rows(secs.get(rubric, ""))],
+            "followups": secs.get(followups, ""), "mistakes": secs.get(mistakes, "")}
+
+
+def _export_translations(repo: Repo, kind: str, cid: str) -> dict:
+    """export-site 中每条内容的 translations 字段：{lang: {path, title, stale, translated, ...正文}}。"""
+    out = {}
+    for lang in sorted(TRANSLATION_LANGS):
+        tr = repo.translation(kind, cid, lang)
+        if not tr:
+            continue
+        entry = {"path": tr["path"], "title": tr["meta"].get("title"), "stale": repo.is_stale(tr, kind, cid),
+                 "translated": str(tr["meta"].get("translated") or "")}
+        if kind == "question":
+            entry.update(_question_fields(dict(sections(tr["body"])), Q_SECTIONS_EN))
+        else:
+            entry["body"] = tr["body"]
+            entry["sections"] = [{"title": x, "content": c} for x, c in sections(tr["body"])]
+        out[lang] = entry
+    return out
+
+
 def cmd_export_site(args):
     """导出静态文档与课程预览站所需的 JSON 数据契约。"""
     repo = Repo()
@@ -1564,7 +1996,8 @@ def cmd_export_site(args):
         if "深水区踩分点" in fu:
             deep_probe += 1
         questions_out.append({
-            "id": qid, "title": m.get("title"), "domain": qid.split(".")[1] if "." in qid else "",
+            "id": qid, "title": m.get("title"), "title_en": repo.title_en("question", qid),
+            "domain": qid.split(".")[1] if "." in qid else "",
             "topics": m.get("topics") or [], "type": qt, "difficulty": m.get("difficulty"),
             "roles": m.get("roles") or [], "exercise": m.get("exercise"),
             "interview_weight": m.get("interview_weight"), "time_min": m.get("time_min"),
@@ -1574,6 +2007,7 @@ def cmd_export_site(args):
             "reference": secs.get("参考答案要点", ""),
             "rubric": [{"point": pt, "weight": wt} for pt, wt in rubric_rows(secs.get("评分 Rubric", ""))],
             "followups": fu, "mistakes": secs.get("常见错误 / 减分项", ""),
+            "translations": _export_translations(repo, "question", qid),
         })
 
     exercises_out = []
@@ -1583,12 +2017,14 @@ def cmd_export_site(args):
         track = "debugging" if "debug-" in eid else "build"
         ex_tracks[track] += 1
         exercises_out.append({
-            "id": eid, "title": m.get("title"), "domain": eid.split(".")[1] if "." in eid else "",
+            "id": eid, "title": m.get("title"), "title_en": repo.title_en("exercise", eid),
+            "domain": eid.split(".")[1] if "." in eid else "",
             "track": track, "topics": m.get("topics") or [], "difficulty": m.get("difficulty"),
             "time_min": m.get("time_min"), "language": m.get("language"), "run": m.get("run"),
             "status": m.get("status"), "updated": str(m.get("updated") or ""),
             "path": e["path"], "body": e["body"],
             "sections": [{"title": t, "content": c} for t, c in sections(e["body"])],
+            "translations": _export_translations(repo, "exercise", eid),
         })
 
     notes_out = []
@@ -1596,7 +2032,8 @@ def cmd_export_site(args):
         m = n["meta"]
         tinfo = repo.topics.get(nid) or {}
         notes_out.append({
-            "id": nid, "title": m.get("title"), "domain": tinfo.get("domain") or nid.split(".")[0],
+            "id": nid, "title": m.get("title"), "title_en": repo.title_en("note", nid) or tinfo.get("title_en"),
+            "domain": tinfo.get("domain") or nid.split(".")[0],
             "level": m.get("level"), "volatility": tinfo.get("volatility", "medium"),
             "prerequisites": m.get("prerequisites") or [], "tags": m.get("tags") or [],
             "interview_weight": m.get("interview_weight"), "sources": m.get("sources") or [],
@@ -1605,6 +2042,7 @@ def cmd_export_site(args):
             "status": m.get("status"), "updated": str(m.get("updated") or ""),
             "path": n["path"], "body": n["body"],
             "sections": [{"title": t, "content": c} for t, c in sections(n["body"])],
+            "translations": _export_translations(repo, "note", nid),
         })
 
     taxonomy_out = []
@@ -1615,7 +2053,7 @@ def cmd_export_site(args):
             note = repo.notes.get(tid)
             meta = (note or {}).get("meta") or {}
             t_list.append({
-                "id": tid, "title": t.get("title"), "level": t.get("level"),
+                "id": tid, "title": t.get("title"), "title_en": t.get("title_en"), "level": t.get("level"),
                 "volatility": t.get("volatility", "medium"),
                 "prerequisites": meta.get("prerequisites") or [],
                 "interview_weight": meta.get("interview_weight"),
@@ -1624,7 +2062,7 @@ def cmd_export_site(args):
                 "exercise_ids": sorted(eid for eid, ex in repo.exercises.items()
                                        if tid in (ex["meta"].get("topics") or [])),
             })
-        taxonomy_out.append({"id": did, "title": d.get("title"), "topics": t_list})
+        taxonomy_out.append({"id": did, "title": d.get("title"), "title_en": d.get("title_en"), "topics": t_list})
 
     roles_out = [{k: v for k, v in r.items() if not k.startswith("_")} for _, r in sorted(repo.roles.items())]
     paths_out = [{k: v for k, v in p.items() if not k.startswith("_")} for _, p in sorted(repo.paths.items())]
@@ -1638,7 +2076,11 @@ def cmd_export_site(args):
             "exercises": len(repo.exercises), "sources": len(repo.sources),
             "question_types": q_types, "exercise_tracks": ex_tracks,
             "high_weight_questions": high_weight_q, "deep_probe_questions": deep_probe,
+            "translations": {lang: {plural: sum(1 for (k, _, lg) in repo.translations if k == kind and lg == lang)
+                                    for kind, plural in TRANSLATION_KINDS.items()}
+                             for lang in sorted(TRANSLATION_LANGS)},
         },
+        "levels": repo.taxonomy.get("levels") or {}, "levels_en": repo.taxonomy.get("levels_en") or {},
         "taxonomy": taxonomy_out, "roles": roles_out, "paths": paths_out,
         "notes": notes_out, "questions": questions_out, "exercises": exercises_out,
         "sources": sources_out, "calibration_summary": _calibration_summary(repo),
@@ -1650,6 +2092,107 @@ def cmd_export_site(args):
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"已导出静态数据契约至 {out_path}（{len(notes_out)} 篇笔记 · {len(questions_out)} 道题 · "
           f"{len(exercises_out)} 个实验 · {len(sources_out)} 条素材）")
+
+
+def i18n_report(repo: Repo, lang: str = "en") -> dict:
+    """译文覆盖率：每类内容（不含 deprecated）的总数、已翻译数、过期数，以及缺失和过期清单。"""
+    summary, missing, stale = {}, [], []
+    for kind, plural in TRANSLATION_KINDS.items():
+        items = {"note": repo.notes, "question": repo.questions, "exercise": repo.exercises}[kind]
+        total = translated = n_stale = 0
+        for cid, src in sorted(items.items()):
+            if src["meta"].get("status") == "deprecated":
+                continue
+            total += 1
+            src_file = src["path"] + "/README.md" if kind == "exercise" else src["path"]
+            tr = repo.translation(kind, cid, lang)
+            if not tr:
+                missing.append({"kind": kind, "id": cid, "source": src_file,
+                                "target": f"{src_file[:-3]}.{lang}.md"})
+                continue
+            translated += 1
+            if repo.is_stale(tr, kind, cid):
+                n_stale += 1
+                stale.append({"kind": kind, "id": cid, "path": tr["path"], "source": src_file,
+                              "source_digest": str(tr["meta"].get("source_digest") or ""),
+                              "current_digest": body_digest(src["body"])})
+        summary[plural] = {"total": total, "translated": translated, "stale": n_stale}
+    return {"lang": lang, "summary": summary, "missing": missing, "stale": stale}
+
+
+def stamp_translation(root: Path, path_str: str) -> dict:
+    """重新计算译文的 source_digest，并把 translated 设为今天：只改 frontmatter 中这两行，其余内容原样保留。"""
+    p = Path(path_str)
+    if not p.is_absolute():
+        p = root / p if (root / p).exists() or not p.exists() else p.resolve()
+    lang = translation_lang(p)
+    if not lang:
+        raise SystemExit(tx(f"不是译文文件：{path_str}（文件名应为 <name>.<lang>.md，lang ∈ {sorted(TRANSLATION_LANGS)}）",
+                            f"Not a translation file: {path_str} (expected <name>.<lang>.md with lang in "
+                            f"{sorted(TRANSLATION_LANGS)})"))
+    if not p.exists():
+        raise SystemExit(tx(f"文件不存在：{path_str}", f"File not found: {path_str}"))
+    src = translation_source(p)
+    if not src.exists():
+        raise SystemExit(tx(f"找不到中文原文：{src}", f"Source file not found: {src}"))
+    _, body = load_frontmatter(src)
+    digest = body_digest(body)
+    text = p.read_text(encoding="utf-8")
+    end = text.find("\n---", 4)
+    if not text.startswith("---\n") or end < 0:
+        raise SystemExit(tx(f"{path_str} 缺少 frontmatter", f"{path_str} has no frontmatter"))
+    lines = text[4:end].split("\n")
+    day = today().isoformat()
+    values = {"source_digest": digest, "translated": day}
+    old, seen = None, set()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(source_digest|translated)\s*:(.*)$", line)
+        if not m:
+            continue
+        key = m.group(1)
+        if key == "source_digest":
+            old = (_strip_comment(m.group(2)).strip().strip("'\"") or None)
+        rest = line[len(_strip_comment(line)):]
+        lines[i] = f"{key}: {values[key]}" + (rest if "#" in rest else "")
+        seen.add(key)
+    lines += [f"{k}: {v}" for k, v in values.items() if k not in seen]
+    p.write_text("---\n" + "\n".join(lines) + text[end:], encoding="utf-8")
+    try:
+        rel = str(p.resolve().relative_to(root.resolve()))
+    except ValueError:
+        rel = str(p)
+    return {"path": rel, "old_digest": old, "source_digest": digest, "translated": day}
+
+
+def cmd_i18n(args):
+    """译文覆盖率；--missing / --stale 列出缺失与过期的译文；--stamp 更新译文的 source_digest。"""
+    repo = Repo()
+    if args.stamp:
+        done = [stamp_translation(repo.root, x) for x in args.stamp]
+        emit(done, args.json, "\n".join(
+            tx(f"已更新 {d['path']}：source_digest {d['old_digest'] or '—'} → {d['source_digest']}，translated {d['translated']}",
+               f"Stamped {d['path']}: source_digest {d['old_digest'] or '—'} → {d['source_digest']}, "
+               f"translated {d['translated']}") for d in done))
+        return
+    rep = i18n_report(repo, args.target)
+    names = {"notes": tx("知识点", "notes"), "questions": tx("题目", "questions"), "exercises": tx("实验", "exercises")}
+    lines = [tx(f"译文覆盖率（{rep['lang']}）", f"Translation coverage ({rep['lang']})")]
+    for plural, v in rep["summary"].items():
+        lines.append(tx(f"  {names[plural]}：{v['translated']}/{v['total']}（过期 {v['stale']}）",
+                        f"  {names[plural]:<10}{v['translated']}/{v['total']} (stale {v['stale']})"))
+    kind_label = {"note": "note", "question": "question", "exercise": "exercise"}
+    if args.missing:
+        lines += ["", tx(f"缺少译文（{len(rep['missing'])}）：", f"Missing translations ({len(rep['missing'])}):")]
+        lines += [f"  [{kind_label[x['kind']]}] {x['id']}  {x['source']} → {x['target']}" for x in rep["missing"]]
+    if args.stale:
+        lines += ["", tx(f"过期译文（{len(rep['stale'])}）：", f"Stale translations ({len(rep['stale'])}):")]
+        lines += [f"  [{kind_label[x['kind']]}] {x['id']}  {x['path']}  "
+                  f"(source_digest {x['source_digest'] or '—'} → {x['current_digest']})" for x in rep["stale"]]
+    if not (args.missing or args.stale):
+        lines += ["", tx("用 --missing / --stale 列出缺失或过期的译文；同步译文后运行 --stamp <译文路径> 更新 source_digest。",
+                         "Use --missing / --stale to list missing or stale translations; after updating a translation, "
+                         "run --stamp <path> to refresh its source_digest.")]
+    emit(rep, args.json, "\n".join(lines))
 
 
 def _git_remote_head(url: str, timeout: int = 8):
@@ -1813,11 +2356,15 @@ def main(argv=None):
             pass
     ap = argparse.ArgumentParser(prog="lal", description="learn-agent-with-ai 命令行工具",
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    lang_help = "输出语言 zh | en（默认：LAL_LANG > learner/profile.yaml 的 language > zh）"
+    ap.add_argument("--lang", choices=LANGS, default=None, help=lang_help)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def add(name, fn, help_):
         p = sub.add_parser(name, help=help_)
         p.set_defaults(fn=fn)
+        # 子命令也接受 --lang（放在命令前后均可）；SUPPRESS 保证未指定时不覆盖主命令上的值
+        p.add_argument("--lang", choices=LANGS, default=argparse.SUPPRESS, help=lang_help)
         return p
 
     add("init", cmd_init, "建立 learner/ 目录（不覆盖已有文件）")
@@ -1887,7 +2434,18 @@ def main(argv=None):
     p.add_argument("--check", action="store_true", help="巡检素材状态（默认）")
     p.add_argument("--check-remote", action="store_true", help="联检上游 GitHub HEAD 变更与死链")
     p.add_argument("--json", action="store_true")
+    p = add("i18n", cmd_i18n, "译文覆盖率、缺失与过期译文；--stamp 更新译文的 source_digest")
+    p.add_argument("--target", default="en", choices=sorted(TRANSLATION_LANGS), help="译文语言")
+    p.add_argument("--missing", action="store_true", help="列出缺少译文的内容")
+    p.add_argument("--stale", action="store_true", help="列出原文已修改、需要同步的译文")
+    p.add_argument("--stamp", nargs="+", metavar="PATH", help="重新计算这些译文的 source_digest，translated 设为今天")
+    p.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    try:
+        profile_lang = (load_profile() or {}).get("language")
+    except (YAMLError, OSError, AttributeError):
+        profile_lang = None
+    set_lang(*pick_lang(args.lang, os.environ.get("LAL_LANG"), profile_lang))
     args.fn(args)
 
 

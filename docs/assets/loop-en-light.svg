@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="478" viewBox="0 0 1280 478" role="img" aria-label="Diagnose → Learn → Build → Interview → Recall">
+<style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+    .text { fill: #1f2328; }
+    .muted { fill: #59636e; }
+    .faint { fill: #818b98; }
+    .accent { fill: #6e56cf; }
+    .ok { fill: #1a7f37; }
+  </style>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#818b98"/></marker>
+<marker id="arrowAccent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e56cf"/></marker>
+</defs>
+<rect x="24.0" y="24" width="211.2" height="138" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="44.0" y="57" class="mono accent" font-size="14" font-weight="600" text-anchor="start">01</text>
+<text x="44.0" y="90" class="sans text" font-size="24" font-weight="700" text-anchor="start">Diagnose</text>
+<text x="44.0" y="121" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Gap vs. target role</text>
+<text x="44.0" y="144" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Placement quiz</text>
+<line x1="241.2" y1="93.0" x2="273.2" y2="93.0" stroke="#818b98" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="279.2" y="24" width="211.2" height="138" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="299.2" y="57" class="mono accent" font-size="14" font-weight="600" text-anchor="start">02</text>
+<text x="299.2" y="90" class="sans text" font-size="24" font-weight="700" text-anchor="start">Learn</text>
+<text x="299.2" y="121" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Handbook lessons</text>
+<text x="299.2" y="144" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Inline check-ins</text>
+<line x1="496.4" y1="93.0" x2="528.4" y2="93.0" stroke="#818b98" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="534.4" y="24" width="211.2" height="138" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="554.4" y="57" class="mono accent" font-size="14" font-weight="600" text-anchor="start">03</text>
+<text x="554.4" y="90" class="sans text" font-size="24" font-weight="700" text-anchor="start">Build</text>
+<text x="554.4" y="121" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Build from scratch</text>
+<text x="554.4" y="144" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Debug broken systems</text>
+<line x1="751.6" y1="93.0" x2="783.6" y2="93.0" stroke="#818b98" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="789.6" y="24" width="211.2" height="138" rx="12" fill="#f6f8fa" stroke="#6e56cf" stroke-width="1.5"/>
+<text x="809.6" y="57" class="mono accent" font-size="14" font-weight="600" text-anchor="start">04</text>
+<text x="809.6" y="90" class="sans text" font-size="24" font-weight="700" text-anchor="start">Interview</text>
+<text x="809.6" y="121" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Concept, design, code</text>
+<text x="809.6" y="144" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Isolated blind grading</text>
+<line x1="1006.8" y1="93.0" x2="1038.8" y2="93.0" stroke="#818b98" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="1044.8" y="24" width="211.2" height="138" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="1064.8" y="57" class="mono accent" font-size="14" font-weight="600" text-anchor="start">05</text>
+<text x="1064.8" y="90" class="sans text" font-size="24" font-weight="700" text-anchor="start">Recall</text>
+<text x="1064.8" y="121" class="sans muted" font-size="15" font-weight="400" text-anchor="start">SM-2 spacing</text>
+<text x="1064.8" y="144" class="sans muted" font-size="15" font-weight="400" text-anchor="start">Mistakes resurface</text>
+<path d="M1150.4,168 V196 Q1150.4,208 1138.4,208 H396.8 Q384.8,208 384.8,196 V170" fill="none" stroke="#6e56cf" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#arrowAccent)"/>
+<rect x="627.8" y="194" width="279.5" height="28" rx="14" fill="#ffffff" stroke="#6e56cf" stroke-opacity="0.45"/>
+<text x="767.6" y="213" class="sans accent" font-size="14" font-weight="500" text-anchor="middle">weak spots and due items flow back</text>
+<line x1="24" y1="256" x2="1256" y2="256" stroke="#d0d7de" stroke-dasharray="2 6"/>
+<rect x="350.6" y="243" width="578.9" height="26" fill="#ffffff"/>
+<text x="640.0" y="261" class="sans faint" font-size="14.5" font-weight="400" text-anchor="middle">AGENTS.md + playbooks/ define every step, so any coding agent can run it</text>
+<rect x="24.0" y="286" width="594.0" height="172" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="46.0" y="320" class="sans text" font-size="16" font-weight="700" text-anchor="start" letter-spacing="0.6">CONTENT</text>
+<text x="46.0" y="354" class="mono accent" font-size="15" font-weight="500" text-anchor="start">curriculum/</text>
+<text x="210.0" y="354" class="sans muted" font-size="15" font-weight="400" text-anchor="start">role models and 30-day paths</text>
+<text x="46.0" y="382" class="mono accent" font-size="15" font-weight="500" text-anchor="start">knowledge/</text>
+<text x="210.0" y="382" class="sans muted" font-size="15" font-weight="400" text-anchor="start">engineering handbooks</text>
+<text x="46.0" y="410" class="mono accent" font-size="15" font-weight="500" text-anchor="start">questions/</text>
+<text x="210.0" y="410" class="sans muted" font-size="15" font-weight="400" text-anchor="start">rubrics and follow-up chains</text>
+<text x="46.0" y="438" class="mono accent" font-size="15" font-weight="500" text-anchor="start">exercises/</text>
+<text x="210.0" y="438" class="sans muted" font-size="15" font-weight="400" text-anchor="start">auto-graded labs</text>
+<rect x="662.0" y="286" width="594.0" height="172" rx="12" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="684.0" y="320" class="sans text" font-size="16" font-weight="700" text-anchor="start" letter-spacing="0.6">ENGINE</text>
+<text x="684.0" y="354" class="mono accent" font-size="15" font-weight="500" text-anchor="start">tools/lal.py</text>
+<text x="848.0" y="354" class="sans muted" font-size="15" font-weight="400" text-anchor="start">deterministic, zero-dependency</text>
+<text x="684.0" y="382" class="mono accent" font-size="15" font-weight="500" text-anchor="start">events.jsonl</text>
+<text x="848.0" y="382" class="sans muted" font-size="15" font-weight="400" text-anchor="start">event-sourced mastery</text>
+<text x="684.0" y="410" class="mono accent" font-size="15" font-weight="500" text-anchor="start">pick / due</text>
+<text x="848.0" y="410" class="sans muted" font-size="15" font-weight="400" text-anchor="start">leak-free picks, review schedule</text>
+<text x="684.0" y="438" class="mono accent" font-size="15" font-weight="500" text-anchor="start">learner/</text>
+<text x="848.0" y="438" class="sans muted" font-size="15" font-weight="400" text-anchor="start">local and private, never committed</text>
+</svg>

@@ -1,14 +1,20 @@
 id: path.llm-app-engineer-30d
 title: 30 天大模型应用工程师：从入门到面试
+title_en: "30-Day LLM Application Engineer: From Basics to Interview"
 for_role: role.llm-app-engineer
 estimated_hours: 60
 description: >
   面向有编程基础、希望做大模型应用（提示词、RAG、工具调用、评测）的工程师。
   共 4 个阶段，每个阶段约一周，每天约 2 小时；每个阶段结束有检查点（面试式小测）。
+description_en: >
+  For engineers with programming experience who want to build LLM applications (prompting, RAG, tool calling, evaluation).
+  Four stages of about one week each, roughly 2 hours a day; each stage ends with a checkpoint (an interview-style quiz).
 
 stages:
   - name: 第 1 周 · LLM 与提示词基础
+    name_en: Week 1 · LLM and Prompting Basics
     goal: 理解大模型如何工作，掌握让模型稳定、结构化输出的方法
+    goal_en: Understand how LLMs work and master techniques for stable, structured output
     topics:
       - basics.transformer
       - basics.embeddings
@@ -20,7 +26,9 @@ stages:
     checkpoint: {questions: 5, pass: 0.6}
 
   - name: 第 2 周 · RAG 核心
+    name_en: Week 2 · RAG Core
     goal: 能搭建并调优一条完整的检索增强生成链路
+    goal_en: Build and tune a complete retrieval-augmented generation pipeline
     topics:
       - rag.overview
       - rag.chunking
@@ -31,7 +39,9 @@ stages:
     checkpoint: {questions: 6, pass: 0.6}
 
   - name: 第 3 周 · 工具调用、上下文与评测
+    name_en: Week 3 · Tool Calling, Context, and Evaluation
     goal: 掌握工具调用、上下文工程与 LLM 应用评测方法
+    goal_en: Master tool calling, context engineering, and evaluation methods for LLM applications
     topics:
       - agent.overview
       - agent.loop
@@ -43,7 +53,9 @@ stages:
     checkpoint: {questions: 6, pass: 0.6}
 
   - name: 第 4 周 · 生产化与面试冲刺
+    name_en: Week 4 · Production Readiness and Interview Sprint
     goal: 能回答微调取舍、成本、可观测性与护栏问题，完成系统设计与项目深挖
+    goal_en: Answer questions on fine-tuning trade-offs, cost, observability, and guardrails; complete system design and project deep dives
     topics:
       - llm.sft
       - llm.peft

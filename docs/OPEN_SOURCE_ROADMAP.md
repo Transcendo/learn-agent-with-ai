@@ -1,6 +1,6 @@
 # learn-agent-with-ai 核心演进与开源化规划（Core-First v2.0）
 
-> 版本：v2.0（聚焦内核版） · 更新日期：2026-12-18  
+> 版本：v2.0（聚焦内核版） · 更新日期：2026-12-18 · v2.1 已补中英双语支持与 README 重做（见 ARCHITECTURE §11）  
 > 核心原则：**85% 精力重仓「实验排障沙盒 + 面试深水区盲评 + 工程手册纵深 + 评测保鲜闭环」，15% 精力做克制专业的门面与静态文档预览；砍掉一切华而不实的外围营销包装。**  
 > 关联文档：[架构设计 ARCHITECTURE.md](ARCHITECTURE.md) · [内容规范 CONTENT_SPEC.md](CONTENT_SPEC.md) · [全局路由 ../AGENTS.md](../AGENTS.md)
 
@@ -161,6 +161,8 @@
 ### 工程约束
 - 纯静态构建，零后端依赖；**严禁修改** `knowledge/`、`questions/`、`exercises/`、`playbooks/` 及 `tools/lal.py` 核心逻辑。
 - `.github/workflows/pages.yml` 在每次 `main` 分支更新时自动执行 `python3 tools/lal.py export-site` 并构建发布。
+- **中英双语**：默认中文，顶部提供 中文 / English 切换。标题取 `catalog.json` 中的 `title` / `title_en`；正文有 `translations.en` 时显示译文，没有时显示中文原文并标注“English translation pending”。
+- 视觉与 README 保持一致：配色、字体和强调色参考 `docs/assets/build_assets.py`。
 ```
 
 ---

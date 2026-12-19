@@ -29,6 +29,7 @@
 1. 运行 `lal.py init`。
 2. **最多两轮提问**（建档是“一次只问一个问题”规则的唯一例外）：
    - **第一轮（选择题）**：目标（学习 / 面试 / 两者）、目标岗位（列出 `curriculum/roles/` 中的岗位）、资历（junior / mid / senior）、讲解风格（explain 讲解 / socratic 引导提问 / feynman 让你复述）。Claude Code 中用一次 AskUserQuestion 完成。
+     - **语言**不单独提问：用户第一条消息是英文时，默认 `language: en`，并用英文进行整个建档；否则默认 `zh`。在第 6 步确认档案时顺带告诉用户可以随时切换（见 §9）。
    - **第二轮（一条消息，可部分跳过）**：面试日期；已经熟悉的领域（列出 taxonomy 的领域名称供参考）；每次学习时长（默认 30 分钟）；如果目标包含面试，再请用户提供 1–3 个项目经历（只保存在本地，可跳过）。
 3. 写入 `learner/profile.yaml`：
    - `active_path`：选择 `curriculum/paths/` 中 `for_role` 与目标岗位一致的路径。没有对应路径时设为 `null`，`lal.py next` 会按岗位能力模型自动排序。
@@ -114,3 +115,19 @@ python3 tools/lal.py record --mode checkpoint --stage path.agent-engineer-30d#2 
 - 追问 1–2 条
 
 评分时，这份事先写好的 rubric 和题库 rubric 一样，是唯一依据。不允许听完回答后再写 rubric。记录时使用 `--question adhoc --title "<题目原文>" --type … --topics … --difficulty …`。
+
+## §9 语言（中文 / English）
+
+仓库默认中文，完整支持英文学习者。
+
+**确定语言**：以 `learner/profile.yaml` 的 `language`（`zh` / `en`）为准。用户在对话中明确要求切换（如 “switch to English” / “用中文”）时，立即切换，并修改 `profile.yaml` 中的 `language`。运行 `lal.py` 时它会自动读取这个值；也可以用 `--lang en` 临时指定。
+
+**读取内容**（`language: en` 时）：
+1. 知识点、题目、实验先找同目录的英文译文：`knowledge/<d>/<topic>.en.md`、`questions/<d>/<nnnn>-<slug>.en.md`、`exercises/<d>/<slug>/README.en.md`（`lal.py topic <主题> --lang en` 会显示是否有译文）。
+2. 有译文就用译文讲解和出题。没有译文时，读取中文原文，**现场翻译**成自然的英文：保留所有 ID、代码、命令、链接和数字，不增删要点，不把翻译当成知识库以外的内容。
+3. 评分始终以中文原文的 rubric 为准（译文的 rubric 行数和权重与原文一致，可以对照阅读）。grader 子代理收到英文回答时同样按原 rubric 评分，并用英文写反馈。
+
+**输出**：
+- 讲解、提问、反馈、会话记录、面试报告都使用学习者语言。
+- `language: zh` 时，术语首次出现附英文（如“检索增强生成（RAG）”）；`language: en` 时不需要附中文。
+- `lal.py record` 中的 `--missed`、`--misconceptions` 用学习者语言书写，错题本会按原样保存。

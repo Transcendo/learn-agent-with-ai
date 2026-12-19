@@ -1,8 +1,12 @@
 id: role.agent-engineer
 title: Agent 工程师
+title_en: Agent Engineer
 description: >
   设计和实现基于 LLM 的智能体系统：工具调用、规划、记忆、多智能体、MCP 与 Harness，
   并能解决评测、安全、成本与可观测性等生产问题。
+description_en: >
+  Designs and builds LLM-based agent systems — tool calling, planning, memory, multi-agent setups,
+  MCP, and harnesses — and solves production problems in evaluation, security, cost, and observability.
 
 # 面试题型配比（合计为 1）
 interview_mix: {concept: 0.4, design: 0.3, project: 0.2, coding: 0.1}

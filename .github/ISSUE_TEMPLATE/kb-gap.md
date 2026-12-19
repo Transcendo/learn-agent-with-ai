@@ -1,6 +1,6 @@
 ---
-name: 知识库缺口 / 内容问题
-about: 学习或面试时发现某个主题缺少内容、内容有误，或题目不合理
+name: 知识库缺口 · Knowledge gap
+about: 学习或面试时发现某个主题缺少内容、内容有误，或题目不合理 · A topic is missing, wrong, or a question is unfair
 title: "[KB] <主题ID>：<一句话描述>"
 labels: content
 ---

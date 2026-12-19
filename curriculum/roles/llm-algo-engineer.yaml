@@ -1,8 +1,13 @@
 id: role.llm-algo-engineer
 title: 大模型算法工程师
+title_en: LLM Algorithm Engineer
 description: >
   负责大模型的训练、微调、对齐与评测：理解 Transformer 及主流架构，掌握预训练、SFT、PEFT、
   RLHF/DPO 等方法，能分析推理模型、长上下文、多模态等前沿方向，并能设计评测与解决训练中的问题。
+description_en: >
+  Trains, fine-tunes, aligns, and evaluates large models: understands the Transformer and mainstream
+  architectures, masters pretraining, SFT, PEFT, and RLHF/DPO, can analyze frontier directions such as
+  reasoning models, long context, and multimodality, and designs evaluations and solves training problems.
 
 interview_mix: {concept: 0.6, design: 0.1, project: 0.2, coding: 0.1}
 

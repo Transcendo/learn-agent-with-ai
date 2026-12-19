@@ -1,8 +1,12 @@
 id: role.llm-app-engineer
 title: 大模型应用工程师
+title_en: LLM Application Engineer
 description: >
   基于大模型 API 和开源模型构建应用：提示词与上下文工程、RAG、基础 Agent、结构化输出、
   评测、成本与延迟优化，以及按需进行微调。
+description_en: >
+  Builds applications on LLM APIs and open models: prompt and context engineering, RAG, basic agents,
+  structured output, evaluation, cost and latency optimization, and fine-tuning when needed.
 
 interview_mix: {concept: 0.45, design: 0.3, project: 0.2, coding: 0.05}
 

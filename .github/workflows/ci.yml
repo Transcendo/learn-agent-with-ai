@@ -22,7 +22,7 @@ jobs:
         run: python3 tools/lal.py lint --check-stale
       - name: 实验验证（参考答案通过、起始代码不通过）
         run: python3 tools/lal.py verify-exercises
-      - name: 评分员校准用例格式与最新盲评验证
+      - name: 评分员校准集格式与历史盲评结果复核（不会重新调用 grader）
         run: |
           python3 tools/lal.py calibrate
           python3 tools/lal.py calibrate --results evals/grader/results/2026-12-18.jsonl --threshold 0.9
@@ -30,5 +30,7 @@ jobs:
         run: |
           python3 tools/lal.py export-site --out /tmp/catalog.json
           python3 tools/lal.py sync-sources --check
+      - name: 英文译文覆盖率（过期译文会在 lint 中给出警告）
+        run: python3 tools/lal.py i18n --stale
       - name: 覆盖率报告
         run: python3 tools/lal.py coverage --todo --limit 20

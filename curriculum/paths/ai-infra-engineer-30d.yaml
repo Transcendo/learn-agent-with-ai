@@ -1,14 +1,20 @@
 id: path.ai-infra-engineer-30d
 title: 30 天 AI Infra 工程师：推理服务与平台
+title_en: "30-Day AI Infra Engineer: Inference Serving and Platforms"
 for_role: role.ai-infra-engineer
 estimated_hours: 60
 description: >
   面向有后端或分布式系统经验、希望做大模型推理与平台的工程师。
   共 4 个阶段，每个阶段约一周；每个阶段结束有检查点（面试式小测）。
+description_en: >
+  For engineers with backend or distributed-systems experience who want to work on LLM inference and platforms.
+  Four stages of about one week each; each stage ends with a checkpoint (an interview-style quiz).
 
 stages:
   - name: 第 1 周 · 模型结构与推理过程
+    name_en: Week 1 · Model Architecture and the Inference Process
     goal: 理解注意力、Transformer 与主流架构如何决定推理的计算与显存开销
+    goal_en: Understand how attention, the Transformer, and mainstream architectures determine the compute and memory cost of inference
     topics:
       - basics.attention
       - basics.transformer
@@ -18,7 +24,9 @@ stages:
     checkpoint: {questions: 5, pass: 0.6}
 
   - name: 第 2 周 · 推理优化与量化
+    name_en: Week 2 · Inference Optimization and Quantization
     goal: 掌握 KV Cache、批处理、投机解码与量化的原理和取舍
+    goal_en: Master the principles and trade-offs of KV cache, batching, speculative decoding, and quantization
     topics:
       - llm.inference-optimization
       - infra.quantization
@@ -26,7 +34,9 @@ stages:
     checkpoint: {questions: 5, pass: 0.6}
 
   - name: 第 3 周 · 推理服务与成本
+    name_en: Week 3 · Inference Serving and Cost
     goal: 能设计高吞吐、低延迟的推理服务，并控制成本
+    goal_en: Design high-throughput, low-latency inference services and keep costs under control
     topics:
       - infra.serving
       - infra.cost-latency
@@ -35,7 +45,9 @@ stages:
     checkpoint: {questions: 6, pass: 0.6}
 
   - name: 第 4 周 · 系统设计与面试冲刺
+    name_en: Week 4 · System Design and Interview Sprint
     goal: 能完成推理平台类系统设计，讲清项目
+    goal_en: Complete inference-platform system designs and present your projects clearly
     topics:
       - eval.benchmarks
       - rag.retrieval

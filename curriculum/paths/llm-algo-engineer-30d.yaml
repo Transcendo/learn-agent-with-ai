@@ -1,14 +1,20 @@
 id: path.llm-algo-engineer-30d
 title: 30 天大模型算法工程师：从原理到面试
+title_en: "30-Day LLM Algorithm Engineer: From Principles to Interview"
 for_role: role.llm-algo-engineer
 estimated_hours: 70
 description: >
   面向有机器学习基础、希望从事大模型训练与对齐的工程师或研究者。
   共 4 个阶段，每个阶段约一周；每个阶段结束有检查点（面试式小测）。
+description_en: >
+  For engineers or researchers with a machine learning background who want to work on LLM training and alignment.
+  Four stages of about one week each; each stage ends with a checkpoint (an interview-style quiz).
 
 stages:
   - name: 第 1 周 · 深度学习与 Transformer
+    name_en: Week 1 · Deep Learning and the Transformer
     goal: 能从公式层面讲清神经网络训练、注意力机制与 Transformer 结构
+    goal_en: Explain neural network training, attention, and the Transformer at the level of the equations
     topics:
       - basics.ml-fundamentals
       - basics.neural-networks
@@ -18,7 +24,9 @@ stages:
     checkpoint: {questions: 5, pass: 0.6}
 
   - name: 第 2 周 · 预训练与模型架构
+    name_en: Week 2 · Pretraining and Model Architecture
     goal: 理解分词、主流架构演进、预训练数据与 Scaling Law、解码策略
+    goal_en: Understand tokenization, the evolution of mainstream architectures, pretraining data and scaling laws, and decoding strategies
     topics:
       - llm.tokenization
       - llm.architecture
@@ -28,7 +36,9 @@ stages:
     checkpoint: {questions: 6, pass: 0.6}
 
   - name: 第 3 周 · 微调与对齐
+    name_en: Week 3 · Fine-Tuning and Alignment
     goal: 掌握 SFT、PEFT、RLHF / DPO，以及推理模型的训练思路
+    goal_en: Master SFT, PEFT, and RLHF/DPO, and understand how reasoning models are trained
     topics:
       - llm.sft
       - llm.peft
@@ -37,7 +47,9 @@ stages:
     checkpoint: {questions: 6, pass: 0.6}
 
   - name: 第 4 周 · 前沿方向、评测与面试冲刺
+    name_en: Week 4 · Frontier Topics, Evaluation, and Interview Sprint
     goal: 能讨论多模态与推理优化，设计评测，完成项目深挖与自我介绍
+    goal_en: Discuss multimodality and inference optimization, design evaluations, and complete project deep dives and self-introductions
     topics:
       - llm.multimodal
       - llm.inference-optimization

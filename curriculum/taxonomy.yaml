@@ -1,5 +1,6 @@
 # 主题分类树：所有主题 ID 的唯一登记处。
 # 规则：ID 一经发布不再修改；新增主题请在对应领域下追加。字段规范见 docs/CONTENT_SPEC.md §4.1
+# title_en：英文标题（必填，lal.py --lang en 与英文站点使用）；值中含 `, ] }` 或 `: ` 时加引号
 # volatility 保鲜周期：high = 90 天，medium = 180 天，low = 365 天（供 lal.py lint --check-stale 使用）
 version: 1
 
@@ -8,98 +9,112 @@ levels:
   L2: 进阶 — 能说清原理与权衡，能动手实现
   L3: 深入 — 能做设计决策、排查问题、讲清前沿
 
+levels_en:
+  L1: Beginner — can explain what it is and why it matters
+  L2: Intermediate — can explain the mechanics and trade-offs, and implement it
+  L3: Advanced — can make design decisions, debug problems, and discuss the frontier
+
 domains:
   - id: basics
     title: 机器学习与深度学习基础
+    title_en: ML and Deep Learning Fundamentals
     topics:
-      - {id: basics.ml-fundamentals, title: 机器学习基本概念, level: L1, volatility: low}
-      - {id: basics.neural-networks, title: 神经网络与反向传播, level: L1, volatility: low}
-      - {id: basics.embeddings, title: 向量表示与 Embedding, level: L1, volatility: low}
-      - {id: basics.attention, title: 注意力机制, level: L2, volatility: low}
-      - {id: basics.transformer, title: Transformer 架构, level: L2, volatility: low}
+      - {id: basics.ml-fundamentals, title: 机器学习基本概念, title_en: Machine Learning Fundamentals, level: L1, volatility: low}
+      - {id: basics.neural-networks, title: 神经网络与反向传播, title_en: Neural Networks and Backpropagation, level: L1, volatility: low}
+      - {id: basics.embeddings, title: 向量表示与 Embedding, title_en: Vector Representations and Embeddings, level: L1, volatility: low}
+      - {id: basics.attention, title: 注意力机制, title_en: Attention Mechanism, level: L2, volatility: low}
+      - {id: basics.transformer, title: Transformer 架构, title_en: Transformer Architecture, level: L2, volatility: low}
 
   - id: llm
     title: 大语言模型
+    title_en: Large Language Models
     topics:
-      - {id: llm.tokenization, title: 分词与 Token, level: L1, volatility: low}
-      - {id: llm.decoding, title: 解码策略与采样参数, level: L1, volatility: low}
-      - {id: llm.architecture, title: 主流模型架构（Decoder-only、MoE）, level: L2, volatility: medium}
-      - {id: llm.pretraining, title: 预训练与 Scaling Law, level: L2, volatility: low}
-      - {id: llm.sft, title: 指令微调 SFT, level: L2, volatility: medium}
-      - {id: llm.peft, title: 参数高效微调（LoRA 等）, level: L2, volatility: medium}
-      - {id: llm.multimodal, title: 多模态模型, level: L2, volatility: high}
-      - {id: llm.alignment, title: 对齐（RLHF、DPO 等）, level: L3, volatility: medium}
-      - {id: llm.reasoning-models, title: 推理模型与测试时计算, level: L3, volatility: high}
-      - {id: llm.long-context, title: 长上下文, level: L3, volatility: medium}
-      - {id: llm.inference-optimization, title: 推理优化（KV Cache、批处理、投机解码）, level: L3, volatility: medium}
+      - {id: llm.tokenization, title: 分词与 Token, title_en: Tokenization and Tokens, level: L1, volatility: low}
+      - {id: llm.decoding, title: 解码策略与采样参数, title_en: Decoding Strategies and Sampling Parameters, level: L1, volatility: low}
+      - {id: llm.architecture, title: 主流模型架构（Decoder-only、MoE）, title_en: "Mainstream Model Architectures (Decoder-only, MoE)", level: L2, volatility: medium}
+      - {id: llm.pretraining, title: 预训练与 Scaling Law, title_en: Pretraining and Scaling Laws, level: L2, volatility: low}
+      - {id: llm.sft, title: 指令微调 SFT, title_en: Supervised Fine-Tuning (SFT), level: L2, volatility: medium}
+      - {id: llm.peft, title: 参数高效微调（LoRA 等）, title_en: "Parameter-Efficient Fine-Tuning (LoRA, etc.)", level: L2, volatility: medium}
+      - {id: llm.multimodal, title: 多模态模型, title_en: Multimodal Models, level: L2, volatility: high}
+      - {id: llm.alignment, title: 对齐（RLHF、DPO 等）, title_en: "Alignment (RLHF, DPO, etc.)", level: L3, volatility: medium}
+      - {id: llm.reasoning-models, title: 推理模型与测试时计算, title_en: Reasoning Models and Test-Time Compute, level: L3, volatility: high}
+      - {id: llm.long-context, title: 长上下文, title_en: Long Context, level: L3, volatility: medium}
+      - {id: llm.inference-optimization, title: 推理优化（KV Cache、批处理、投机解码）, title_en: "Inference Optimization (KV Cache, Batching, Speculative Decoding)", level: L3, volatility: medium}
 
   - id: prompt
     title: 提示词与上下文工程
+    title_en: Prompt and Context Engineering
     topics:
-      - {id: prompt.basics, title: 提示词基础, level: L1, volatility: low}
-      - {id: prompt.cot, title: 思维链与推理提示, level: L1, volatility: low}
-      - {id: prompt.structured-output, title: 结构化输出, level: L2, volatility: medium}
-      - {id: prompt.context-engineering, title: 上下文工程, level: L2, volatility: medium}
-      - {id: prompt.injection, title: 提示注入与防御, level: L2, volatility: medium}
+      - {id: prompt.basics, title: 提示词基础, title_en: Prompting Basics, level: L1, volatility: low}
+      - {id: prompt.cot, title: 思维链与推理提示, title_en: Chain-of-Thought and Reasoning Prompts, level: L1, volatility: low}
+      - {id: prompt.structured-output, title: 结构化输出, title_en: Structured Output, level: L2, volatility: medium}
+      - {id: prompt.context-engineering, title: 上下文工程, title_en: Context Engineering, level: L2, volatility: medium}
+      - {id: prompt.injection, title: 提示注入与防御, title_en: Prompt Injection and Defenses, level: L2, volatility: medium}
 
   - id: rag
     title: 检索增强生成
+    title_en: Retrieval-Augmented Generation
     topics:
-      - {id: rag.overview, title: RAG 概览, level: L1, volatility: low}
-      - {id: rag.chunking, title: 文档切分, level: L2, volatility: medium}
-      - {id: rag.retrieval, title: 向量检索与混合检索, level: L2, volatility: medium}
-      - {id: rag.rerank, title: 重排序, level: L2, volatility: medium}
-      - {id: rag.query-transform, title: 查询改写与扩展, level: L2, volatility: medium}
-      - {id: rag.evaluation, title: RAG 评测, level: L2, volatility: medium}
-      - {id: rag.graph-rag, title: GraphRAG, level: L3, volatility: medium}
-      - {id: rag.agentic-rag, title: Agentic RAG, level: L3, volatility: medium}
+      - {id: rag.overview, title: RAG 概览, title_en: RAG Overview, level: L1, volatility: low}
+      - {id: rag.chunking, title: 文档切分, title_en: Document Chunking, level: L2, volatility: medium}
+      - {id: rag.retrieval, title: 向量检索与混合检索, title_en: Vector and Hybrid Retrieval, level: L2, volatility: medium}
+      - {id: rag.rerank, title: 重排序, title_en: Reranking, level: L2, volatility: medium}
+      - {id: rag.query-transform, title: 查询改写与扩展, title_en: Query Rewriting and Expansion, level: L2, volatility: medium}
+      - {id: rag.evaluation, title: RAG 评测, title_en: RAG Evaluation, level: L2, volatility: medium}
+      - {id: rag.graph-rag, title: GraphRAG, title_en: GraphRAG, level: L3, volatility: medium}
+      - {id: rag.agentic-rag, title: Agentic RAG, title_en: Agentic RAG, level: L3, volatility: medium}
 
   - id: agent
     title: 智能体
+    title_en: Agents
     topics:
-      - {id: agent.overview, title: 什么是 Agent（Workflow vs Agent）, level: L1, volatility: low}
-      - {id: agent.loop, title: Agent 循环, level: L1, volatility: low}
-      - {id: agent.tool-use, title: 工具调用 / Function Calling, level: L1, volatility: medium}
-      - {id: agent.react, title: ReAct, level: L2, volatility: low}
-      - {id: agent.planning, title: 规划与任务分解, level: L2, volatility: medium}
-      - {id: agent.reflection, title: 反思与自我纠错, level: L2, volatility: medium}
-      - {id: agent.memory, title: 记忆, level: L2, volatility: medium}
-      - {id: agent.mcp, title: Model Context Protocol, level: L2, volatility: high}
-      - {id: agent.skills, title: Agent Skills 与能力封装, level: L2, volatility: high}
-      - {id: agent.frameworks, title: 主流 Agent 框架对比, level: L2, volatility: high}
-      - {id: agent.multi-agent, title: 多智能体协作, level: L3, volatility: medium}
-      - {id: agent.harness, title: Coding Agent 与 Harness 设计, level: L3, volatility: high}
-      - {id: agent.computer-use, title: Computer Use / 浏览器 Agent, level: L3, volatility: high}
-      - {id: agent.safety, title: Agent 安全（权限、沙箱、注入）, level: L3, volatility: high}
+      - {id: agent.overview, title: 什么是 Agent（Workflow vs Agent）, title_en: What Is an Agent (Workflows vs. Agents), level: L1, volatility: low}
+      - {id: agent.loop, title: Agent 循环, title_en: The Agent Loop, level: L1, volatility: low}
+      - {id: agent.tool-use, title: 工具调用 / Function Calling, title_en: Tool Use / Function Calling, level: L1, volatility: medium}
+      - {id: agent.react, title: ReAct, title_en: ReAct, level: L2, volatility: low}
+      - {id: agent.planning, title: 规划与任务分解, title_en: Planning and Task Decomposition, level: L2, volatility: medium}
+      - {id: agent.reflection, title: 反思与自我纠错, title_en: Reflection and Self-Correction, level: L2, volatility: medium}
+      - {id: agent.memory, title: 记忆, title_en: Agent Memory, level: L2, volatility: medium}
+      - {id: agent.mcp, title: Model Context Protocol, title_en: Model Context Protocol (MCP), level: L2, volatility: high}
+      - {id: agent.skills, title: Agent Skills 与能力封装, title_en: Agent Skills and Capability Packaging, level: L2, volatility: high}
+      - {id: agent.frameworks, title: 主流 Agent 框架对比, title_en: Agent Frameworks Compared, level: L2, volatility: high}
+      - {id: agent.multi-agent, title: 多智能体协作, title_en: Multi-Agent Collaboration, level: L3, volatility: medium}
+      - {id: agent.harness, title: Coding Agent 与 Harness 设计, title_en: Coding Agents and Harness Design, level: L3, volatility: high}
+      - {id: agent.computer-use, title: Computer Use / 浏览器 Agent, title_en: Computer Use / Browser Agents, level: L3, volatility: high}
+      - {id: agent.safety, title: Agent 安全（权限、沙箱、注入）, title_en: "Agent Security (Permissions, Sandboxing, Injection)", level: L3, volatility: high}
 
   - id: eval
     title: 评测
+    title_en: Evaluation
     topics:
-      - {id: eval.llm-eval, title: LLM 评测方法, level: L2, volatility: medium}
-      - {id: eval.llm-as-judge, title: LLM-as-a-Judge, level: L2, volatility: medium}
-      - {id: eval.benchmarks, title: 常见基准, level: L2, volatility: high}
-      - {id: eval.agent-eval, title: Agent 评测, level: L3, volatility: high}
+      - {id: eval.llm-eval, title: LLM 评测方法, title_en: LLM Evaluation Methods, level: L2, volatility: medium}
+      - {id: eval.llm-as-judge, title: LLM-as-a-Judge, title_en: LLM-as-a-Judge, level: L2, volatility: medium}
+      - {id: eval.benchmarks, title: 常见基准, title_en: Common Benchmarks, level: L2, volatility: high}
+      - {id: eval.agent-eval, title: Agent 评测, title_en: Agent Evaluation, level: L3, volatility: high}
 
   - id: infra
     title: 工程化与 LLMOps
+    title_en: Engineering and LLMOps
     topics:
-      - {id: infra.cost-latency, title: 成本与延迟优化, level: L2, volatility: medium}
-      - {id: infra.observability, title: 可观测性与 Tracing, level: L2, volatility: medium}
-      - {id: infra.guardrails, title: 护栏与内容安全, level: L2, volatility: medium}
-      - {id: infra.serving, title: 推理服务部署（vLLM 等）, level: L3, volatility: medium}
-      - {id: infra.quantization, title: 量化, level: L3, volatility: medium}
+      - {id: infra.cost-latency, title: 成本与延迟优化, title_en: Cost and Latency Optimization, level: L2, volatility: medium}
+      - {id: infra.observability, title: 可观测性与 Tracing, title_en: Observability and Tracing, level: L2, volatility: medium}
+      - {id: infra.guardrails, title: 护栏与内容安全, title_en: Guardrails and Content Safety, level: L2, volatility: medium}
+      - {id: infra.serving, title: 推理服务部署（vLLM 等）, title_en: "Model Serving (vLLM, etc.)", level: L3, volatility: medium}
+      - {id: infra.quantization, title: 量化, title_en: Quantization, level: L3, volatility: medium}
 
   - id: sysdesign
     title: AI 系统设计
+    title_en: AI System Design
     topics:
-      - {id: sysdesign.method, title: AI 系统设计方法论, level: L2, volatility: low}
-      - {id: sysdesign.enterprise-rag, title: 案例：企业知识库问答, level: L3, volatility: medium}
-      - {id: sysdesign.support-agent, title: 案例：智能客服 Agent, level: L3, volatility: medium}
-      - {id: sysdesign.coding-agent, title: 案例：Coding Agent, level: L3, volatility: medium}
-      - {id: sysdesign.deep-research, title: 案例：Deep Research, level: L3, volatility: medium}
+      - {id: sysdesign.method, title: AI 系统设计方法论, title_en: AI System Design Methodology, level: L2, volatility: low}
+      - {id: sysdesign.enterprise-rag, title: 案例：企业知识库问答, title_en: "Case Study: Enterprise Knowledge-Base Q&A", level: L3, volatility: medium}
+      - {id: sysdesign.support-agent, title: 案例：智能客服 Agent, title_en: "Case Study: Customer Support Agent", level: L3, volatility: medium}
+      - {id: sysdesign.coding-agent, title: 案例：Coding Agent, title_en: "Case Study: Coding Agent", level: L3, volatility: medium}
+      - {id: sysdesign.deep-research, title: 案例：Deep Research, title_en: "Case Study: Deep Research", level: L3, volatility: medium}
 
   - id: career
     title: 面试技能
+    title_en: Interview Skills
     topics:
-      - {id: career.self-intro, title: 自我介绍与表达, level: L1, volatility: low}
-      - {id: career.project-deep-dive, title: 项目深挖, level: L1, volatility: low}
+      - {id: career.self-intro, title: 自我介绍与表达, title_en: Self-Introduction and Communication, level: L1, volatility: low}
+      - {id: career.project-deep-dive, title: 项目深挖, title_en: Project Deep Dive, level: L1, volatility: low}
